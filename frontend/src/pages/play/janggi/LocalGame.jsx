@@ -102,7 +102,7 @@ const LocalGame = ({ mode }) => {
         commit(playMove(cur, e.data.from, e.data.to), cur);
       }, wait);
     };
-    worker.postMessage({ id, board: game.board, team: aiTeam, level });
+    worker.postMessage({ id, board: game.board, team: aiTeam, level, bikjang: game.bikjang });
   }, [isAi, phase, game, aiTeam, level, commit]);
 
   const startGame = () => {

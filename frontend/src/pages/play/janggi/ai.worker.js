@@ -2,7 +2,7 @@
 import { search } from './ai.js';
 
 self.onmessage = (e) => {
-  const { id, board, team, level } = e.data;
-  const move = search(board, team, level);
+  const { id, board, team, level, bikjang } = e.data;
+  const move = search(board, team, level, { bikjang });
   self.postMessage({ id, ...move });
 };
