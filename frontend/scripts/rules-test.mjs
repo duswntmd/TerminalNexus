@@ -1,6 +1,7 @@
 // 규칙 가이드(src/content/rules.js)의 그림·숫자가 게임 엔진과 맞는지 확인한다.
 // 실행: node scripts/rules-test.mjs
 import { RULE_GUIDES } from '../src/content/rules.js';
+import { newGame as ckNew, legalMoves as ckMoves, BLACK as CK_BLACK } from '../src/pages/play/checkers/engine.js';
 import { SIZE, CELLS, BLACK, WHITE, toIdx, forbiddenReason, winLineAt } from '../src/pages/play/omok/engine.js';
 
 let pass = 0;
@@ -46,6 +47,10 @@ for (const col of [2, 3]) {
   check(Math.abs(sum - 100) < 0.1, `섯다 확률 ${col}열 합 ${sum}`);
 }
 console.log(odds.map((r) => r.join(' | ')).join('\n'));
+
+// 체커 가이드: 흑 첫 수 개수가 엔진과 같은지
+const ckGuide = RULE_GUIDES.find((g) => g.slug === 'checkers-guide');
+check(JSON.stringify(ckGuide.body).includes(`${ckMoves(ckNew().board, CK_BLACK).length}가지`), '체커 첫 수 개수');
 
 console.log(`\n${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

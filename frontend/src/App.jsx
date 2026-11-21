@@ -29,6 +29,7 @@ import GostopPage from "./pages/play/gostop/GostopPage";
 import SeotdaPage from "./pages/play/seotda/SeotdaPage";
 import OmokPage from "./pages/play/omok/OmokPage";
 import ReversiPage from "./pages/play/reversi/ReversiPage";
+import CheckersPage from "./pages/play/checkers/CheckersPage";
 import RockyLinuxPage from "./pages/play/RockyLinuxPage";
 import LottoPage from "./pages/lotto/LottoPage";
 import ToolsPage from "./pages/tools/ToolsPage";
@@ -184,6 +185,7 @@ const AppContent = () => {
           <Route path="/play/seotda" element={<SeotdaPage />} />
           <Route path="/play/omok" element={<OmokPage />} />
           <Route path="/play/reversi" element={<ReversiPage />} />
+          <Route path="/play/checkers" element={<CheckersPage />} />
           <Route path="/play/linux" element={<><NavMeta id="linux" path="/play/linux" /><RockyLinuxPage /></>} />
           <Route path="/lotto" element={<LottoPage />} />
           <Route path="/tools" element={<ToolsPage />} />

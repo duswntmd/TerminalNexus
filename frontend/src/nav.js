@@ -16,6 +16,7 @@ export const NAV_GROUPS = [
       { key: 'chess', path: '/play/chess', glyph: '♞' },
       { key: 'omok', path: '/play/omok', glyph: '●' },
       { key: 'reversi', path: '/play/reversi', glyph: '◐' },
+      { key: 'checkers', path: '/play/checkers', glyph: '◉' },
       { key: 'gostop', path: '/play/gostop', glyph: '花' },
       { key: 'seotda', path: '/play/seotda', glyph: '光' },
       { key: 'forge', path: '/forge', login: true, glyph: '+' },

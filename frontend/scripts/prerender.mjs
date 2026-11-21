@@ -156,6 +156,14 @@ add({
 });
 
 add({
+  url: '/play/checkers',
+  title: ko.checkers.meta_title,
+  desc: ko.checkers.meta_desc,
+  body: `<h1>${esc(ko.checkers.title)}</h1><p>${esc(ko.checkers.meta_desc)}</p>
+<h2>${esc(ko.checkers.rules_title)}</h2><ul>${ko.checkers.rules.map(([n, d]) => `<li><b>${esc(n)}</b>: ${esc(d)}</li>`).join('')}</ul><p>${esc(ko.checkers.tip)}</p>`,
+});
+
+add({
   url: '/cert',
   title: ko.cert.meta_title,
   desc: ko.cert.meta_desc,

@@ -644,6 +644,10 @@
     "reversi": {
       "name": "Reversi",
       "desc": "Flip discs by trapping them, vs AI or a friend"
+    },
+    "checkers": {
+      "name": "Checkers",
+      "desc": "Jump diagonally to capture, vs AI or a friend"
     }
   },
   "home": {
@@ -1123,7 +1127,8 @@
     "link_omok": "Renju forbidden moves explained (Korean)",
     "link_reversi": "Reversi beginner guide (Korean)",
     "link_janggi": "Janggi beginner guide (Korean)",
-    "link_chess": "Chess beginner guide (Korean)"
+    "link_chess": "Chess beginner guide (Korean)",
+    "link_checkers": "Checkers beginner guide (Korean)"
   },
   "share": {
     "label": "Share",
@@ -2454,6 +2459,115 @@
       [
         "Strategy",
         "Keeping more options (mobility) and taking corners matters more than flipping many discs early."
+      ]
+    ]
+  },
+  "checkers": {
+    "title": "Checkers",
+    "meta_title": "Checkers - TerminalNexus | Free checkers vs AI or a friend",
+    "meta_desc": "Play checkers (draughts) on an 8x8 board against a 3-level AI or a friend on one device. Forced captures, multi-jumps and kings, all by the rules.",
+    "modes": {
+      "ai": "vs AI",
+      "local": "2 players"
+    },
+    "opts": {
+      "sound": "Sound",
+      "sound_short": "Sound",
+      "hints": "Highlight movable pieces",
+      "hints_short": "Hints",
+      "flip": "Flip board",
+      "flip_short": "Flip"
+    },
+    "board_label": "Checkers board",
+    "black": "Black",
+    "white": "White",
+    "king": "king",
+    "can_move": "can move here",
+    "you": "You",
+    "ai_name": "Computer ({{level}})",
+    "player_black": "Black player",
+    "player_white": "White player",
+    "pieces": "{{n}} pieces · {{k}} kings",
+    "levels": {
+      "easy": "Easy",
+      "easy_desc": "Looks 2 moves ahead, makes mistakes",
+      "normal": "Normal",
+      "normal_desc": "Looks 5 moves ahead",
+      "hard": "Hard",
+      "hard_desc": "Deep search, reads jump chains fully"
+    },
+    "setup": {
+      "ai_title": "Game vs AI",
+      "local_title": "2 players",
+      "local_desc": "Take turns on one device. Black moves first.",
+      "my_color": "My pieces",
+      "black": "Black",
+      "black_desc": "Moves first",
+      "white": "White",
+      "white_desc": "Moves second",
+      "random": "Random",
+      "random_desc": "Pick at random",
+      "level": "Level"
+    },
+    "status": {
+      "your_turn": "Your turn",
+      "thinking": "Computer is thinking…",
+      "thinking_short": "thinking",
+      "turn": "{{color}}'s turn",
+      "must_capture": "A capture is available. You must take it",
+      "continue": "Keep jumping",
+      "finished": "Game over"
+    },
+    "must_capture": "You must capture when you can. Pick a highlighted piece",
+    "multi": "{{n}}-piece multi-jump!",
+    "move_count": "{{n}} moves",
+    "result": {
+      "win": "You win!",
+      "lose": "You lose",
+      "draw": "Draw",
+      "black_wins": "Black wins!",
+      "white_wins": "White wins!",
+      "reason_captured": "{{color}} has no pieces left",
+      "reason_blocked": "{{color}} has no legal move",
+      "reason_quiet": "Draw: 80 moves without a capture or a piece advancing",
+      "resigned": "{{color}} resigned"
+    },
+    "actions": {
+      "start": "Start",
+      "again": "Play again",
+      "view_board": "View board",
+      "new_game": "Settings",
+      "undo": "Undo",
+      "resign": "Resign",
+      "cancel_jump": "Restart this jump"
+    },
+    "confirm_resign": "Resign this game?",
+    "tip": "Pieces backed up by a neighbour cannot be jumped. Keep your back row as long as you can to stop enemy kings.",
+    "rules_title": "Checkers rules",
+    "rules": [
+      [
+        "Setup",
+        "Only the dark squares are used. Each side starts with 12 pieces on its first three rows. Black moves first."
+      ],
+      [
+        "Moving",
+        "A piece moves one square diagonally forward. It cannot move backward."
+      ],
+      [
+        "Capturing",
+        "Jump over an adjacent enemy piece to the empty square beyond. Captures are mandatory."
+      ],
+      [
+        "Multi-jumps",
+        "If the same piece can jump again, it must keep jumping. When there are several ways, any one may be chosen."
+      ],
+      [
+        "Kings",
+        "A piece reaching the far row becomes a king and moves and captures one square diagonally in all four directions. Crowning ends the move."
+      ],
+      [
+        "Winning",
+        "Capture all enemy pieces or leave them with no move. 80 moves with no capture and no piece advancing is a draw."
       ]
     ]
   }
