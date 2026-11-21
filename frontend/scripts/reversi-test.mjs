@@ -143,5 +143,33 @@ if (!process.argv.includes('--quick')) {
   check(`어려움 한 수가 2초 안 (${slow}ms)`, slow < 2000);
 }
 
+// ── 서버 대조 파일: node scripts/reversi-test.mjs --quick --fixture ../src/test/resources/reversi
+//   games.json: 무작위 대국(패스 포함 수순, 수마다 둘 수 있는 자리, 끝 돌 수·승자) — 서버 ReversiRules 가 같게 판정하는지 확인
+{
+  const at = process.argv.indexOf('--fixture');
+  if (at > 0) {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const rng = rngOf(2026);
+    const games = [];
+    for (let n = 0; n < 60; n += 1) {
+      let g = newGame();
+      const legal = [];
+      while (g.status === 'PLAYING') {
+        const ms = legalMoves(g.board, g.turn);
+        legal.push(ms);
+        g = playMove(g, ms[Math.floor(rng() * ms.length)]);
+      }
+      const c = countOf(g.board);
+      games.push({ moves: g.moves, legal, black: c[BLACK], white: c[WHITE], winner: g.winner == null ? null : g.winner === BLACK ? 'BLACK' : 'WHITE' });
+    }
+    check('대조 파일에 패스가 있는 판 포함', games.some((x) => x.moves.includes(PASS)));
+    const dir = process.argv[at + 1];
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'games.json'), JSON.stringify(games));
+    console.log(`서버 대조 파일 기록: ${path.join(dir, 'games.json')} (${games.length}판)`);
+  }
+}
+
 console.log(`\n${passed} 통과, ${failed} 실패`);
 process.exit(failed ? 1 : 0);

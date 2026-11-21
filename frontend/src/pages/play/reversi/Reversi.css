@@ -141,6 +141,30 @@
 .rv-panel ul { margin: 10px 0 0; padding-left: 1.2rem; line-height: 1.7; color: var(--tn-text-2); }
 .rv-panel b { color: var(--tn-text); }
 
+/* 온라인: 로비·시계·채팅 */
+.rv-lobby { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 14px; align-items: start; padding: 8px 0; }
+.rv-panel-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--tn-panel); border: 1px solid var(--tn-line); border-radius: var(--tn-radius-lg); min-width: 0; }
+.rv-panel-box h2 { margin: 0; font-size: 1.05rem; }
+.rv-room-list { display: flex; flex-direction: column; gap: 8px; }
+.rv-room { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--tn-panel-2); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius); }
+.rv-room-text { flex: 1; min-width: 0; }
+.rv-room-title { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-room-meta { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 0.8rem; color: var(--tn-text-2); }
+.rv-input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel-2); color: var(--tn-text); font: 600 0.9rem var(--tn-font); }
+.rv-empty { margin: 0; padding: 12px 0; color: var(--tn-text-3); text-align: center; }
+.rv-clock { margin-left: 8px; font: 700 0.85rem var(--tn-mono); color: var(--tn-text); }
+.rv-clock.is-low { color: #ff7b6e; }
+.rv-room-name { margin: 0; font-size: 0.82rem; color: var(--tn-text-3); }
+.rv-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--tn-panel); border: 1px solid var(--tn-tape); border-radius: var(--tn-radius); font-weight: 700; font-size: 0.88rem; }
+.rv-offer span { flex: 1 1 100%; }
+.rv-main.is-online .rv-actions { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.rv-chat { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--tn-panel); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius-lg); }
+.rv-chat .rv-label { margin: 0; }
+.rv-chat-log { height: 130px; overflow-y: auto; font-size: 0.85rem; line-height: 1.5; color: var(--tn-text-2); }
+.rv-chat-log p { margin: 0 0 2px; word-break: break-word; }
+.rv-chat-log b { color: var(--tn-text); margin-right: 4px; }
+.rv-chat form { display: flex; gap: 6px; }
+
 /* 모바일: 점수 → 판(화면 폭 가득) → 상태·버튼 */
 @media (max-width: 760px) {
   .rv-stage { height: auto; min-height: 0; padding: 0 0 12px; }
@@ -162,4 +186,6 @@
   .rv-setup-wrap { padding: 8px; }
   .rv-setup { padding: 16px; }
   .rv-choice small { font-size: 0.7rem; }
+  .rv-lobby { grid-template-columns: minmax(0, 1fr); padding: 8px; }
+  .rv-chat-log { height: 110px; }
 }

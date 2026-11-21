@@ -643,7 +643,7 @@
     },
     "reversi": {
       "name": "Reversi",
-      "desc": "Flip discs by trapping them, vs AI or a friend"
+      "desc": "Flip discs by trapping them: AI, local or online"
     },
     "checkers": {
       "name": "Checkers",
@@ -2365,11 +2365,12 @@
   },
   "reversi": {
     "title": "Reversi",
-    "meta_title": "Reversi - TerminalNexus | Free reversi vs AI or a friend",
-    "meta_desc": "Play reversi on an 8x8 board against a 3-level AI or a friend on one device. Move hints, undo and flip animations.",
+    "meta_title": "Reversi - TerminalNexus | Free reversi vs AI, a friend or online",
+    "meta_desc": "Play reversi on an 8x8 board against a 3-level AI, a friend on one device, or other people online in real time. Move hints, undo and flip animations.",
     "modes": {
       "ai": "vs AI",
-      "local": "2 players"
+      "local": "2 players",
+      "online": "Online"
     },
     "opts": {
       "sound": "Sound",
@@ -2460,7 +2461,74 @@
         "Strategy",
         "Keeping more options (mobility) and taking corners matters more than flipping many discs early."
       ]
-    ]
+    ],
+    "online": {
+      "loading": "Loading…",
+      "entering": "Entering the room…",
+      "login_needed": "Log in to play online.",
+      "login": "Log in",
+      "rooms": "{{count}} rooms",
+      "no_rooms": "No open rooms. Create one!",
+      "empty_seat": "Empty",
+      "enter": "Join",
+      "watch": "Watch",
+      "seconds": "{{count}}s per move",
+      "status": {
+        "WAITING": "Waiting",
+        "PLAYING": "Playing",
+        "FINISHED": "Finished"
+      },
+      "create_title": "Create a room",
+      "title_ph": "Room title (defaults to your nickname)",
+      "turn_time": "Time per move",
+      "create": "Create room",
+      "ready_host": "Your opponent is here. Press Start",
+      "waiting_host": "Waiting for the host to start",
+      "waiting_opponent": "Waiting for an opponent",
+      "opp_turn": "Opponent's turn",
+      "reason": {
+        "resign": "{{color}} resigned",
+        "timeout": "{{color}} ran out of time",
+        "leave": "{{color}} left the game"
+      },
+      "undo_request": "Request undo",
+      "undo_requested_by_me": "Undo requested",
+      "undo_requested_by_opp": "Your opponent asks to undo",
+      "undo_done": "Undo accepted",
+      "undo_declined": "Your opponent declined the undo",
+      "accept": "Accept",
+      "decline": "Decline",
+      "rematch": "Rematch",
+      "rematch_waiting": "Waiting for opponent",
+      "rematch_accept": "Accept rematch",
+      "rematch_offered": "Your opponent wants a rematch (colors swap)",
+      "leave": "Leave",
+      "confirm_leave": "Leaving during a game counts as a loss. Leave?",
+      "chat": "Chat",
+      "chat_empty": "No messages yet",
+      "chat_ph": "Type a message",
+      "send": "Send",
+      "closed": {
+        "host_closed": "The host closed the room",
+        "host_left": "The host left, so the room closed"
+      },
+      "error": {
+        "generic": "Something went wrong",
+        "connecting": "Connecting to the server. Try again in a moment",
+        "room_not_found": "Room not found",
+        "not_your_turn": "Not your turn",
+        "illegal_move": "You can't play there",
+        "not_playing": "No game in progress",
+        "not_player": "You are not a player",
+        "host_only": "Only the host can start",
+        "not_waiting": "Already started",
+        "need_opponent": "Wait for an opponent",
+        "undo_pending": "An undo request is already pending",
+        "nothing_to_undo": "Nothing to undo",
+        "no_undo_request": "No undo request",
+        "not_finished": "The game is not over yet"
+      }
+    }
   },
   "checkers": {
     "title": "Checkers",

@@ -14,7 +14,9 @@
 | 3 | 리버시 `/play/reversi` (AI 3단계·2인, `play/reversi/`, 시험 `node scripts/reversi-test.mjs`). 게임 화면에는 광고를 넣지 않는다 | 완료, 배포 |
 | 4 | 입문 가이드 글 3개 (리버시·장기·체스, `content/rules.js`) | 완료. `main` `e8ad0f2` push했으나 2026-11-21 기준 운영 미반영 (Jenkins 확인 필요) |
 | 5 | 체커 `/play/checkers` (영미식 8×8, 잡기 의무·연속 잡기·왕, AI 3단계·2인, `play/checkers/`, 규칙 `RULES.md`, 시험 `node scripts/checkers-test.mjs`) + 입문 글 `checkers-guide` | 완료, dev (배포 전) |
-| 6 | 다음: 장기 AI 강화 → 리버시 온라인 대국 | 진행 예정 |
+| 6 | 장기 AI 강화 (`janggi/ai.js`: 치환표·킬러·LMR·빅장 반영, 어려움 깊이 6→9, 예전 AI에 8승 0패, 시험 `node scripts/janggi-ai-test.mjs`) | 완료, dev (배포 전) |
+| 7 | 리버시 온라인 대국 (`/play/reversi?mode=online`, 서버 `domain/reversi`·`ReversiGameController`, STOMP `/topic/reversi/room/*`, 시험 `ReversiRulesTest`) | 완료, dev (배포 전). 두 계정 실제 대국은 배포 뒤 확인 필요 |
+| 8 | 다음 후보: 체커 온라인, 오목 묘수풀이 추가, 새 입문 글 | 미정 |
 
 - 규칙 가이드 글은 `frontend/src/content/rules.js` 한 곳에 있고 화면(`pages/rules/RulesPage.jsx`)과 `scripts/prerender.mjs`가 함께 쓴다.
 - 글 속 숫자·오목 그림은 `node scripts/rules-test.mjs`로 엔진과 맞는지 확인한다.
