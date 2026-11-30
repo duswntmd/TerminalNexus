@@ -11,6 +11,7 @@
 ## 배포 흐름
 
 `main` 브랜치에 푸시하면 Jenkins가 아래 순서로 배포합니다. 작업은 `dev`에서 하고, 운영에 내보낼 때만 `main`에 병합합니다.
+화면은 푸시 뒤 약 1~2분, 서버는 그 뒤 약 2분 걸려 바뀝니다. 그 사이에는 새 화면과 예전 서버가 잠깐 함께 돕니다.
 
 | 단계 | 하는 일 |
 |---|---|
@@ -100,6 +101,8 @@
 ## 배포 후 확인
 
 ```bash
+curl -sI https://tnhub.kr/ | grep -i last-modified                 # 화면이 새로 빌드됐는지
+curl -s -o /dev/null -w "%{http_code}" https://tnhub.kr/api/notice  # 서버가 새 버전인지 (204 또는 200)
 curl -s https://tnhub.kr/tools/json | grep -o "<title>[^<]*"   # 페이지별 제목
 curl -sI https://tnhub.kr/tools/json | grep -i cache-control    # no-cache
 docker ps --filter name=tn_container                            # 컨테이너 상태

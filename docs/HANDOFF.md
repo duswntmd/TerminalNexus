@@ -1,27 +1,28 @@
 # 작업 현황
 
-이어서 작업할 때 먼저 읽는 문서입니다. 작업은 `dev`에서 하고, 운영 배포는 `main` 병합으로 합니다.
+이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 진행 중 (2026-11-21)
+## 지금 상태 (2026-12-01)
 
-운영은 `main` `1942318`(1~3번 포함, 2026-11-21 배포)이다. 아래 순서대로 이어서 만든다. 항목을 끝낼 때마다 이 표를 고친다.
-배포(`main` 병합·push)는 사용자가 그 메시지에서 "배포해줘"라고 할 때만 한다.
+- 운영: `main` `b332c3c` (2026-12-01 배포)
+- `dev`에만 있고 아직 배포하지 않은 것: 페이지 이동 시 맨 위부터 보이기, 머리글 관리자 링크, 관리자 바, 푸터 정리, 과일 정보 추가를 관리자만, 문서 정리
+- 배포 뒤 사람이 확인해야 할 것: 리버시 온라인 대국(두 계정), 관리자 대시보드의 실제 서버 수치
 
-| 순서 | 할 일 | 상태 |
-|---|---|---|
-| 1 | 게임 규칙 가이드 `/rules` (화투 48장, 섯다 족보·확률·확인기, 고스톱 점수 계산기, 렌주룰 금수 그림) | 완료, 배포 |
-| 2 | 오목 묘수풀이 (`/play/omok?mode=puzzle`): AI 자가대국에서 뽑은 연속 4(VCF) 문제, 풀이기 `omok/puzzle.js`, 문제 `omok/puzzles.js`(생성: `node scripts/omok-puzzles-gen.mjs 260`), 검증은 `omok-test.mjs` 10-2절. 50문제(대국마다 1문제, 흑 금수로 못 막는 문제 6개 포함) | 완료, 배포 |
-| 3 | 리버시 `/play/reversi` (AI 3단계·2인, `play/reversi/`, 시험 `node scripts/reversi-test.mjs`). 게임 화면에는 광고를 넣지 않는다 | 완료, 배포 |
-| 4 | 입문 가이드 글 3개 (리버시·장기·체스, `content/rules.js`) | 완료, 배포 (b332c3c와 함께 반영) |
-| 5 | 체커 `/play/checkers` (영미식 8×8, 잡기 의무·연속 잡기·왕, AI 3단계·2인, `play/checkers/`, 규칙 `RULES.md`, 시험 `node scripts/checkers-test.mjs`) + 입문 글 `checkers-guide` | 완료, 배포 (b332c3c, 2026-12-01) |
-| 6 | 장기 AI 강화 (`janggi/ai.js`: 치환표·킬러·LMR·빅장 반영, 어려움 깊이 6→9, 예전 AI에 8승 0패, 시험 `node scripts/janggi-ai-test.mjs`) | 완료, 배포 (b332c3c, 2026-12-01) |
-| 7 | 리버시 온라인 대국 (`/play/reversi?mode=online`, 서버 `domain/reversi`·`ReversiGameController`, STOMP `/topic/reversi/room/*`, 시험 `ReversiRulesTest`) | 완료, 배포 (b332c3c, 2026-12-01). 두 계정 실제 대국은 배포 뒤 확인 필요 |
-| 8 | 자유게시판 점검(5f07918: 날짜·권한·검증), 방문자 통계·관리자 대시보드·게시판 읽기 공개(41f1c8a) | 완료, 배포 (b332c3c, 2026-12-01). 통계는 배포한 날부터 쌓임 |
-| 9 | 모의 주식: 호가 따라 체결(BookDepth)·시세 영향·실현손익·관심종목·계좌 초기화 (b87daeb). 관리자: 서버 상태·게시판 관리·사이트 공지 (b9239f7) | 완료, 배포 (b332c3c, 2026-12-01). 새 표 site_notice, stock_trade.realized_profit 열은 서버가 자동 생성 |
-| 10 | 다음 후보: 체커 온라인, 오목 묘수풀이 추가, 새 입문 글 | 미정 |
+## 작업 방법
 
-- 규칙 가이드 글은 `frontend/src/content/rules.js` 한 곳에 있고 화면(`pages/rules/RulesPage.jsx`)과 `scripts/prerender.mjs`가 함께 쓴다.
-- 글 속 숫자·오목 그림은 `node scripts/rules-test.mjs`로 엔진과 맞는지 확인한다.
+- 작업은 `dev`에서 하고, 운영 배포는 `dev`를 `main`에 `Release: ...` 병합 커밋으로 합친 뒤 push. Jenkins가 화면을 먼저(약 1~2분), 서버를 나중에(그 뒤 약 2분) 바꿈
+- 배포(`main` 병합·push)는 사용자가 그 메시지에서 "배포해줘"라고 할 때만 한다
+- 배포가 끝나면 [CHANGELOG.md](CHANGELOG.md)에 한 줄 추가하고 이 문서의 "지금 상태"를 고친다
+- 고친 뒤 시험 명령은 [DEVELOPMENT.md](DEVELOPMENT.md#시험)
+
+## 다음 할 일 후보
+
+| 후보 | 메모 |
+|---|---|
+| 체커 온라인 대국 | 리버시 온라인(`domain/reversi`, `OnlineReversi.jsx`)과 같은 구조로 만들 수 있음 |
+| 오목 묘수풀이 추가 | `node scripts/omok-puzzles-gen.mjs 260`으로 AI 자가대국에서 뽑음, 검증은 `omok-test.mjs` |
+| 입문 글 추가 | `frontend/src/content/rules.js`에 항목 추가, 숫자는 `rules-test.mjs`로 엔진과 대조 |
+| 영어 번역 | 아래 "남은 일" 참고 |
 
 ## 켜기 전 준비가 필요한 기능
 
@@ -35,28 +36,25 @@
 ### 로또 결과 메일
 서버의 선택 환경 파일에 `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true`, `LOTTO_MAIL_FROM`을 넣으면 켜짐. 없으면 사이트 안 알림만 보냄.
 
+### 롤 전적 검색
+서버에 `RIOT_API_KEY`가 있어야 동작함.
+
 ### 광고
 애드센스 광고 단위를 만든 뒤 `frontend/.env`에 `VITE_ADSENSE_SLOT_ARTICLE`, `VITE_ADSENSE_SLOT_TOOL`을 넣고 배포. 자세한 내용은 [MONETIZATION.md](MONETIZATION.md).
 
-## 결정 사항
+## 정해 둔 원칙
 
 - 운영 비용이 드는 기능(유료 API 등)은 만들지 않는다. 나이 변환 사진은 이 이유로 취소했다 (커밋 `0d4eb26`).
-- 쿠팡 파트너스는 하지 않는다. 수익은 광고 중심.
+- 쿠팡 파트너스는 하지 않는다. 수익은 광고 중심. 게임 화면에는 광고를 넣지 않는다.
 - 외부 활동 이름은 닉네임 에고수. 공개 문서와 글에 개인정보와 서버 내부 정보를 넣지 않는다.
 - 유료 결제는 약관·환불정책·사업자 정보가 준비될 때까지 꺼 둔다.
+- 비밀값은 저장소에 넣지 않는다 (Jenkins Credentials, 서버 환경 파일).
 
 ## 남은 일
 
 - 영어 번역이 안 된 화면: 게시판, 채팅, 강화, 장기, 주식, 타자, 후원, 관리자, 과일 AI (영어 모드에서 한국어로 보임)
 - 학습 글 보강: 지금 편당 800~1,600자. 실제 운영 경험 글을 늘린다
 - 애드센스 재검토 요청: 색인된 페이지가 늘어난 뒤
-
-## 로컬 검증 방법
-
-- 운영 DB 없이 H2로 백엔드 실행: H2 jar를 `-Dloader.path`로 붙이고
-  `--spring.datasource.url=jdbc:h2:mem:tn;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER,VALUE,YEAR,MONTH`
-  `--spring.jpa.hibernate.ddl-auto=create --server.port=18080`
-- 8080은 IntelliJ로 띄우는 로컬 백엔드이므로 시험용으로 쓰지 않는다
-- CORS 허용 Origin은 `http://localhost:5173`뿐이다. 다른 포트로 Vite를 띄우면 프록시에 Origin 헤더를 지정해야 한다
-- 외부 API는 가짜 서버로 시험한다 (동행복권, PortOne, Gemini). 설정 값으로 주소를 바꿀 수 있다: `lotto.api-url`, `portone.api-url`
-- nginx 설정은 다른 포트의 임시 인스턴스로 실제 요청을 보내 확인한다
+- 네이버 서치어드바이저에 sitemap·RSS 제출 (사용자가 직접)
+- 푸터에 공개된 운영자 표기·이메일을 어떻게 할지 결정 (사용자 결정 대기)
+- 예전 코드의 ESLint 오류 12개 (강화·후원·쿠키 화면 등, 동작에는 영향 없음)
