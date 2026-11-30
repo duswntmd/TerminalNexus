@@ -53,6 +53,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import NavMeta from "./components/NavMeta";
 
 import VisitTracker from './components/VisitTracker';
+import NoticeBar from './components/NoticeBar';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -86,6 +87,7 @@ const AppContent = () => {
     <div className="app-container">
       <VisitTracker />
       <Header />
+      <NoticeBar />
       <main className="main-content" id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<MainPage />} />

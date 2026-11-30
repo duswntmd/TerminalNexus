@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { fetchWithAccessRaw } from '../util/fetchUtil';
+import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
 import './AdminPage.css';
 
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -47,9 +48,16 @@ const PageList = ({ title, pages }) => (
   </section>
 );
 
+const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지']];
+
 const AdminPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [tab, setTab] = useState(() => {
+    const h = window.location.hash.slice(1);
+    return TABS.some(([k]) => k === h) ? h : 'visits';
+  });
+  const pick = (k) => { setTab(k); window.history.replaceState(null, '', `#${k}`); };
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
 
@@ -91,10 +99,20 @@ const AdminPage = () => {
         </div>
       </div>
 
-      {error && <p className="ad-error">통계를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}
-      {!data && !error && <p className="ad-empty">불러오는 중…</p>}
+      <div className="ad-tabs" role="tablist">
+        {TABS.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-active' : ''} onClick={() => pick(k)}>{label}</button>
+        ))}
+      </div>
 
-      {v && (
+      {tab === 'server' && <ServerPanel />}
+      {tab === 'board' && <BoardPanel />}
+      {tab === 'notice' && <NoticePanel />}
+
+      {tab === 'visits' && error && <p className="ad-error">통계를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}
+      {tab === 'visits' && !data && !error && <p className="ad-empty">불러오는 중…</p>}
+
+      {tab === 'visits' && v && (
         <>
           <div className="ad-cards">
             <div className="ad-card accent">
