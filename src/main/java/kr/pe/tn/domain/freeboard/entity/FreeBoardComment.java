@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import kr.pe.tn.domain.user.entity.UserEntity;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
@@ -51,7 +50,7 @@ public class FreeBoardComment {
     @Column(updatable = false)
     private LocalDateTime regDate;
 
-    @LastModifiedDate
+    // 댓글을 고칠 때만 updateModifiedDate()로 기록 (대댓글이 달려도 바뀌지 않게)
     private LocalDateTime modDate;
 
     public void changeComment(String comment) {

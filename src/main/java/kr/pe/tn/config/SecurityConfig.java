@@ -140,11 +140,14 @@ public class SecurityConfig {
                                                                 "/api/message", "/oauth2/**", "/logout",
                                                                 "/jwt/**", "/api/user/exist/**",
                                                                 "/api/display", "/api/download", // 파일 표시/다운로드 (업로드는 로그인 필요)
-                                                                "/api/freeboard/**",
                                                                 "/ws-chat", "/ws-chat/**",
                                                                 "/error") // 오류 응답이 401로 가려지지 않도록 허용
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/user").permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/visit").permitAll() // 방문 통계 기록
+                                                .requestMatchers(HttpMethod.GET, "/api/notice").permitAll() // 사이트 공지
+                                                .requestMatchers(HttpMethod.GET, "/api/freeboard/**").permitAll() // 게시판 읽기는 누구나
+                                                .requestMatchers("/api/freeboard/**").authenticated() // 글·댓글 쓰기, 좋아요는 로그인
                                                 .requestMatchers(HttpMethod.GET, "/api/donation/public").permitAll()
                                                 .requestMatchers("/api/donation/**").authenticated()
                                                 .requestMatchers("/api/fruits/**").authenticated()
@@ -157,6 +160,7 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/gostop/**").authenticated() // 온라인 맞고 API (로그인 필수)
                                                 .requestMatchers("/api/seotda/**").authenticated() // 실시간 온라인 섯다 API (로그인 필수)
                                                 .requestMatchers("/api/omok/**").authenticated() // 실시간 온라인 오목 API (로그인 필수)
+                                                .requestMatchers("/api/reversi/**").authenticated() // 실시간 온라인 리버시 API (로그인 필수)
                                                 .requestMatchers(HttpMethod.GET, "/api/stock/prices", "/api/stock/market", "/api/stock/ticks/**", "/api/stock/leaderboard", "/api/stock/news", "/api/stock/orderbook/**", "/api/stock/candles/**", "/api/stock/detail/**").permitAll()
                                                 .requestMatchers("/api/stock/**").authenticated()
                                                 .requestMatchers("/api/lotto/my", "/api/lotto/my/**").authenticated() // 내 번호·알림

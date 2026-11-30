@@ -35,6 +35,17 @@ const StockPage = () => {
   const tickerRef = useRef(ticker);
   tickerRef.current = ticker;
 
+  // 관심종목 (이 브라우저에만 저장)
+  const [watch, setWatch] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('tn.stock.watch') || '[]'); } catch { return []; }
+  });
+  const [onlyWatch, setOnlyWatch] = useState(false);
+  const toggleWatch = (t) => setWatch((w) => {
+    const next = w.includes(t) ? w.filter((x) => x !== t) : [...w, t];
+    try { localStorage.setItem('tn.stock.watch', JSON.stringify(next)); } catch { /* 저장 불가 */ }
+    return next;
+  });
+
   const select = (t) => {
     setParams({ t }, { replace: true });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -124,6 +135,12 @@ const StockPage = () => {
     getJson(`/api/stock/orderbook/${ticker}`).then(setBook).catch(() => {});
   };
 
+  const resetAccount = async () => {
+    if (!window.confirm('계좌를 처음 상태(현금 1,000,000원)로 되돌릴까요? 보유 주식, 미체결 주문, 체결 내역이 모두 사라집니다.')) return;
+    const res = await fetchWithAccessRaw('/api/stock/reset', { method: 'POST' });
+    if (res.ok) afterOrder();
+  };
+
   const cancelOrder = async (id) => {
     await fetchWithAccessRaw(`/api/stock/order/${id}`, { method: 'DELETE' });
     afterOrder();
@@ -169,6 +186,7 @@ const StockPage = () => {
             <div className="st-summary">
               <div><span>총자산</span><b>{fmt(live.total)}</b></div>
               <div><span>평가손익</span><b className={tone(live.evalProfit)}>{signed(live.evalProfit)}</b></div>
+              <div><span>실현손익</span><b className={tone(live.realizedProfit)}>{signed(live.realizedProfit ?? 0)}</b></div>
               <div><span>수익률</span><b className={tone(live.rate)}>{pct(live.rate)}</b></div>
               <div><span>주문가능</span><b>{fmt(live.cash)}</b></div>
             </div>
@@ -206,10 +224,24 @@ const StockPage = () => {
         <div className="st-grid">
           {/* 종목 리스트 */}
           <div className="st-panel st-list">
-            <div className="st-panel-title">종목</div>
+            <div className="st-panel-title st-list-title">
+              종목
+              <button type="button" className={`st-watch-filter${onlyWatch ? ' is-on' : ''}`} aria-pressed={onlyWatch} onClick={() => setOnlyWatch((v) => !v)}>★ 관심{watch.length ? ` ${watch.length}` : ''}</button>
+            </div>
             <div className="st-list-body">
-              {stocks.map((s) => (
+              {onlyWatch && !watch.length && <p className="st-empty">종목 이름 옆 ☆를 눌러 관심종목을 모아 보세요.</p>}
+              {[...stocks].sort((a, b) => watch.includes(b.ticker) - watch.includes(a.ticker))
+                .filter((s) => !onlyWatch || watch.includes(s.ticker)).map((s) => (
                 <button key={s.ticker} type="button" className={`st-list-row${s.ticker === ticker ? ' is-active' : ''}`} onClick={() => select(s.ticker)}>
+                  <span
+                    role="checkbox"
+                    tabIndex={0}
+                    aria-checked={watch.includes(s.ticker)}
+                    aria-label={`${s.name} 관심종목`}
+                    className={`st-star${watch.includes(s.ticker) ? ' is-on' : ''}`}
+                    onClick={(e) => { e.stopPropagation(); toggleWatch(s.ticker); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleWatch(s.ticker); } }}
+                  >{watch.includes(s.ticker) ? '★' : '☆'}</span>
                   <span className="st-list-name"><b>{s.name}</b><small>{s.ticker} · 거래량 {fmtBig(s.volume)}</small></span>
                   <span className={`st-list-price ${tone(s.changeAmount)}`}>
                     <b key={s.currentPrice} className="st-flash">{fmt(s.currentPrice)}</b>
@@ -258,6 +290,8 @@ const StockPage = () => {
 
         <AccountPanel
           isLoggedIn={isLoggedIn}
+          wallet={live}
+          onReset={resetAccount}
           holdings={account.holdings}
           pending={account.pending}
           trades={account.trades}

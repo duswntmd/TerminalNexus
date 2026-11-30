@@ -3,6 +3,15 @@ import { fetchWithAccess } from '../../../util/fetchUtil';
 
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
 
+/** 서버가 보낸 오류 문구 (없으면 기본 문구) */
+export const errorMessage = async (err, fallback) => {
+    try {
+        const body = await err?.response?.json();
+        if (body?.message) return body.message;
+    } catch { /* 본문 없음 */ }
+    return fallback;
+};
+
 export const useComments = (boardId) => {
     const [comments, setComments] = useState([]);
     const [commentText, setCommentText] = useState('');
@@ -52,8 +61,7 @@ export const useComments = (boardId) => {
                 await fetchComments();
             }
         } catch (error) {
-            console.error('댓글 작성 오류:', error);
-            alert('댓글 작성에 실패했습니다.');
+            alert(await errorMessage(error, '댓글 작성에 실패했습니다.'));
         }
     }, [boardId, commentText, replyMode, fetchComments]);
 
@@ -75,8 +83,7 @@ export const useComments = (boardId) => {
                 await fetchComments();
             }
         } catch (error) {
-            console.error('댓글 수정 오류:', error);
-            alert('댓글 수정에 실패했습니다.');
+            alert(await errorMessage(error, '댓글 수정에 실패했습니다.'));
         }
     }, [boardId, editMode, fetchComments]);
 
@@ -88,13 +95,9 @@ export const useComments = (boardId) => {
                 method: 'DELETE'
             });
 
-            if (res.ok) {
-                alert('삭제되었습니다.');
-                await fetchComments();
-            }
+            if (res.ok) await fetchComments();
         } catch (error) {
-            console.error('댓글 삭제 오류:', error);
-            alert('댓글 삭제에 실패했습니다.');
+            alert(await errorMessage(error, '댓글 삭제에 실패했습니다.'));
         }
     }, [boardId, fetchComments]);
 

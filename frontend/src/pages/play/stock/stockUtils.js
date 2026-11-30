@@ -11,6 +11,29 @@ export const tickDown = (p) => Math.max(1, p - tickSize(p - 1));
 export const floorToTick = (p) => Math.max(1, Math.floor(p / tickSize(p)) * tickSize(p));
 
 export const fee = (amount) => Math.floor(amount * FEE_RATE);
+
+/**
+ * 호가를 따라가며 예상 체결 계산
+ * levels: 가까운 호가부터 [{ price, quantity }], limit: 이 가격을 넘지 않음 (매수는 이하, 매도는 이상)
+ * 반환 { filled, amount, avg, levels(쓴 호가 수), short(10단을 다 써도 모자란 수량) }
+ */
+export const estimateFill = (levels, qty, buy, limit) => {
+  let left = qty;
+  let amount = 0;
+  let used = 0;
+  for (const l of levels) {
+    if (left <= 0) break;
+    if (limit != null && (buy ? l.price > limit : l.price < limit)) break;
+    const take = Math.min(left, l.quantity);
+    if (take > 0) {
+      amount += take * l.price;
+      left -= take;
+      used += 1;
+    }
+  }
+  const filled = qty - left;
+  return { filled, amount, avg: filled ? amount / filled : 0, levels: used, short: left };
+};
 export const tax = (amount) => Math.floor(amount * TAX_RATE);
 
 export const fmt = (n) => (n == null || Number.isNaN(n) ? '-' : Math.round(n).toLocaleString('ko-KR'));

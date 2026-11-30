@@ -83,3 +83,11 @@ a { color: inherit; }
 /* 게임 화면 → 규칙 가이드 링크 */
 .tn-guide-link { display: inline-block; margin: 0.6rem 0 0; color: var(--tn-tape); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
 .tn-guide-link:hover { text-decoration: underline; }
+
+/* 사이트 공지 띠 (관리자가 띄움) */
+.tn-notice { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 9px 44px 9px 16px; position: relative; font-size: 0.88rem; font-weight: 600; line-height: 1.45; text-align: center; }
+.tn-notice.is-info { background: rgba(242, 194, 48, 0.12); color: #f5d77a; border-bottom: 1px solid rgba(242, 194, 48, 0.35); }
+.tn-notice.is-warn { background: rgba(239, 68, 68, 0.14); color: #fca5a5; border-bottom: 1px solid rgba(239, 68, 68, 0.4); }
+.tn-notice button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 0.9rem; cursor: pointer; }
+.tn-notice button:hover { background: rgba(255, 255, 255, 0.08); }
+.tn-notice span { word-break: keep-all; overflow-wrap: anywhere; }

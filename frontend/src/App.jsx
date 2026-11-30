@@ -29,6 +29,7 @@ import GostopPage from "./pages/play/gostop/GostopPage";
 import SeotdaPage from "./pages/play/seotda/SeotdaPage";
 import OmokPage from "./pages/play/omok/OmokPage";
 import ReversiPage from "./pages/play/reversi/ReversiPage";
+import CheckersPage from "./pages/play/checkers/CheckersPage";
 import RockyLinuxPage from "./pages/play/RockyLinuxPage";
 import LottoPage from "./pages/lotto/LottoPage";
 import ToolsPage from "./pages/tools/ToolsPage";
@@ -51,6 +52,8 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NavMeta from "./components/NavMeta";
 
+import VisitTracker from './components/VisitTracker';
+import NoticeBar from './components/NoticeBar';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -82,7 +85,9 @@ const AppContent = () => {
 
   return (
     <div className="app-container">
+      <VisitTracker />
       <Header />
+      <NoticeBar />
       <main className="main-content" id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<MainPage />} />
@@ -114,14 +119,7 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/freeboard"
-            element={
-              <ProtectedRoute>
-                <FreeBoardList />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/freeboard" element={<FreeBoardList />} />
           <Route
             path="/freeboard/register"
             element={
@@ -138,14 +136,7 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/freeboard/:id"
-            element={
-              <ProtectedRoute>
-                <FreeBoardRead />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/freeboard/:id" element={<FreeBoardRead />} />
           <Route
             path="/admin"
             element={
@@ -184,6 +175,7 @@ const AppContent = () => {
           <Route path="/play/seotda" element={<SeotdaPage />} />
           <Route path="/play/omok" element={<OmokPage />} />
           <Route path="/play/reversi" element={<ReversiPage />} />
+          <Route path="/play/checkers" element={<CheckersPage />} />
           <Route path="/play/linux" element={<><NavMeta id="linux" path="/play/linux" /><RockyLinuxPage /></>} />
           <Route path="/lotto" element={<LottoPage />} />
           <Route path="/tools" element={<ToolsPage />} />

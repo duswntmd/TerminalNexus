@@ -57,7 +57,7 @@ public class FreeBoardCommentService {
                 .orElseThrow(() -> new NoSuchElementException("Board not found"));
 
         FreeBoardComment comment = FreeBoardComment.builder()
-                .comment(requestDTO.getComment())
+                .comment(validate(requestDTO))
                 .freeBoard(board)
                 .user(user)
                 .build();
@@ -66,24 +66,44 @@ public class FreeBoardCommentService {
         if (requestDTO.getParentId() != null) {
             FreeBoardComment parent = commentRepository.findById(requestDTO.getParentId())
                     .orElseThrow(() -> new NoSuchElementException("Parent comment not found"));
+            // 다른 글의 댓글이나 지운 댓글에는 답글을 달 수 없다
+            if (!parent.getFreeBoard().getId().equals(boardId)) throw new IllegalArgumentException("잘못된 답글 대상입니다.");
+            if (Boolean.TRUE.equals(parent.getIsDeleted())) throw new IllegalArgumentException("삭제된 댓글에는 답글을 달 수 없어요.");
             parent.addChild(comment);
         }
 
         return commentRepository.save(comment).getId();
     }
 
+    static final int COMMENT_MAX = 1000; // free_board_comment.comment 길이
+
+    static String validate(FreeBoardCommentDTO.Request req) {
+        String text = req.getComment() == null ? "" : req.getComment().strip();
+        if (text.isEmpty()) throw new IllegalArgumentException("댓글 내용을 입력해 주세요.");
+        if (text.length() > COMMENT_MAX) throw new IllegalArgumentException("댓글은 " + COMMENT_MAX + "자까지 쓸 수 있어요.");
+        return text;
+    }
+
+    /** 주소의 게시글에 속한 댓글인지 확인 */
+    private FreeBoardComment findInBoard(Long boardId, Long commentId) {
+        FreeBoardComment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new NoSuchElementException("댓글을 찾을 수 없습니다."));
+        if (!comment.getFreeBoard().getId().equals(boardId)) throw new NoSuchElementException("댓글을 찾을 수 없습니다.");
+        return comment;
+    }
+
     // 댓글 수정
     @Transactional(readOnly = false) // 명시적으로 쓰기 모드 설정
-    public Long updateComment(Long commentId, FreeBoardCommentDTO.Request requestDTO) {
-        FreeBoardComment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new NoSuchElementException("Comment not found"));
+    public Long updateComment(Long boardId, Long commentId, FreeBoardCommentDTO.Request requestDTO) {
+        FreeBoardComment comment = findInBoard(boardId, commentId);
+        if (Boolean.TRUE.equals(comment.getIsDeleted())) throw new IllegalArgumentException("삭제된 댓글은 고칠 수 없어요.");
 
         // 권한 검증 (작성자 본인만)
         permissionValidator.validateWriterOnly(
                 comment.getUser().getUsername(),
                 "작성자만 수정할 수 있습니다.");
 
-        comment.changeComment(requestDTO.getComment());
+        comment.changeComment(validate(requestDTO));
 
         // modDate 수동 업데이트
         comment.updateModifiedDate();
@@ -96,10 +116,10 @@ public class FreeBoardCommentService {
 
     // 댓글 삭제 (하이브리드 삭제 + 계단식 정리)
     @Transactional
-    public void deleteComment(Long commentId) {
+    public void deleteComment(Long boardId, Long commentId) {
 
-        FreeBoardComment comment = commentRepository.findById(commentId)
-                .orElseThrow(() -> new NoSuchElementException("댓글을 찾을 수 없습니다."));
+        FreeBoardComment comment = findInBoard(boardId, commentId);
+        if (Boolean.TRUE.equals(comment.getIsDeleted())) return; // 이미 지움
 
         // 본인 또는 관리자 확인
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -170,12 +190,6 @@ public class FreeBoardCommentService {
                 dto.setCanEdit(isWriter);
                 dto.setCanDelete(isWriter || isAdmin);
 
-                // 디버깅 로그 (depth 2+ 댓글만)
-                if (dto.getParentId() != null) {
-                    System.out.println("🔍 권한 설정: ID=" + dto.getId() +
-                            ", writer=" + dto.getWriterNickname() +
-                            ", canDelete=" + (isWriter || isAdmin));
-                }
             }
         }
     }

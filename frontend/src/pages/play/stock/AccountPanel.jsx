@@ -12,7 +12,7 @@ const TABS = [
 const time = (v) => (v ? new Date(v).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
 
 /** 하단 계좌·정보 탭 (잔고 평가는 실시간 시세로 계산) */
-const AccountPanel = ({ isLoggedIn, holdings, pending, trades, news, leaderboard, priceOf, onCancel, onSelect, me }) => {
+const AccountPanel = ({ isLoggedIn, wallet, holdings, pending, trades, news, leaderboard, priceOf, onCancel, onSelect, onReset, me }) => {
   const [tab, setTab] = useState('holdings');
   const needLogin = ['holdings', 'pending', 'trades'].includes(tab) && !isLoggedIn;
 
@@ -74,7 +74,7 @@ const AccountPanel = ({ isLoggedIn, holdings, pending, trades, news, leaderboard
 
         {!needLogin && tab === 'trades' && (trades.length === 0 ? <p className="st-empty">체결 내역이 없습니다.</p> : (
           <table className="st-table">
-            <thead><tr><th>시각</th><th>종목</th><th>구분</th><th>체결가</th><th>수량</th><th>금액</th><th>수수료·세금</th></tr></thead>
+            <thead><tr><th>시각</th><th>종목</th><th>구분</th><th>체결가</th><th>수량</th><th>금액</th><th>수수료·세금</th><th>실현손익</th></tr></thead>
             <tbody>
               {trades.map((t) => (
                 <tr key={t.id}>
@@ -85,11 +85,19 @@ const AccountPanel = ({ isLoggedIn, holdings, pending, trades, news, leaderboard
                   <td>{fmt(t.quantity)}</td>
                   <td>{fmt(t.amount)}</td>
                   <td>{fmt(t.fee)}</td>
+                  <td className={t.realizedProfit != null ? tone(t.realizedProfit) : ''}>{t.realizedProfit != null ? signed(t.realizedProfit) : ''}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ))}
+
+        {!needLogin && (tab === 'trades' || tab === 'holdings') && wallet && (
+          <div className="st-account-foot">
+            <span>실현손익 합계 <b className={tone(wallet.realizedProfit)}>{signed(wallet.realizedProfit)}원</b></span>
+            <button type="button" className="st-mini-btn" onClick={onReset}>계좌 초기화</button>
+          </div>
+        )}
 
         {tab === 'news' && (news.length === 0 ? <p className="st-empty">아직 뉴스가 없습니다.</p> : (
           <ul className="st-news">

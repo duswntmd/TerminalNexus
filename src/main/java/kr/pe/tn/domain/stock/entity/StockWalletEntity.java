@@ -36,6 +36,11 @@ public class StockWalletEntity {
         this.cash -= amount;
     }
 
+    /** 계좌 초기화 */
+    public void resetTo(long amount) {
+        this.cash = amount;
+    }
+
     public Long getId() { return id; }
     public UserEntity getUser() { return user; }
     public Long getCash() { return cash; }

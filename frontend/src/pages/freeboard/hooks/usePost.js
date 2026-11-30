@@ -29,10 +29,7 @@ export const usePost = (id) => {
                 method: 'DELETE'
             });
 
-            if (res.ok) {
-                alert('삭제되었습니다.');
-                return true;
-            }
+            if (res.ok) return true;
         } catch (error) {
             console.error('삭제 오류:', error);
             alert('삭제에 실패했습니다.');

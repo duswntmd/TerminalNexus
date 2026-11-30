@@ -74,11 +74,13 @@ public class FreeBoardCommentDTO {
 
         // Entity -> DTO 변환 (children 포함)
         public static Response from(FreeBoardComment entity) {
+            // 지운 댓글(대댓글이 있어 자리만 남김)은 내용과 작성자를 내보내지 않는다
+            boolean deleted = Boolean.TRUE.equals(entity.getIsDeleted());
             return Response.builder()
                     .id(entity.getId())
-                    .comment(entity.getComment())
-                    .writerNickname(entity.getUser().getNickname())
-                    .writerUsername(entity.getUser().getUsername())
+                    .comment(deleted ? "" : entity.getComment())
+                    .writerNickname(deleted ? "" : entity.getUser().getNickname())
+                    .writerUsername(deleted ? "" : entity.getUser().getUsername())
                     .parentId(entity.getParent() != null ? entity.getParent().getId() : null)
                     .isDeleted(entity.getIsDeleted() != null ? entity.getIsDeleted() : false)
                     .canEdit(false) // Service에서 설정

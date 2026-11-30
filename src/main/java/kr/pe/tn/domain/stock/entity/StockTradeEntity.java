@@ -45,6 +45,10 @@ public class StockTradeEntity {
     @Column(name = "fee")
     private Long fee; // 수수료 + 세금
 
+    /** 매도 실현손익 (매수는 null) */
+    @Column(name = "realized_profit")
+    private Long realizedProfit;
+
     @CreatedDate
     @Column(name = "traded_at", updatable = false)
     private LocalDateTime tradedAt;
@@ -60,6 +64,7 @@ public class StockTradeEntity {
     public Long getQuantity() { return quantity; }
     public Long getPrice() { return price; }
     public Long getFee() { return fee != null ? fee : 0L; }
+    public Long getRealizedProfit() { return realizedProfit; }
     public LocalDateTime getTradedAt() { return tradedAt; }
 
     public static StockTradeEntityBuilder builder() { return new StockTradeEntityBuilder(); }
@@ -71,6 +76,7 @@ public class StockTradeEntity {
         private Long quantity;
         private Long price;
         private Long fee;
+        private Long realizedProfit;
 
         public StockTradeEntityBuilder user(UserEntity user) { this.user = user; return this; }
         public StockTradeEntityBuilder ticker(String ticker) { this.ticker = ticker; return this; }
@@ -78,6 +84,7 @@ public class StockTradeEntity {
         public StockTradeEntityBuilder quantity(Long quantity) { this.quantity = quantity; return this; }
         public StockTradeEntityBuilder price(Long price) { this.price = price; return this; }
         public StockTradeEntityBuilder fee(Long fee) { this.fee = fee; return this; }
+        public StockTradeEntityBuilder realizedProfit(Long realizedProfit) { this.realizedProfit = realizedProfit; return this; }
 
         public StockTradeEntity build() {
             StockTradeEntity t = new StockTradeEntity();
@@ -87,6 +94,7 @@ public class StockTradeEntity {
             t.quantity = this.quantity;
             t.price = this.price;
             t.fee = this.fee;
+            t.realizedProfit = this.realizedProfit;
             return t;
         }
     }

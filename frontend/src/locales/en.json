@@ -398,7 +398,7 @@
     "name": "Name (initials)",
     "nickname": "Nickname",
     "desc": "A terminal-flavored playground for developers. Board, chat, mini games and a Linux lab in one place.",
-    "host": "Served from a Raspberry Pi in a home rack",
+    "host": "Built and run by one person",
     "sitemap": "Site map",
     "site": "Site",
     "operator": "Run by",
@@ -552,7 +552,7 @@
     },
     "freeboard": {
       "name": "Free Board",
-      "desc": "Post text, images and video, then talk in comments"
+      "desc": "Anyone can read; log in to post and comment"
     },
     "chat": {
       "name": "Live Chat",
@@ -643,7 +643,11 @@
     },
     "reversi": {
       "name": "Reversi",
-      "desc": "Flip discs by trapping them, vs AI or a friend"
+      "desc": "Flip discs by trapping them: AI, local or online"
+    },
+    "checkers": {
+      "name": "Checkers",
+      "desc": "Jump diagonally to capture, vs AI or a friend"
     }
   },
   "home": {
@@ -1123,7 +1127,8 @@
     "link_omok": "Renju forbidden moves explained (Korean)",
     "link_reversi": "Reversi beginner guide (Korean)",
     "link_janggi": "Janggi beginner guide (Korean)",
-    "link_chess": "Chess beginner guide (Korean)"
+    "link_chess": "Chess beginner guide (Korean)",
+    "link_checkers": "Checkers beginner guide (Korean)"
   },
   "share": {
     "label": "Share",
@@ -2360,11 +2365,12 @@
   },
   "reversi": {
     "title": "Reversi",
-    "meta_title": "Reversi - TerminalNexus | Free reversi vs AI or a friend",
-    "meta_desc": "Play reversi on an 8x8 board against a 3-level AI or a friend on one device. Move hints, undo and flip animations.",
+    "meta_title": "Reversi - TerminalNexus | Free reversi vs AI, a friend or online",
+    "meta_desc": "Play reversi on an 8x8 board against a 3-level AI, a friend on one device, or other people online in real time. Move hints, undo and flip animations.",
     "modes": {
       "ai": "vs AI",
-      "local": "2 players"
+      "local": "2 players",
+      "online": "Online"
     },
     "opts": {
       "sound": "Sound",
@@ -2454,6 +2460,182 @@
       [
         "Strategy",
         "Keeping more options (mobility) and taking corners matters more than flipping many discs early."
+      ]
+    ],
+    "online": {
+      "loading": "Loading…",
+      "entering": "Entering the room…",
+      "login_needed": "Log in to play online.",
+      "login": "Log in",
+      "rooms": "{{count}} rooms",
+      "no_rooms": "No open rooms. Create one!",
+      "empty_seat": "Empty",
+      "enter": "Join",
+      "watch": "Watch",
+      "seconds": "{{count}}s per move",
+      "status": {
+        "WAITING": "Waiting",
+        "PLAYING": "Playing",
+        "FINISHED": "Finished"
+      },
+      "create_title": "Create a room",
+      "title_ph": "Room title (defaults to your nickname)",
+      "turn_time": "Time per move",
+      "create": "Create room",
+      "ready_host": "Your opponent is here. Press Start",
+      "waiting_host": "Waiting for the host to start",
+      "waiting_opponent": "Waiting for an opponent",
+      "opp_turn": "Opponent's turn",
+      "reason": {
+        "resign": "{{color}} resigned",
+        "timeout": "{{color}} ran out of time",
+        "leave": "{{color}} left the game"
+      },
+      "undo_request": "Request undo",
+      "undo_requested_by_me": "Undo requested",
+      "undo_requested_by_opp": "Your opponent asks to undo",
+      "undo_done": "Undo accepted",
+      "undo_declined": "Your opponent declined the undo",
+      "accept": "Accept",
+      "decline": "Decline",
+      "rematch": "Rematch",
+      "rematch_waiting": "Waiting for opponent",
+      "rematch_accept": "Accept rematch",
+      "rematch_offered": "Your opponent wants a rematch (colors swap)",
+      "leave": "Leave",
+      "confirm_leave": "Leaving during a game counts as a loss. Leave?",
+      "chat": "Chat",
+      "chat_empty": "No messages yet",
+      "chat_ph": "Type a message",
+      "send": "Send",
+      "closed": {
+        "host_closed": "The host closed the room",
+        "host_left": "The host left, so the room closed"
+      },
+      "error": {
+        "generic": "Something went wrong",
+        "connecting": "Connecting to the server. Try again in a moment",
+        "room_not_found": "Room not found",
+        "not_your_turn": "Not your turn",
+        "illegal_move": "You can't play there",
+        "not_playing": "No game in progress",
+        "not_player": "You are not a player",
+        "host_only": "Only the host can start",
+        "not_waiting": "Already started",
+        "need_opponent": "Wait for an opponent",
+        "undo_pending": "An undo request is already pending",
+        "nothing_to_undo": "Nothing to undo",
+        "no_undo_request": "No undo request",
+        "not_finished": "The game is not over yet"
+      }
+    }
+  },
+  "checkers": {
+    "title": "Checkers",
+    "meta_title": "Checkers - TerminalNexus | Free checkers vs AI or a friend",
+    "meta_desc": "Play checkers (draughts) on an 8x8 board against a 3-level AI or a friend on one device. Forced captures, multi-jumps and kings, all by the rules.",
+    "modes": {
+      "ai": "vs AI",
+      "local": "2 players"
+    },
+    "opts": {
+      "sound": "Sound",
+      "sound_short": "Sound",
+      "hints": "Highlight movable pieces",
+      "hints_short": "Hints",
+      "flip": "Flip board",
+      "flip_short": "Flip"
+    },
+    "board_label": "Checkers board",
+    "black": "Black",
+    "white": "White",
+    "king": "king",
+    "can_move": "can move here",
+    "you": "You",
+    "ai_name": "Computer ({{level}})",
+    "player_black": "Black player",
+    "player_white": "White player",
+    "pieces": "{{n}} pieces · {{k}} kings",
+    "levels": {
+      "easy": "Easy",
+      "easy_desc": "Looks 2 moves ahead, makes mistakes",
+      "normal": "Normal",
+      "normal_desc": "Looks 5 moves ahead",
+      "hard": "Hard",
+      "hard_desc": "Deep search, reads jump chains fully"
+    },
+    "setup": {
+      "ai_title": "Game vs AI",
+      "local_title": "2 players",
+      "local_desc": "Take turns on one device. Black moves first.",
+      "my_color": "My pieces",
+      "black": "Black",
+      "black_desc": "Moves first",
+      "white": "White",
+      "white_desc": "Moves second",
+      "random": "Random",
+      "random_desc": "Pick at random",
+      "level": "Level"
+    },
+    "status": {
+      "your_turn": "Your turn",
+      "thinking": "Computer is thinking…",
+      "thinking_short": "thinking",
+      "turn": "{{color}}'s turn",
+      "must_capture": "A capture is available. You must take it",
+      "continue": "Keep jumping",
+      "finished": "Game over"
+    },
+    "must_capture": "You must capture when you can. Pick a highlighted piece",
+    "multi": "{{n}}-piece multi-jump!",
+    "move_count": "{{n}} moves",
+    "result": {
+      "win": "You win!",
+      "lose": "You lose",
+      "draw": "Draw",
+      "black_wins": "Black wins!",
+      "white_wins": "White wins!",
+      "reason_captured": "{{color}} has no pieces left",
+      "reason_blocked": "{{color}} has no legal move",
+      "reason_quiet": "Draw: 80 moves without a capture or a piece advancing",
+      "resigned": "{{color}} resigned"
+    },
+    "actions": {
+      "start": "Start",
+      "again": "Play again",
+      "view_board": "View board",
+      "new_game": "Settings",
+      "undo": "Undo",
+      "resign": "Resign",
+      "cancel_jump": "Restart this jump"
+    },
+    "confirm_resign": "Resign this game?",
+    "tip": "Pieces backed up by a neighbour cannot be jumped. Keep your back row as long as you can to stop enemy kings.",
+    "rules_title": "Checkers rules",
+    "rules": [
+      [
+        "Setup",
+        "Only the dark squares are used. Each side starts with 12 pieces on its first three rows. Black moves first."
+      ],
+      [
+        "Moving",
+        "A piece moves one square diagonally forward. It cannot move backward."
+      ],
+      [
+        "Capturing",
+        "Jump over an adjacent enemy piece to the empty square beyond. Captures are mandatory."
+      ],
+      [
+        "Multi-jumps",
+        "If the same piece can jump again, it must keep jumping. When there are several ways, any one may be chosen."
+      ],
+      [
+        "Kings",
+        "A piece reaching the far row becomes a king and moves and captures one square diagonally in all four directions. Crowning ends the move."
+      ],
+      [
+        "Winning",
+        "Capture all enemy pieces or leave them with no move. 80 moves with no capture and no piece advancing is a draw."
       ]
     ]
   }

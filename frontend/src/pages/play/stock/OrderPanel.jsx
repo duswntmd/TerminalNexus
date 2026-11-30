@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchWithAccessRaw } from '../../../util/fetchUtil';
-import { FEE_RATE, fee, tax, fmt, tickUp, tickDown, tickSize, floorToTick } from './stockUtils.js';
+import { FEE_RATE, fee, tax, fmt, tickUp, tickDown, tickSize, floorToTick, estimateFill } from './stockUtils.js';
 
 /**
  * 주문창: 매수/매도 · 지정가/시장가
@@ -41,7 +41,11 @@ const OrderPanel = ({ stock, book, wallet, holding, isLoggedIn, picked, onOrdere
     ? (execPrice ? Math.floor(cash / (execPrice * (1 + FEE_RATE))) : 0)
     : sellable;
 
-  const amount = (execPrice || 0) * qty;
+  // 호가 잔량으로 예상 체결: 1호가 잔량보다 많이 사면 다음 호가로 넘어가 평균가가 달라진다
+  const levels = side === 'BUY' ? [...(book?.asks || [])].reverse() : (book?.bids || []);
+  const crosses = type === 'MARKET' || (side === 'BUY' ? bestAsk != null && price >= bestAsk : bestBid != null && price <= bestBid);
+  const est = crosses && qty > 0 ? estimateFill(levels, qty, side === 'BUY', type === 'MARKET' ? null : price) : null;
+  const amount = est && est.filled ? Math.round(est.amount + (type === 'LIMIT' ? est.short * price : est.short * (est.avg || 0))) : (execPrice || 0) * qty;
   const f = fee(amount);
   const t = side === 'SELL' ? tax(amount) : 0;
   const total = side === 'BUY' ? amount + f : amount - f - t;
@@ -96,7 +100,7 @@ const OrderPanel = ({ stock, book, wallet, holding, isLoggedIn, picked, onOrdere
           <button type="button" disabled={type === 'MARKET'} onClick={() => setPrice((p) => clampPrice(tickUp(p)))} aria-label="한 호가 올리기">+</button>
         </div>
         {type === 'LIMIT' && <small className="st-hint">호가 단위 {fmt(tickSize(price || stock.currentPrice))}원 · {fmt(stock.lowerLimit)} ~ {fmt(stock.upperLimit)}</small>}
-        {type === 'MARKET' && <small className="st-hint">{side === 'BUY' ? `매도1호가 ${fmt(bestAsk)}원` : `매수1호가 ${fmt(bestBid)}원`}에 즉시 체결</small>}
+        {type === 'MARKET' && <small className="st-hint">{side === 'BUY' ? `매도1호가 ${fmt(bestAsk)}원` : `매수1호가 ${fmt(bestBid)}원`}부터 잔량만큼 차례로 체결</small>}
       </label>
 
       <label className="st-field">
@@ -118,7 +122,13 @@ const OrderPanel = ({ stock, book, wallet, holding, isLoggedIn, picked, onOrdere
       <dl className="st-order-info">
         <div><dt>{side === 'BUY' ? '주문가능금액' : '매도가능수량'}</dt><dd>{isLoggedIn ? (side === 'BUY' ? `${fmt(cash)}원` : `${fmt(sellable)}주`) : '-'}</dd></div>
         <div><dt>{side === 'BUY' ? '최대 매수' : '평균단가'}</dt><dd>{isLoggedIn ? (side === 'BUY' ? `${fmt(maxQty)}주` : holding ? `${fmt(holding.avgPrice)}원` : '-') : '-'}</dd></div>
-        <div><dt>주문금액</dt><dd>{fmt(amount)}원</dd></div>
+        {est && est.levels > 1 && (
+          <div className="est"><dt>예상 평균가</dt><dd>{fmt(est.avg)}원 <small>({est.levels}개 호가)</small></dd></div>
+        )}
+        {est && est.short > 0 && (
+          <div className="est warn"><dt>{type === 'MARKET' ? '호가 10단 초과' : '미체결 예상'}</dt><dd>{fmt(est.short)}주 {type === 'MARKET' ? '더 불리한 값' : `${fmt(price)}원 대기`}</dd></div>
+        )}
+        <div><dt>{est && est.levels > 1 ? '예상 주문금액' : '주문금액'}</dt><dd>{fmt(amount)}원</dd></div>
         <div><dt>수수료{side === 'SELL' ? ' + 거래세' : ''}</dt><dd>{fmt(f + t)}원</dd></div>
         <div className="total"><dt>{side === 'BUY' ? '총 결제금액' : '예상 입금액'}</dt><dd>{fmt(total)}원</dd></div>
       </dl>

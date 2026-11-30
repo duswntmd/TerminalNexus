@@ -119,10 +119,10 @@
 }
 .st-list-row:hover { background: #1c1c21; }
 .st-list-row.is-active { background: #1f1f26; border-color: #3f3f46; }
-.st-list-name { display: flex; flex-direction: column; min-width: 0; }
+.st-list-name { display: flex; flex-direction: column; min-width: 0; flex: 1; }
 .st-list-name b { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .st-list-name small, .st-list-price small { font-size: 0.72rem; color: var(--st-sub); }
-.st-list-price { display: flex; flex-direction: column; align-items: flex-end; }
+.st-list-price { display: flex; flex-direction: column; align-items: flex-end; flex: none; white-space: nowrap; }
 .st-list-price.up small { color: var(--st-up); }
 .st-list-price.down small { color: var(--st-down); }
 .st-list-price b { font-size: 0.88rem; }
@@ -335,3 +335,15 @@
 .st-news-title { min-width: 0; }
 
 .st-footnote { color: #6b6b74; font-size: 0.75rem; text-align: center; margin: 4px 0 0; }
+
+/* 관심종목·예상 체결·계좌 하단 */
+.st-list-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.st-watch-filter { padding: 2px 8px; border: 1px solid #3f3f46; border-radius: 999px; background: none; color: var(--st-sub); font-size: 0.72rem; font-weight: 700; cursor: pointer; }
+.st-watch-filter.is-on { border-color: #f2c230; color: #f2c230; }
+.st-star { flex: none; width: 18px; margin-right: 4px; color: #52525b; font-size: 0.95rem; line-height: 1; cursor: pointer; }
+.st-star.is-on { color: #f2c230; }
+.st-star:hover { color: #f2c230; }
+.st-order-info .est dd small { color: var(--st-sub); font-weight: 500; }
+.st-order-info .est.warn dt, .st-order-info .est.warn dd { color: #f59e0b; }
+.st-account-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 4px 2px; font-size: 0.82rem; color: var(--st-sub); }
+.st-account-foot b { margin-left: 4px; }

@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 import kr.pe.tn.domain.user.entity.UserEntity;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
@@ -45,7 +44,8 @@ public class FreeBoard {
     @Column(updatable = false)
     private LocalDateTime regDate;
 
-    @LastModifiedDate
+    // 수정일은 글을 고칠 때만 updateModifiedDate()로 기록한다.
+    // (@LastModifiedDate 를 쓰면 조회수·좋아요가 바뀔 때마다 갱신되어 글 날짜가 "마지막 조회 시각"으로 보였다)
     private LocalDateTime modDate;
 
     @Builder.Default

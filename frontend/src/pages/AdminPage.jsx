@@ -1,240 +1,169 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import {
-    Container,
-    Typography,
-    Paper,
-    Box,
-    Grid,
-    Card,
-    CardContent,
-    Button,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    Chip
-} from '@mui/material';
-import PeopleIcon from '@mui/icons-material/People';
-import ArticleIcon from '@mui/icons-material/Article';
-import ChatIcon from '@mui/icons-material/Chat';
-import AppleIcon from '@mui/icons-material/Apple';
+import { fetchWithAccessRaw } from '../util/fetchUtil';
+import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
+import './AdminPage.css';
+
+const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
+const num = (n) => (n ?? 0).toLocaleString('ko-KR');
+
+/** 지난 30일 막대: 방문자(진한 막대)와 조회 수(옅은 막대) */
+const DailyChart = ({ daily }) => {
+  const max = Math.max(1, ...daily.map((d) => d.views), ...daily.map((d) => d.visitors));
+  return (
+    <div className="ad-chart" role="img" aria-label="최근 30일 방문자와 조회 수">
+      {daily.map((d, i) => {
+        const date = new Date(`${d.day}T00:00:00`);
+        const label = `${date.getMonth() + 1}/${date.getDate()}`;
+        const weekend = date.getDay() === 0 || date.getDay() === 6;
+        return (
+          <div key={d.day} className={`ad-col${i === daily.length - 1 ? ' is-today' : ''}`} title={`${d.day} 방문자 ${d.visitors}명 · 조회 ${d.views}회`}>
+            <div className="ad-bars">
+              <i className="views" style={{ height: `${(d.views / max) * 100}%` }} />
+              <i className="visitors" style={{ height: `${(d.visitors / max) * 100}%` }} />
+            </div>
+            <span className={`ad-day${weekend ? ' weekend' : ''}`}>{i % 5 === 4 || i === daily.length - 1 ? label : ''}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const PageList = ({ title, pages }) => (
+  <section className="ad-panel">
+    <h2>{title}</h2>
+    {pages.length === 0 ? <p className="ad-empty">아직 기록이 없어요.</p> : (
+      <ol className="ad-pages">
+        {pages.map((p) => (
+          <li key={p.path}>
+            <a href={p.path} target="_blank" rel="noreferrer">{p.path}</a>
+            <b>{num(p.views)}</b>
+          </li>
+        ))}
+      </ol>
+    )}
+  </section>
+);
+
+const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지']];
 
 const AdminPage = () => {
-    const { user } = useAuth();
-    const navigate = useNavigate();
-    const [stats, setStats] = useState({
-        totalUsers: 0,
-        totalPosts: 0,
-        onlineUsers: 0,
-        totalFruits: 0
-    });
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [tab, setTab] = useState(() => {
+    const h = window.location.hash.slice(1);
+    return TABS.some(([k]) => k === h) ? h : 'visits';
+  });
+  const pick = (k) => { setTab(k); window.history.replaceState(null, '', `#${k}`); };
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
 
-    useEffect(() => {
-        // user가 로드된 후에만 권한 체크 (loading 완료 후)
-        if (user === null) return; // 아직 로드 중이면 대기
+  const load = useCallback(async () => {
+    const res = await fetchWithAccessRaw(`${API}/admin/stats`);
+    if (res.ok) { setData(await res.json()); setError(false); } else setError(true);
+  }, []);
 
-        // 관리자 권한 체크
-        if (user.role !== 'ROLE_ADMIN') {
-            alert('관리자 권한이 필요합니다.');
-            navigate('/');
-            return;
-        }
-
-        // 통계 데이터 로드
-        fetchStats();
-    }, [user, navigate]);
-
-    const fetchStats = async () => {
-        try {
-            // TODO: 실제 API 호출로 교체
-            setStats({
-                totalUsers: 150,
-                totalPosts: 342,
-                onlineUsers: 12,
-                totalFruits: 50
-            });
-        } catch (error) {
-            console.error('통계 조회 실패:', error);
-        }
-    };
-
-    // user 정보가 아직 로드되지 않은 경우 로딩 표시 (빈 화면 방지)
-    if (user === null) {
-        return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
-                <div style={{
-                    width: '32px', height: '32px',
-                    border: '3px solid #e0e0e0', borderTop: '3px solid #1a1a1a',
-                    borderRadius: '50%', animation: 'spin 0.8s linear infinite'
-                }} />
-                <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-            </div>
-        );
-    }
-
-    // 관리자가 아니면 null 반환 (navigate 처리됨)
+  useEffect(() => {
+    if (user === null) return; // 사용자 정보 불러오는 중
     if (user.role !== 'ROLE_ADMIN') {
-        return null;
+      navigate('/');
+      return undefined;
     }
+    load();
+    const timer = setInterval(load, 60000); // 1분마다 새로고침
+    return () => clearInterval(timer);
+  }, [user, navigate, load]);
 
-    return (
+  if (user === null || user.role !== 'ROLE_ADMIN') {
+    return <div className="ad-page"><p className="ad-empty">확인하는 중…</p></div>;
+  }
+
+  const v = data?.visits;
+  const t = data?.totals;
+  const diff = v ? v.today - v.yesterday : 0;
+
+  return (
+    <div className="ad-page">
+      <Helmet>
+        <title>관리자 - TerminalNexus</title>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+      <div className="ad-head">
+        <h1>관리자 대시보드</h1>
+        <div className="ad-head-actions">
+          <button type="button" className="ad-btn" onClick={load}>새로고침</button>
+          <Link className="ad-btn primary" to="/admin/users">회원 관리</Link>
+        </div>
+      </div>
+
+      <div className="ad-tabs" role="tablist">
+        {TABS.map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'is-active' : ''} onClick={() => pick(k)}>{label}</button>
+        ))}
+      </div>
+
+      {tab === 'server' && <ServerPanel />}
+      {tab === 'board' && <BoardPanel />}
+      {tab === 'notice' && <NoticePanel />}
+
+      {tab === 'visits' && error && <p className="ad-error">통계를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}
+      {tab === 'visits' && !data && !error && <p className="ad-empty">불러오는 중…</p>}
+
+      {tab === 'visits' && v && (
         <>
-            <Helmet>
-                <title>관리자 페이지 - TerminalNexus</title>
-                <meta name="robots" content="noindex, nofollow" />
-            </Helmet>
+          <div className="ad-cards">
+            <div className="ad-card accent">
+              <span>오늘 방문자</span>
+              <strong>{num(v.today)}</strong>
+              <small>어제 {num(v.yesterday)}명 · {diff >= 0 ? `+${num(diff)}` : `−${num(-diff)}`}</small>
+            </div>
+            <div className="ad-card">
+              <span>오늘 페이지 조회</span>
+              <strong>{num(v.todayViews)}</strong>
+              <small>사람당 {v.today ? (v.todayViews / v.today).toFixed(1) : 0}쪽</small>
+            </div>
+            <div className="ad-card">
+              <span>이번 달 방문</span>
+              <strong>{num(v.thisMonth)}</strong>
+              <small>지난달 {num(v.lastMonth)}</small>
+            </div>
+            <div className="ad-card">
+              <span>최근 30일 조회</span>
+              <strong>{num(v.last30Views)}</strong>
+              <small>하루 평균 {num(Math.round(v.last30Views / 30))}</small>
+            </div>
+          </div>
 
-            <Container maxWidth="xl" sx={{ mt: 4, mb: 4 }}>
-                <Typography variant="h4" gutterBottom fontWeight="bold">
-                    🛠️ 관리자 대시보드
-                </Typography>
+          <section className="ad-panel">
+            <div className="ad-panel-head">
+              <h2>최근 30일</h2>
+              <div className="ad-legend"><i className="visitors" />방문자 <i className="views" />조회</div>
+            </div>
+            <DailyChart daily={v.daily} />
+          </section>
 
-                {/* 통계 카드 */}
-                <Grid container spacing={3} sx={{ mb: 4 }}>
-                    <Grid item xs={12} sm={6} md={3}>
-                        <Card sx={{ bgcolor: '#1976d2', color: 'white' }}>
-                            <CardContent>
-                                <Box display="flex" alignItems="center" justifyContent="space-between">
-                                    <Box>
-                                        <Typography variant="h4" fontWeight="bold">
-                                            {stats.totalUsers}
-                                        </Typography>
-                                        <Typography variant="body2">
-                                            총 사용자
-                                        </Typography>
-                                    </Box>
-                                    <PeopleIcon sx={{ fontSize: 60, opacity: 0.3 }} />
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
+          <div className="ad-two">
+            <PageList title="오늘 많이 본 페이지" pages={v.topToday} />
+            <PageList title="최근 30일 많이 본 페이지" pages={v.top30} />
+          </div>
 
-                    <Grid item xs={12} sm={6} md={3}>
-                        <Card sx={{ bgcolor: '#388e3c', color: 'white' }}>
-                            <CardContent>
-                                <Box display="flex" alignItems="center" justifyContent="space-between">
-                                    <Box>
-                                        <Typography variant="h4" fontWeight="bold">
-                                            {stats.totalPosts}
-                                        </Typography>
-                                        <Typography variant="body2">
-                                            총 게시글
-                                        </Typography>
-                                    </Box>
-                                    <ArticleIcon sx={{ fontSize: 60, opacity: 0.3 }} />
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
+          <div className="ad-cards small">
+            <div className="ad-card"><span>회원</span><strong>{num(t.users)}</strong></div>
+            <div className="ad-card"><span>게시글</span><strong>{num(t.posts)}</strong></div>
+            <div className="ad-card"><span>댓글</span><strong>{num(t.comments)}</strong></div>
+          </div>
 
-                    <Grid item xs={12} sm={6} md={3}>
-                        <Card sx={{ bgcolor: '#f57c00', color: 'white' }}>
-                            <CardContent>
-                                <Box display="flex" alignItems="center" justifyContent="space-between">
-                                    <Box>
-                                        <Typography variant="h4" fontWeight="bold">
-                                            {stats.onlineUsers}
-                                        </Typography>
-                                        <Typography variant="body2">
-                                            온라인 사용자
-                                        </Typography>
-                                    </Box>
-                                    <ChatIcon sx={{ fontSize: 60, opacity: 0.3 }} />
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-
-                    <Grid item xs={12} sm={6} md={3}>
-                        <Card sx={{ bgcolor: '#d32f2f', color: 'white' }}>
-                            <CardContent>
-                                <Box display="flex" alignItems="center" justifyContent="space-between">
-                                    <Box>
-                                        <Typography variant="h4" fontWeight="bold">
-                                            {stats.totalFruits}
-                                        </Typography>
-                                        <Typography variant="body2">
-                                            과일 데이터
-                                        </Typography>
-                                    </Box>
-                                    <AppleIcon sx={{ fontSize: 60, opacity: 0.3 }} />
-                                </Box>
-                            </CardContent>
-                        </Card>
-                    </Grid>
-                </Grid>
-
-                {/* 최근 활동 */}
-                <Paper sx={{ p: 3, mb: 3 }}>
-                    <Typography variant="h6" gutterBottom fontWeight="bold">
-                        📊 시스템 상태
-                    </Typography>
-                    <Box sx={{ mt: 2 }}>
-                        <Chip label="서버 정상" color="success" sx={{ mr: 1 }} />
-                        <Chip label="데이터베이스 연결됨" color="success" sx={{ mr: 1 }} />
-                        <Chip label="WebSocket 활성" color="success" />
-                    </Box>
-                </Paper>
-
-                {/* 관리 메뉴 */}
-                <Paper sx={{ p: 3 }}>
-                    <Typography variant="h6" gutterBottom fontWeight="bold">
-                        🔧 관리 메뉴
-                    </Typography>
-                    <Grid container spacing={2} sx={{ mt: 1 }}>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Button 
-                                variant="contained" 
-                                fullWidth 
-                                size="large"
-                                onClick={() => alert('사용자 관리 기능 준비 중')}
-                            >
-                                사용자 관리
-                            </Button>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Button 
-                                variant="contained" 
-                                fullWidth 
-                                size="large"
-                                color="success"
-                                onClick={() => alert('게시글 관리 기능 준비 중')}
-                            >
-                                게시글 관리
-                            </Button>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Button 
-                                variant="contained" 
-                                fullWidth 
-                                size="large"
-                                color="warning"
-                                onClick={() => alert('채팅 관리 기능 준비 중')}
-                            >
-                                채팅 관리
-                            </Button>
-                        </Grid>
-                        <Grid item xs={12} sm={6} md={3}>
-                            <Button 
-                                variant="contained" 
-                                fullWidth 
-                                size="large"
-                                color="error"
-                                onClick={() => alert('시스템 설정 기능 준비 중')}
-                            >
-                                시스템 설정
-                            </Button>
-                        </Grid>
-                    </Grid>
-                </Paper>
-            </Container>
+          <p className="ad-note">
+            방문자는 같은 날 같은 사람을 한 번만 셉니다(IP 원본은 저장하지 않음). 이번 달 방문은 날마다 센 방문자를 더한 값이라
+            여러 날 온 사람은 여러 번 들어갑니다. 검색엔진 로봇과 관리자 화면은 세지 않고, 서버를 다시 켠 날은 조금 더 많게 나올 수 있어요.
+          </p>
         </>
-    );
+      )}
+    </div>
+  );
 };
 
 export default AdminPage;

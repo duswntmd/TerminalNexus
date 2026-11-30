@@ -116,6 +116,22 @@ public class FreeBoardDTO {
                     .build();
         }
 
+        /** 목록용: 본문·첨부 없이 */
+        public static Response summary(FreeBoard entity) {
+            return Response.builder()
+                    .id(entity.getId())
+                    .title(entity.getTitle())
+                    .writerNickname(entity.getUser().getNickname())
+                    .writerUsername(entity.getUser().getUsername())
+                    .viewCount(entity.getViewCount())
+                    .likeCount(entity.getLikeCount())
+                    .dislikeCount(entity.getDislikeCount())
+                    .regDate(entity.getRegDate())
+                    .modDate(entity.getModDate())
+                    .fileDTOs(java.util.Collections.emptyList())
+                    .build();
+        }
+
         public static ResponseBuilder builder() { return new ResponseBuilder(); }
 
         public static class ResponseBuilder {
