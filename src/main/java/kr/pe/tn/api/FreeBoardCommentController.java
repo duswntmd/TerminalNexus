@@ -38,7 +38,7 @@ public class FreeBoardCommentController {
             @PathVariable("boardId") Long boardId,
             @PathVariable("commentId") Long commentId,
             @RequestBody FreeBoardCommentDTO.Request requestDTO) {
-        return ResponseEntity.ok(commentService.updateComment(commentId, requestDTO));
+        return ResponseEntity.ok(commentService.updateComment(boardId, commentId, requestDTO));
     }
 
     // 댓글 삭제
@@ -46,7 +46,7 @@ public class FreeBoardCommentController {
     public ResponseEntity<Map<String, String>> deleteComment(
             @PathVariable("boardId") Long boardId,
             @PathVariable("commentId") Long commentId) {
-        commentService.deleteComment(commentId);
+        commentService.deleteComment(boardId, commentId);
         return ResponseEntity.ok(Collections.singletonMap("message", "Deleted successfully"));
     }
 }

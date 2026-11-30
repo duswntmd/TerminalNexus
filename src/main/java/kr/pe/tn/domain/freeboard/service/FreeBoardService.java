@@ -42,16 +42,32 @@ public class FreeBoardService {
     private final UserRepository userRepository;
     private final FreeBoardLikeRepository freeBoardLikeRepository;
     private final FreeBoardDislikeRepository freeBoardDislikeRepository;
+    private final kr.pe.tn.domain.freeboard.repository.FreeBoardCommentRepository commentRepository;
+
+    static final int TITLE_MAX = 200;      // free_board.title 길이
+    static final int CONTENT_MAX = 20000;  // 본문 (TEXT 열 64KB 안, 한글 기준 여유)
+
+    /** 제목·본문 검증 (앞뒤 공백 제거한 제목을 돌려줌) */
+    static String validate(FreeBoardDTO.Request req) {
+        String title = req.getTitle() == null ? "" : req.getTitle().strip();
+        String content = req.getContent() == null ? "" : req.getContent();
+        if (title.isEmpty()) throw new IllegalArgumentException("제목을 입력해 주세요.");
+        if (title.length() > TITLE_MAX) throw new IllegalArgumentException("제목은 " + TITLE_MAX + "자까지 쓸 수 있어요.");
+        if (content.isBlank()) throw new IllegalArgumentException("내용을 입력해 주세요.");
+        if (content.length() > CONTENT_MAX) throw new IllegalArgumentException("내용은 " + CONTENT_MAX + "자까지 쓸 수 있어요.");
+        return title;
+    }
 
     // 등록
     public Long register(FreeBoardDTO.Request requestDTO) {
+        String title = validate(requestDTO);
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         UserEntity user = userRepository.findByUsernameAndIsLockAndIsSocial(username, false, false)
                 .or(() -> userRepository.findByUsernameAndIsLock(username, false))
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
 
         FreeBoard freeBoard = FreeBoard.builder()
-                .title(requestDTO.getTitle())
+                .title(title)
                 .content(requestDTO.getContent())
                 .user(user)
                 .build();
@@ -91,6 +107,8 @@ public class FreeBoardService {
         }
 
         FreeBoardDTO.Response response = FreeBoardDTO.Response.from(freeBoard);
+        Long cc = commentRepository.countByBoardId(id);
+        response.setCommentCount(cc == null ? 0 : cc.intValue());
 
         // Check Like & Dislike & 권한 체크
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
@@ -128,7 +146,7 @@ public class FreeBoardService {
             throw new AccessDeniedException("작성자 또는 관리자만 수정할 수 있습니다.");
         }
 
-        freeBoard.changeTitle(requestDTO.getTitle());
+        freeBoard.changeTitle(validate(requestDTO));
         freeBoard.changeContent(requestDTO.getContent());
 
         // 삭제할 파일 처리
@@ -218,9 +236,18 @@ public class FreeBoardService {
         Page<FreeBoard> result = freeBoardRepository.search(pageable, pageRequestDTO.getType(),
                 pageRequestDTO.getKeyword());
 
+        // 목록에는 본문·첨부가 필요 없다 (첨부를 읽느라 글마다 쿼리가 나가던 것도 없앰)
         List<FreeBoardDTO.Response> dtoList = result.getContent().stream()
-                .map(FreeBoardDTO.Response::from)
+                .map(FreeBoardDTO.Response::summary)
                 .collect(Collectors.toList());
+        if (!dtoList.isEmpty()) {
+            java.util.Map<Long, Integer> counts = new java.util.HashMap<>();
+            for (Object[] row : commentRepository.countByBoardIds(
+                    dtoList.stream().map(FreeBoardDTO.Response::getId).toList())) {
+                counts.put((Long) row[0], ((Number) row[1]).intValue());
+            }
+            dtoList.forEach(d -> d.setCommentCount(counts.getOrDefault(d.getId(), 0)));
+        }
 
         return PageResponseDTO.<FreeBoardDTO.Response>withAll()
                 .dtoList(dtoList)
@@ -255,6 +282,11 @@ public class FreeBoardService {
                     .build();
             freeBoardLikeRepository.save(like);
             freeBoard.updateLikeCount(1);
+            // 좋아요와 싫어요는 동시에 누를 수 없다: 싫어요가 있으면 취소
+            freeBoardDislikeRepository.findByUserAndFreeBoard(user, freeBoard).ifPresent(d -> {
+                freeBoardDislikeRepository.delete(d);
+                freeBoard.updateDislikeCount(-1);
+            });
             return true;
         }
     }
@@ -285,6 +317,10 @@ public class FreeBoardService {
                     .build();
             freeBoardDislikeRepository.save(dislike);
             freeBoard.updateDislikeCount(1);
+            freeBoardLikeRepository.findByUserAndFreeBoard(user, freeBoard).ifPresent(l -> {
+                freeBoardLikeRepository.delete(l);
+                freeBoard.updateLikeCount(-1);
+            });
             return true;
         }
     }

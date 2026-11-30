@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { useAuth } from '../../context/AuthContext';
 import {
     Container,
     Typography,
@@ -51,6 +53,13 @@ const darkInputSx = {
 function FreeBoardRead() {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { isLoggedIn } = useAuth();
+    const loginPath = `/login?redirect=${encodeURIComponent(`/freeboard/${id}`)}`;
+    // 로그인하지 않았으면 좋아요·싫어요 대신 로그인 안내
+    const needLogin = (fn) => () => {
+        if (isLoggedIn) fn();
+        else if (window.confirm('로그인한 뒤 누를 수 있어요. 로그인할까요?')) navigate(loginPath);
+    };
 
     const [previewOpen, setPreviewOpen] = useState(false);
     const [previewUrl, setPreviewUrl] = useState('');
@@ -95,8 +104,16 @@ function FreeBoardRead() {
         );
     }
 
+    const plain = (post.content || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/<[^>]+>/g, '').replace(/[#>*_`~\-[\]()]/g, '').replace(/\s+/g, ' ').trim();
+    const totalComments = post.commentCount ?? comments.length;
+
     return (
         <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', pt: { xs: 10, md: 12 }, pb: 10 }}>
+            <Helmet>
+                <title>{`${post.title} - 자유게시판 | TerminalNexus`}</title>
+                <meta name="description" content={plain.slice(0, 150) || post.title} />
+                <link rel="canonical" href={`https://tnhub.kr/freeboard/${post.id}`} />
+            </Helmet>
             {/* 배경 글로우 */}
             <Box sx={{
                 position: 'fixed', top: '10%', right: '5%',
@@ -134,7 +151,7 @@ function FreeBoardRead() {
                         />
                         <Chip
                             icon={<AccessTimeIcon sx={{ fontSize: '0.9rem !important', color: '#71717a !important' }} />}
-                            label={new Date(post.modDate !== post.regDate ? post.modDate : post.regDate).toLocaleString('ko-KR')}
+                            label={new Date(post.regDate).toLocaleString('ko-KR')}
                             size="small"
                             sx={{ bgcolor: 'rgba(255,255,255,0.04)', color: 'var(--tn-text-3)', border: '1px solid rgba(255,255,255,0.07)' }}
                         />
@@ -150,7 +167,7 @@ function FreeBoardRead() {
 
                     {/* 본문 - Toast UI Viewer (다크 오버라이드) */}
                     <Box sx={{
-                        minHeight: 300, mb: 4,
+                        minHeight: 120, mb: 4,
                         '& .toastui-editor-contents': {
                             color: '#d4d4d8 !important',
                             fontFamily: 'inherit !important',
@@ -241,7 +258,7 @@ function FreeBoardRead() {
                         <Button
                             variant={post.isLiked ? "contained" : "outlined"}
                             startIcon={<ThumbUpIcon />}
-                            onClick={handleLike}
+                            onClick={needLogin(handleLike)}
                             sx={post.isLiked
                                 ? { bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', borderRadius: '10px', textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }
                                 : { borderColor: 'rgba(255,255,255,0.12)', color: 'var(--tn-text-2)', borderRadius: '10px', textTransform: 'none', '&:hover': { borderColor: 'var(--tn-tape)', color: 'var(--tn-tape)', bgcolor: 'rgba(242,194,48,0.06)' } }
@@ -252,7 +269,7 @@ function FreeBoardRead() {
                         <Button
                             variant={post.isDisliked ? "contained" : "outlined"}
                             startIcon={<ThumbDownIcon />}
-                            onClick={handleDislike}
+                            onClick={needLogin(handleDislike)}
                             sx={post.isDisliked
                                 ? { bgcolor: '#ef4444', color: '#fff', borderRadius: '10px', textTransform: 'none', '&:hover': { bgcolor: '#dc2626' } }
                                 : { borderColor: 'rgba(255,255,255,0.12)', color: 'var(--tn-text-2)', borderRadius: '10px', textTransform: 'none', '&:hover': { borderColor: '#ef4444', color: '#ef4444', bgcolor: 'rgba(239,68,68,0.06)' } }
@@ -294,10 +311,19 @@ function FreeBoardRead() {
                 {/* ── 댓글 섹션 ── */}
                 <Box>
                     <Typography sx={{ color: '#f4f4f5', fontWeight: 700, fontSize: '1rem', mb: 3 }}>
-                        💬 댓글 <span style={{ color: 'var(--tn-text-3)', fontWeight: 400 }}>{comments.length}개</span>
+                        💬 댓글 <span style={{ color: 'var(--tn-text-3)', fontWeight: 400 }}>{totalComments}개</span>
                     </Typography>
 
-                    {/* 댓글 작성 폼 */}
+                    {/* 댓글 작성 폼 (로그인 필요) */}
+                    {!isLoggedIn ? (
+                        <Box sx={{ p: 3, mb: 4, borderRadius: '16px', border: '1px solid rgba(255,255,255,0.07)', bgcolor: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
+                            <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.9rem' }}>댓글은 로그인한 뒤 쓸 수 있어요.</Typography>
+                            <Button component={Link} to={loginPath} variant="contained"
+                                sx={{ borderRadius: '10px', bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', fontWeight: 600, textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>
+                                로그인
+                            </Button>
+                        </Box>
+                    ) : (
                     <Box sx={{ p: 3, mb: 4, borderRadius: '16px', border: '1px solid rgba(255,255,255,0.07)', bgcolor: 'rgba(255,255,255,0.02)' }}>
                         {replyMode.active && (
                             <Box sx={{ mb: 2 }}>
@@ -310,11 +336,14 @@ function FreeBoardRead() {
                             </Box>
                         )}
                         <TextField
-                            fullWidth multiline rows={3}
+                            fullWidth multiline minRows={3}
                             placeholder="댓글을 입력하세요..."
                             value={commentText}
                             onChange={(e) => setCommentText(e.target.value)}
-                            sx={{ ...darkInputSx, mb: 2 }}
+                            inputProps={{ maxLength: 1000 }}
+                            helperText={commentText.length > 900 ? `${commentText.length} / 1000` : ' '}
+                            FormHelperTextProps={{ sx: { color: 'var(--tn-text-3)', textAlign: 'right', mx: 0 } }}
+                            sx={{ ...darkInputSx, mb: 1 }}
                         />
                         <Stack direction="row" spacing={1.5} justifyContent="flex-end">
                             {replyMode.active && (
@@ -329,6 +358,7 @@ function FreeBoardRead() {
                             </Button>
                         </Stack>
                     </Box>
+                    )}
 
                     {/* 댓글 목록 */}
                     <Stack spacing={2}>

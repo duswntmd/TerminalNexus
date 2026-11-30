@@ -140,11 +140,12 @@ public class SecurityConfig {
                                                                 "/api/message", "/oauth2/**", "/logout",
                                                                 "/jwt/**", "/api/user/exist/**",
                                                                 "/api/display", "/api/download", // 파일 표시/다운로드 (업로드는 로그인 필요)
-                                                                "/api/freeboard/**",
                                                                 "/ws-chat", "/ws-chat/**",
                                                                 "/error") // 오류 응답이 401로 가려지지 않도록 허용
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/user").permitAll()
+                                                .requestMatchers(HttpMethod.GET, "/api/freeboard/**").permitAll() // 게시판 읽기는 누구나
+                                                .requestMatchers("/api/freeboard/**").authenticated() // 글·댓글 쓰기, 좋아요는 로그인
                                                 .requestMatchers(HttpMethod.GET, "/api/donation/public").permitAll()
                                                 .requestMatchers("/api/donation/**").authenticated()
                                                 .requestMatchers("/api/fruits/**").authenticated()

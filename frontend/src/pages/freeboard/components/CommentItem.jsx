@@ -34,6 +34,8 @@ const CommentItem = ({
     handleCommentDelete,
 }) => {
     const isDeleted = comment.isDeleted;
+    // 수정일이 작성일보다 1초 넘게 늦을 때만 고친 댓글로 본다 (수정일이 없는 새 댓글 포함)
+    const edited = !!comment.modDate && new Date(comment.modDate) - new Date(comment.regDate) > 1000;
     const avatarColor = isDeleted
         ? 'rgba(255,255,255,0.05)'
         : depth === 0
@@ -80,13 +82,12 @@ const CommentItem = ({
                                 fontSize: depth === 0 ? '0.88rem' : '0.82rem',
                                 color: isDeleted ? 'var(--tn-text-3)' : '#d4d4d8',
                             }}>
-                                {comment.writerNickname}
+                                {isDeleted ? '—' : comment.writerNickname}
                             </Typography>
                             <Typography sx={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}>
-                                {new Date(comment.modDate !== comment.regDate ? comment.modDate : comment.regDate)
-                                    .toLocaleString('ko-KR')}
+                                {new Date(comment.regDate).toLocaleString('ko-KR')}
                             </Typography>
-                            {!isDeleted && comment.modDate !== comment.regDate && (
+                            {!isDeleted && edited && (
                                 <Chip label="수정됨" size="small" variant="outlined"
                                     sx={{ height: 18, fontSize: '0.62rem', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-3)' }} />
                             )}
@@ -107,7 +108,8 @@ const CommentItem = ({
                                 {editMode.active && editMode.commentId === comment.id ? (
                                     <>
                                         <TextField
-                                            fullWidth multiline rows={2}
+                                            fullWidth multiline minRows={2}
+                                            inputProps={{ maxLength: 1000 }}
                                             value={editMode.text}
                                             onChange={(e) => setEditMode({ ...editMode, text: e.target.value })}
                                             sx={{ ...darkInputSx, mb: 1 }}
