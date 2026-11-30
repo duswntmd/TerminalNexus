@@ -151,8 +151,10 @@ public class StockDTO {
     @AllArgsConstructor
     public static class OrderResult {
         private String message;
-        private boolean filled;
-        private long fillPrice;
+        private boolean filled;      // 전부 체결
+        private long fillPrice;      // 평균 체결가
+        private long filledQuantity; // 바로 체결된 수량
+        private long pendingQuantity; // 미체결로 걸어 둔 수량
     }
 
     /** 계좌 요약 */
@@ -169,6 +171,7 @@ public class StockDTO {
         private long totalAsset;      // 총자산
         private long initialCash;
         private double totalReturnRate; // 원금 대비 수익률
+        private long realizedProfit;  // 실현손익 합계
     }
 
     @Data
@@ -202,6 +205,7 @@ public class StockDTO {
         private long amount;
         private long fee;
         private LocalDateTime tradedAt;
+        private Long realizedProfit; // 매도만
     }
 
     @Data

@@ -110,6 +110,13 @@ public class StockController {
         return stockService.createOrder(getUser(principal), request);
     }
 
+    /** 계좌 초기화 (현금 처음 금액, 보유·내역 삭제) */
+    @PostMapping("/reset")
+    public Map<String, String> resetAccount(Principal principal) {
+        stockService.resetAccount(getUser(principal));
+        return Map.of("message", "계좌를 초기화했습니다.");
+    }
+
     /** 미체결 주문 취소 */
     @DeleteMapping("/order/{orderId}")
     public ResponseEntity<?> cancelOrder(Principal principal, @PathVariable Long orderId) {

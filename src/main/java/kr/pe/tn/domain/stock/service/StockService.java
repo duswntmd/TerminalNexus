@@ -61,6 +61,13 @@ public class StockService {
     private final Map<String, CandleBuilder> minuteCandles = new ConcurrentHashMap<>();
     private final Map<String, Deque<StockDTO.TickResponse>> recentTicks = new ConcurrentHashMap<>();
     private final Map<String, Long> userVolume = new ConcurrentHashMap<>(); // 사용자 체결량 (다음 틱 거래량에 합산)
+    /** 이번 6초 구간에 사용자가 먹은 호가 잔량 ("종목|A/B|가격" → 수량) */
+    private final Map<String, Long> consumed = new ConcurrentHashMap<>();
+    private volatile long consumedWindow = 0L;
+    /** 사용자 주문이 호가를 밀어 올리거나 내린 가격 (다음 틱이 여기서 시작) */
+    private final Map<String, Long> impactPrice = new ConcurrentHashMap<>();
+    /** 사용자 체결 (다음 틱 방송에 함께 실음) */
+    private final Map<String, List<StockDTO.TickResponse>> userTicks = new ConcurrentHashMap<>();
     private final List<StockDTO.StockNewsResponse> recentNews = Collections.synchronizedList(new ArrayList<>());
     private volatile long sessionIndex = System.currentTimeMillis() / SESSION_MS;
     private volatile List<StockDTO.LeaderboardResponse> leaderboardCache = List.of();
@@ -247,7 +254,10 @@ public class StockService {
 
         for (StockEntity s : stocks) {
             String ticker = s.getTicker();
-            long prev = s.getCurrentPrice();
+            Long pushed = impactPrice.remove(ticker); // 사용자 대량 주문으로 움직인 가격에서 이어감
+            long prev = pushed != null ? pushed : s.getCurrentPrice();
+            List<StockDTO.TickResponse> mineTicks = userTicks.remove(ticker);
+            if (mineTicks != null) ticks.addAll(mineTicks);
             double mult = volMultiplier(s);
             double sigma = BASE_SESSION_VOL * mult / Math.sqrt(TICKS_PER_SESSION);
 
@@ -419,12 +429,10 @@ public class StockService {
                 if (o.getTicker().equals(ticker)) mine.merge(o.getTradeType() + ":" + o.getTargetPrice(), o.getQuantity(), Long::sum);
             }
         }
-        Random r = new Random(ticker.hashCode() * 31L + q.price() * 7 + System.currentTimeMillis() / 6000);
-
         List<StockDTO.OrderBookItem> asks = new ArrayList<>();
         long p = q.bestAsk();
         for (int i = 0; i < 10 && p != Long.MAX_VALUE && p <= q.upper(); i++, p = StockRules.tickUp(p)) {
-            long sim = Math.round(q.tickVolume() * (2 + i * 1.2) * (0.4 + r.nextDouble() * 1.2));
+            long sim = available(ticker, true, i, p, q.tickVolume());
             asks.add(StockDTO.OrderBookItem.builder().price(p)
                     .quantity(sim + real.getOrDefault("SELL:" + p, 0L)).myQuantity(mine.getOrDefault("SELL:" + p, 0L)).build());
         }
@@ -433,7 +441,7 @@ public class StockService {
         List<StockDTO.OrderBookItem> bids = new ArrayList<>();
         p = q.bestBid();
         for (int i = 0; i < 10 && p >= q.lower() && p > 0; i++, p = StockRules.tickDown(p)) {
-            long sim = Math.round(q.tickVolume() * (2 + i * 1.2) * (0.4 + r.nextDouble() * 1.2));
+            long sim = available(ticker, false, i, p, q.tickVolume());
             bids.add(StockDTO.OrderBookItem.builder().price(p)
                     .quantity(sim + real.getOrDefault("BUY:" + p, 0L)).myQuantity(mine.getOrDefault("BUY:" + p, 0L)).build());
             if (p == 1) break;
@@ -530,62 +538,102 @@ public class StockService {
 
         StockWalletEntity wallet = lockWallet(user); // 이 사용자의 잔고 변경을 직렬화
         Quote q = requireQuote(ticker);
+        boolean buy = req.getTradeType() == BUY;
 
-        if (req.getTradeType() == BUY) {
-            long limit;
-            if (market) {
-                if (q.bestAsk() == Long.MAX_VALUE) throw new IllegalStateException("상한가로 매도 잔량이 없습니다. 지정가로 주문하세요.");
-                limit = q.bestAsk();
-            } else {
-                limit = validateLimitPrice(req.getPrice(), q);
-            }
-            // 즉시 체결 가능: 매도1호가 이하로 살 수 있으면 매도1호가에 체결
-            if (q.bestAsk() <= limit) {
-                long price = q.bestAsk();
-                long cost = price * qty + StockRules.fee(price * qty);
-                if (wallet.getCash() < cost) throw new IllegalStateException(insufficientCash(wallet.getCash(), price));
-                wallet.withdraw(cost);
-                fillBuy(user, ticker, qty, price);
-                return StockDTO.OrderResult.builder().filled(true).fillPrice(price)
-                        .message(String.format("매수 체결: %,d원 × %,d주", price, qty)).build();
-            }
-            long reserve = limit * qty + StockRules.fee(limit * qty);
-            if (wallet.getCash() < reserve) throw new IllegalStateException(insufficientCash(wallet.getCash(), limit));
-            wallet.withdraw(reserve);
-            orderRepository.save(StockOrderEntity.builder().user(user).ticker(ticker).tradeType(BUY)
-                    .positionType(StockOrderEntity.PositionType.LONG).leverage(1)
-                    .orderType(StockOrderEntity.OrderType.LIMIT).targetPrice(limit).quantity(qty).reservedCash(reserve).build());
-            return StockDTO.OrderResult.builder().filled(false)
-                    .message(String.format("매수 주문 접수: %,d원 × %,d주 (미체결)", limit, qty)).build();
+        if (!buy) {
+            long sellable = sellableQuantity(user, ticker);
+            if (qty > sellable) throw new IllegalStateException(String.format("매도가능수량(%,d주)을 넘었습니다.", Math.max(0, sellable)));
         }
 
-        // 매도
-        long sellable = sellableQuantity(user, ticker);
-        if (qty > sellable) throw new IllegalStateException(String.format("매도가능수량(%,d주)을 넘었습니다.", Math.max(0, sellable)));
-        long limit;
-        if (market) {
-            if (q.bestBid() == 0) throw new IllegalStateException("하한가로 매수 잔량이 없습니다. 지정가로 주문하세요.");
-            limit = q.bestBid();
+        // 시장가는 상·하한가까지, 지정가는 그 가격까지 호가를 따라가며 체결
+        long limit = market ? (buy ? q.upper() : q.lower()) : validateLimitPrice(req.getPrice(), q);
+        long best = buy ? q.bestAsk() : q.bestBid();
+        boolean noBook = buy ? best == Long.MAX_VALUE : best == 0;
+        if (market && noBook) {
+            throw new IllegalStateException(buy ? "상한가로 매도 잔량이 없습니다. 지정가로 주문하세요." : "하한가로 매수 잔량이 없습니다. 지정가로 주문하세요.");
+        }
+        BookDepth.Walk walk = noBook ? new BookDepth.Walk(List.of(), 0, 0)
+                : BookDepth.walk(buy, best, qty, limit, (level, price) -> available(ticker, buy, level, price, q.tickVolume()));
+        long rest = market ? 0 : walk.remaining(qty); // 지정가 남은 수량은 미체결로 걸어 둠
+
+        if (buy) {
+            long cost = walk.amount() + BookDepth.fees(walk);
+            long reserve = rest * limit + StockRules.fee(rest * limit);
+            if (wallet.getCash() < cost + reserve) {
+                throw new IllegalStateException(String.format("주문가능금액이 부족합니다. (필요 %,d원, 주문가능 %,d원)", cost + reserve, wallet.getCash()));
+            }
+            wallet.withdraw(cost + reserve);
+            for (BookDepth.Fill f : walk.fills()) fillBuy(user, ticker, f.qty(), f.price());
+            if (rest > 0) {
+                orderRepository.save(StockOrderEntity.builder().user(user).ticker(ticker).tradeType(BUY)
+                        .positionType(StockOrderEntity.PositionType.LONG).leverage(1)
+                        .orderType(StockOrderEntity.OrderType.LIMIT).targetPrice(limit).quantity(rest).reservedCash(reserve).build());
+            }
         } else {
-            limit = validateLimitPrice(req.getPrice(), q);
+            for (BookDepth.Fill f : walk.fills()) wallet.deposit(fillSell(user, ticker, f.qty(), f.price()));
+            if (rest > 0) {
+                orderRepository.save(StockOrderEntity.builder().user(user).ticker(ticker).tradeType(SELL)
+                        .positionType(StockOrderEntity.PositionType.LONG).leverage(1)
+                        .orderType(StockOrderEntity.OrderType.LIMIT).targetPrice(limit).quantity(rest).reservedCash(0L).build());
+            }
         }
-        if (q.bestBid() > 0 && q.bestBid() >= limit) {
-            long price = q.bestBid();
-            long proceeds = fillSell(user, ticker, qty, price);
-            wallet.deposit(proceeds);
-            return StockDTO.OrderResult.builder().filled(true).fillPrice(price)
-                    .message(String.format("매도 체결: %,d원 × %,d주", price, qty)).build();
-        }
-        orderRepository.save(StockOrderEntity.builder().user(user).ticker(ticker).tradeType(SELL)
-                .positionType(StockOrderEntity.PositionType.LONG).leverage(1)
-                .orderType(StockOrderEntity.OrderType.LIMIT).targetPrice(limit).quantity(qty).reservedCash(0L).build());
-        return StockDTO.OrderResult.builder().filled(false)
-                .message(String.format("매도 주문 접수: %,d원 × %,d주 (미체결)", limit, qty)).build();
+        afterUserFill(ticker, buy, walk, q);
+        return orderResult(buy, market, qty, walk, rest, limit);
     }
 
-    private String insufficientCash(long cash, long price) {
-        long max = (long) Math.floor(cash / (price * (1 + StockRules.FEE_RATE)));
-        return String.format("주문가능금액이 부족합니다. (최대 %,d주)", Math.max(0, max));
+    /** 사용자 체결 뒤: 먹은 잔량 기록, 가격 이동, 체결 목록에 표시 */
+    private void afterUserFill(String ticker, boolean buy, BookDepth.Walk walk, Quote q) {
+        if (walk.filled() == 0) return;
+        for (BookDepth.Fill f : walk.fills()) consumed.merge(consumeKey(ticker, buy, f.price()), f.qty(), Long::sum);
+        long last = walk.lastPrice();
+        long best = buy ? q.bestAsk() : q.bestBid();
+        if (last != best) {
+            // 1호가를 넘어서 먹었으면 시세가 그만큼 움직인다 (다음 틱이 여기서 시작)
+            impactPrice.put(ticker, last);
+            quotes.put(ticker, new Quote(last, q.previousClose(), q.tickVolume()));
+        }
+        userTicks.computeIfAbsent(ticker, k -> Collections.synchronizedList(new ArrayList<>())).add(StockDTO.TickResponse.builder()
+                .ticker(ticker).time(System.currentTimeMillis()).price(last).quantity(walk.filled()).side(buy ? "BUY" : "SELL").build());
+    }
+
+    private static StockDTO.OrderResult orderResult(boolean buy, boolean market, long qty, BookDepth.Walk walk, long rest, long limit) {
+        String side = buy ? "매수" : "매도";
+        StringBuilder msg = new StringBuilder();
+        if (walk.filled() > 0) {
+            msg.append(String.format("%s 체결: %,d주, 평균 %,d원", side, walk.filled(), walk.avgPrice()));
+            if (walk.fills().size() > 1) msg.append(String.format(" (%d개 호가에 나눠 체결)", walk.fills().size()));
+        }
+        if (rest > 0) {
+            if (msg.length() > 0) msg.append(" · ");
+            msg.append(String.format("%,d주는 %,d원에 미체결로 대기", rest, limit));
+        }
+        long unfilled = market ? qty - walk.filled() : 0;
+        if (unfilled > 0) {
+            if (msg.length() > 0) msg.append(" · ");
+            msg.append(String.format("%s 잔량이 없어 %,d주는 체결되지 않았습니다", buy ? "상한가까지 매도" : "하한가까지 매수", unfilled));
+        }
+        return StockDTO.OrderResult.builder()
+                .filled(walk.filled() > 0 && rest == 0 && unfilled == 0)
+                .fillPrice(walk.avgPrice())
+                .filledQuantity(walk.filled())
+                .pendingQuantity(rest)
+                .message(msg.toString())
+                .build();
+    }
+
+    private static String consumeKey(String ticker, boolean ask, long price) {
+        return ticker + (ask ? "|A|" : "|B|") + price;
+    }
+
+    /** 지금 살(팔) 수 있는 시장 참여자 잔량 = 시뮬레이션 잔량 − 이번 구간에 사용자가 먹은 양 */
+    private long available(String ticker, boolean ask, int level, long price, long tickVolume) {
+        long w = BookDepth.window(System.currentTimeMillis());
+        if (w != consumedWindow) {
+            consumed.clear();
+            consumedWindow = w;
+        }
+        long sim = BookDepth.simQty(ticker, ask, level, price, tickVolume, w);
+        return Math.max(0, sim - consumed.getOrDefault(consumeKey(ticker, ask, price), 0L));
     }
 
     private long validateLimitPrice(Long price, Quote q) {
@@ -615,12 +663,14 @@ public class StockService {
     private long fillSell(UserEntity user, String ticker, long qty, long price) {
         StockHoldingEntity h = findHolding(user, ticker).orElseThrow(() -> new IllegalStateException("보유 수량이 없습니다."));
         if (h.getQuantity() < qty) throw new IllegalStateException("보유 수량이 부족합니다.");
+        long avg = h.getAvgPrice();
         h.reducePosition(qty);
         if (h.getQuantity() <= 0) holdingRepository.delete(h);
         long amount = price * qty;
         long cost = StockRules.fee(amount) + StockRules.tax(amount);
+        // 실현손익 = (매도가 − 평균단가) × 수량 − 매도 수수료·세금 (매수 수수료는 매수 때 이미 낸 돈)
         tradeRepository.save(StockTradeEntity.builder().user(user).ticker(ticker).tradeType(SELL)
-                .quantity(qty).price(price).fee(cost).build());
+                .quantity(qty).price(price).fee(cost).realizedProfit((price - avg) * qty - cost).build());
         userVolume.merge(ticker, qty, Long::sum);
         return amount - cost;
     }
@@ -688,6 +738,7 @@ public class StockService {
         }
         long total = cash + reserved + eval;
         return StockDTO.WalletResponse.builder()
+                .realizedProfit(tradeRepository.sumRealizedProfit(user))
                 .cash(cash).reservedCash(reserved).purchaseAmount(purchase).evaluation(eval)
                 .evalProfit(eval - purchase).totalAsset(total).initialCash(INITIAL_CASH)
                 .totalReturnRate(Math.round((total - INITIAL_CASH) * 10000.0 / INITIAL_CASH) / 100.0)
@@ -735,8 +786,23 @@ public class StockService {
                         .id(t.getId()).ticker(t.getTicker()).stockName(names.getOrDefault(t.getTicker(), t.getTicker()))
                         .tradeType(t.getTradeType().name()).quantity(t.getQuantity()).price(t.getPrice())
                         .amount(t.getPrice() * t.getQuantity()).fee(t.getFee()).tradedAt(t.getTradedAt())
+                        .realizedProfit(t.getRealizedProfit())
                         .build())
                 .toList();
+    }
+
+    /**
+     * 계좌 초기화: 미체결 취소, 보유 주식·체결 내역 삭제, 현금을 처음 금액으로
+     * (모두 잃었거나 처음부터 다시 하고 싶을 때)
+     */
+    @Transactional
+    public void resetAccount(UserEntity user) {
+        StockWalletEntity wallet = lockWallet(user);
+        for (StockOrderEntity o : orderRepository.findByUserAndOrderStatusOrderByCreatedAtDesc(user, PENDING)) o.cancel();
+        holdingRepository.deleteAll(holdingRepository.findByUser(user));
+        tradeRepository.deleteAll(tradeRepository.findByUser(user));
+        wallet.resetTo(INITIAL_CASH);
+        leaderboardAt = 0L; // 랭킹 바로 다시 계산
     }
 
     /** 총자산 랭킹 (10초 캐시) */
