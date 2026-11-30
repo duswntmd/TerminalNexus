@@ -133,7 +133,7 @@ const Header = () => {
         <div className="hd-right">
           {isLoggedIn ? (
             <>
-              {isAdmin && <Link to="/admin" className="hd-text-link">{t('header.admin')}</Link>}
+              {isAdmin && <Link to="/admin" className="hd-admin-link"><span aria-hidden="true">⛨</span>{t('header.admin')}</Link>}
               {lottoAlerts > 0 && <Link to="/lotto?tab=my" className="hd-alert">{t('lotto.my_header_alert')}</Link>}
               <Link to="/user" className="hd-user" title={t('header.mypage')}>
                 <span className="tn-led" aria-hidden="true" />

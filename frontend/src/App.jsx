@@ -54,6 +54,7 @@ import NavMeta from "./components/NavMeta";
 
 import ScrollToTop from './components/ScrollToTop';
 import VisitTracker from './components/VisitTracker';
+import AdminBar from './components/AdminBar';
 import NoticeBar from './components/NoticeBar';
 import './App.css'
 
@@ -88,6 +89,7 @@ const AppContent = () => {
     <div className="app-container">
       <ScrollToTop />
       <VisitTracker />
+      <AdminBar />
       <Header />
       <NoticeBar />
       <main className="main-content" id="main" tabIndex={-1}>
