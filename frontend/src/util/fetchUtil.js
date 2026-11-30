@@ -29,7 +29,7 @@ export async function fetchWithAccess(url, options = {}) {
 
     // 옵션에 Header 없는 경우 추가 + AccessToken 부착
     if (!options.headers) options.headers = {};
-    options.headers["Authorization"] = `Bearer ${accessToken}`;
+    if (accessToken) options.headers["Authorization"] = `Bearer ${accessToken}`;
     
     // 세션 쿠키 전달을 위한 credentials 설정
     options.credentials = 'include';
@@ -45,7 +45,7 @@ export async function fetchWithAccess(url, options = {}) {
             options.headers['Authorization'] = `Bearer ${accessToken}`;
             // 재요청
             response = await fetch(url, options);
-        } catch (err) {
+        } catch {
             // Refreshing이 실패했기 때문에 로컬스토리지 삭제 후, 로그인 페이지로
             localStorage.removeItem("accessToken");
             localStorage.removeItem("refreshToken");

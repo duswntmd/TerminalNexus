@@ -4,7 +4,7 @@ export const NAV_GROUPS = [
   {
     key: 'community',
     items: [
-      { key: 'freeboard', path: '/freeboard', login: true, glyph: '#' },
+      { key: 'freeboard', path: '/freeboard', glyph: '#' },
       { key: 'chat', path: '/chat', login: true, glyph: '@' },
     ],
   },

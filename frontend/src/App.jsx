@@ -52,6 +52,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NavMeta from "./components/NavMeta";
 
+import VisitTracker from './components/VisitTracker';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -83,6 +84,7 @@ const AppContent = () => {
 
   return (
     <div className="app-container">
+      <VisitTracker />
       <Header />
       <main className="main-content" id="main" tabIndex={-1}>
         <Routes>
@@ -115,14 +117,7 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/freeboard"
-            element={
-              <ProtectedRoute>
-                <FreeBoardList />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/freeboard" element={<FreeBoardList />} />
           <Route
             path="/freeboard/register"
             element={
@@ -139,14 +134,7 @@ const AppContent = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/freeboard/:id"
-            element={
-              <ProtectedRoute>
-                <FreeBoardRead />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/freeboard/:id" element={<FreeBoardRead />} />
           <Route
             path="/admin"
             element={

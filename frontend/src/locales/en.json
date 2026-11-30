@@ -552,7 +552,7 @@
     },
     "freeboard": {
       "name": "Free Board",
-      "desc": "Post text, images and video, then talk in comments"
+      "desc": "Anyone can read; log in to post and comment"
     },
     "chat": {
       "name": "Live Chat",

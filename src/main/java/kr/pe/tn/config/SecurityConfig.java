@@ -144,6 +144,7 @@ public class SecurityConfig {
                                                                 "/error") // 오류 응답이 401로 가려지지 않도록 허용
                                                 .permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/user").permitAll()
+                                                .requestMatchers(HttpMethod.POST, "/api/visit").permitAll() // 방문 통계 기록
                                                 .requestMatchers(HttpMethod.GET, "/api/freeboard/**").permitAll() // 게시판 읽기는 누구나
                                                 .requestMatchers("/api/freeboard/**").authenticated() // 글·댓글 쓰기, 좋아요는 로그인
                                                 .requestMatchers(HttpMethod.GET, "/api/donation/public").permitAll()
