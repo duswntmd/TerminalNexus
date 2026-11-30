@@ -52,6 +52,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import NavMeta from "./components/NavMeta";
 
+import ScrollToTop from './components/ScrollToTop';
 import VisitTracker from './components/VisitTracker';
 import NoticeBar from './components/NoticeBar';
 import './App.css'
@@ -85,6 +86,7 @@ const AppContent = () => {
 
   return (
     <div className="app-container">
+      <ScrollToTop />
       <VisitTracker />
       <Header />
       <NoticeBar />
