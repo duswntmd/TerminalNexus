@@ -46,7 +46,7 @@ VITE_ADSENSE_SLOT_TOOL=도구 페이지 광고 슬롯 번호
 
 ## 콘텐츠 운영
 
-- 글은 `frontend/src/content/articles.js`에 추가하면 페이지, 목록, sitemap까지 자동으로 생성된다.
+- 글은 `frontend/src/content/articles.js`(서버 학습 글)나 `frontend/src/content/rules.js`(게임 규칙·입문 글)에 추가하면 페이지, 목록, sitemap까지 자동으로 생성된다.
 - 지금 글은 편당 800~1,600자다. 애드센스 심사에서 분량이 문제 되면 실제 장애 사례와 스크린샷을 넣어 늘린다.
 - 직접 겪은 내용을 쓰는 것이 가장 강하다. 이 사이트는 라즈베리파이 자체 호스팅, Jenkins 배포, nginx 운영 경험이 있어서 다른 사이트가 쓰기 어려운 글이 나온다.
 - 다음 글 후보: 라즈베리파이로 웹서비스 운영하기, Jenkins와 Docker 자동 배포, 502 오류 실제 해결 기록, MySQL 외부 노출 점검, 공유기 포트포워딩 보안.

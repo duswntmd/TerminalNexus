@@ -1,0 +1,51 @@
+/* 관리자 바: 관리자에게만, 모든 페이지 맨 위 (방문자는 보지 않음) */
+.adbar {
+  position: relative; z-index: 40;
+  background: repeating-linear-gradient(135deg, #2a1f05 0 14px, #251b04 14px 28px);
+  border-bottom: 1px solid rgba(242, 194, 48, 0.45);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--tn-font);
+}
+.adbar-inner { max-width: 1200px; margin: 0 auto; padding: 6px 16px; display: flex; align-items: center; gap: 14px; min-height: 40px; box-sizing: border-box; }
+.adbar a { text-decoration: none; }
+
+.adbar-badge {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 6px;
+  background: var(--tn-tape); color: #1b1d22;
+  font: 800 0.74rem var(--tn-mono); letter-spacing: 0.08em;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), 0 2px 8px rgba(242, 194, 48, 0.25);
+}
+.adbar-badge span { font-size: 0.9rem; letter-spacing: 0; }
+
+.adbar-stats { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.adbar-stats::-webkit-scrollbar { display: none; }
+.adbar-stat {
+  flex: none; display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 3px 10px; border-radius: 6px; color: #e9d9a8; white-space: nowrap;
+  border: 1px solid transparent;
+}
+.adbar-stat:hover { border-color: rgba(242, 194, 48, 0.35); background: rgba(0, 0, 0, 0.25); }
+.adbar-stat span { font-size: 0.72rem; color: #b8a66e; font-weight: 700; }
+.adbar-stat b { display: inline-flex; align-items: center; gap: 5px; font: 800 0.92rem var(--tn-mono); color: #fff3c9; }
+.adbar-stat small { font-size: 0.7rem; color: #b8a66e; font-weight: 600; }
+.adbar-stat small.up { color: #7ee2a0; }
+.adbar-stat small.down { color: #ff9b91; }
+.adbar-stat.bad b { color: #ff9b91; }
+.adbar-led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6b6b6b; }
+.adbar-led.on { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+.adbar-led.off { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+
+.adbar-links { margin-left: auto; flex: none; display: flex; gap: 4px; }
+.adbar-links a {
+  padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(242, 194, 48, 0.3);
+  color: #f5d77a; font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+}
+.adbar-links a:hover, .adbar-links a.is-active { background: rgba(242, 194, 48, 0.15); border-color: var(--tn-tape); color: #fff3c9; }
+
+@media (max-width: 760px) {
+  .adbar-inner { gap: 8px; padding: 5px 10px; }
+  .adbar-stat { padding: 3px 6px; }
+  .adbar-stat small, .adbar-stat.hide-sm { display: none; }
+  .adbar-links { display: none; }
+}

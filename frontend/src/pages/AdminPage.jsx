@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { fetchWithAccessRaw } from '../util/fetchUtil';
 import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
@@ -53,11 +53,10 @@ const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board'
 const AdminPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [tab, setTab] = useState(() => {
-    const h = window.location.hash.slice(1);
-    return TABS.some(([k]) => k === h) ? h : 'visits';
-  });
-  const pick = (k) => { setTab(k); window.history.replaceState(null, '', `#${k}`); };
+  // 탭은 주소의 #값을 따른다 (관리자 바의 바로가기로도 바뀜)
+  const { hash } = useLocation();
+  const tab = TABS.some(([k]) => k === hash.slice(1)) ? hash.slice(1) : 'visits';
+  const pick = (k) => navigate(`#${k}`, { replace: true });
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
 

@@ -20,7 +20,7 @@ const Footer = () => {
 
         <nav className="ft-map" aria-label={t('footer.sitemap')}>
           {NAV_GROUPS.map((g) => (
-            <div key={g.key} className="ft-col">
+            <div key={g.key} className={`ft-col${g.items.length > 8 ? ' ft-col-wide' : ''}`}>
               <h2>{t(`nav.groups.${g.key}`)}</h2>
               <ul>
                 {g.items.map((it) => <li key={it.key}><Link to={it.path}>{t(`nav.${it.key}.name`)}</Link></li>)}

@@ -1,0 +1,100 @@
+# 개발 환경과 시험
+
+로컬에서 실행하고, 고친 내용을 시험하는 방법입니다. 운영 배포는 [DEPLOYMENT.md](DEPLOYMENT.md)를 보세요.
+
+## 준비
+
+필요한 것: Java 21, Node.js 20 이상, MySQL 8
+
+### 데이터베이스
+
+```sql
+CREATE DATABASE tn CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'tn'@'localhost' IDENTIFIED BY '비밀번호';
+GRANT ALL PRIVILEGES ON tn.* TO 'tn'@'localhost';
+```
+
+테이블은 서버가 켜질 때 JPA가 만들고 고칩니다 (`ddl-auto=update`). 새 표·열도 배포하면 자동으로 생깁니다.
+
+### 환경 변수
+
+프로젝트 루트에 `.env` 파일을 만듭니다. `spring-dotenv`가 자동으로 읽고, Git에는 올라가지 않습니다.
+
+```env
+DB_PASSWORD=비밀번호
+ADMIN_PASSWORD=관리자_초기_비밀번호
+GEMINI_API_KEY=선택
+NAVER_CLIENT_SECRET=선택
+GOOGLE_CLIENT_SECRET=선택
+```
+
+전체 목록은 [DEPLOYMENT.md](DEPLOYMENT.md#환경-변수)에 있습니다.
+
+## 실행
+
+```bash
+./mvnw spring-boot:run          # 백엔드 http://localhost:8080
+```
+
+```bash
+cd frontend
+npm install --legacy-peer-deps
+npm run dev                     # 프론트엔드 http://localhost:5173 (API는 8080으로 프록시)
+npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 HTML, sitemap.xml, rss.xml)
+```
+
+## 시험
+
+### 백엔드
+
+```bash
+./mvnw test                     # 전체 (로컬 MySQL 필요, 시험이 바꾼 데이터는 되돌림)
+./mvnw test -Dtest=ReversiRulesTest
+```
+
+| 시험 | 확인하는 것 |
+|---|---|
+| `OmokRulesTest`, `ReversiRulesTest` | 화면 엔진이 만든 대국 기록(`src/test/resources/`)을 서버 규칙이 똑같이 판정하는지 |
+| `ChessPositionTest`, `SeotdaRulesTest`, `GostopGameTest` | 각 게임의 서버 규칙 |
+| `BookDepthTest`, `StockOrderFlowTest` | 모의 주식 호가 체결 계산, 실제 DB로 매수·매도·실현손익·계좌 초기화 |
+| `FreeBoardRulesTest` | 게시판 입력 검증, 지운 댓글 숨김 |
+| `VisitServiceTest`, `AdminServiceTest` | 방문 통계 집계, 관리자 서버 상태·공지 |
+
+### 프론트엔드 (게임 엔진·글)
+
+`frontend/`에서 실행합니다.
+
+| 명령 | 확인하는 것 |
+|---|---|
+| `node scripts/omok-test.mjs --quick` | 오목 규칙, 금수, AI, 묘수풀이 |
+| `node scripts/reversi-test.mjs --quick` | 리버시 규칙, AI |
+| `node scripts/checkers-test.mjs --quick` | 체커 규칙, AI |
+| `node scripts/seotda-test.mjs` | 섯다 족보·규칙 |
+| `node scripts/janggi-ai-test.mjs` | 장기 AI 전술·빅장·탐색 깊이 |
+| `node scripts/chess-perft.mjs` | 체스 수 생성 (perft) |
+| `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 |
+| `node src/pages/play/gostop/test/engine.test.mjs` | 고스톱 엔진 (`selfplay.test.mjs`는 AI끼리 자동 대전) |
+| `npm run lint` | ESLint |
+
+`--quick`을 빼면 AI끼리 두는 자동 대전까지 합니다 (몇 분 걸림).
+
+### 서버 대조 파일 다시 만들기
+
+화면 엔진 규칙을 고쳤으면 서버 시험용 대국 기록도 다시 만듭니다.
+
+```bash
+cd frontend
+node scripts/omok-test.mjs --fixture ../src/test/resources/omok
+node scripts/reversi-test.mjs --quick --fixture ../src/test/resources/reversi
+```
+
+## 로컬 검증 요령
+
+- 운영 DB 없이 H2로 백엔드 실행: H2 jar를 `-Dloader.path`로 붙이고
+  `--spring.datasource.url=jdbc:h2:mem:tn;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=USER,VALUE,YEAR,MONTH`
+  `--spring.jpa.hibernate.ddl-auto=create --server.port=18080`
+- 8080은 IntelliJ로 띄우는 로컬 백엔드이므로 시험용으로 쓰지 않습니다
+- CORS 허용 Origin은 `http://localhost:5173`뿐입니다. 다른 포트로 Vite를 띄우면 프록시에 Origin 헤더를 지정해야 합니다
+- 외부 API는 가짜 서버로 시험합니다 (동행복권, PortOne, Gemini). 주소는 설정 값으로 바꿀 수 있습니다: `lotto.api-url`, `portone.api-url`
+- nginx 설정은 다른 포트의 임시 인스턴스로 실제 요청을 보내 확인합니다
+- 빌드 결과만 볼 때는 `npx vite preview --port 5182` (API는 연결되지 않음)

@@ -8,7 +8,7 @@
 .ft-word { font: 700 1rem/1 var(--tn-mono); }
 .ft-desc { margin: 0.9rem 0 0; font-size: 0.9rem; line-height: 1.6; max-width: 34ch; }
 .ft-host { display: flex; align-items: center; gap: 0.5rem; margin: 1rem 0 0; font-size: 0.82rem; color: var(--tn-text-3); }
-.ft-map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+.ft-map { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; }
 .ft-col h2 { font-size: 0.82rem; font-weight: 600; color: var(--tn-text); margin: 0 0 0.8rem; }
 .ft-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .ft-col a { color: var(--tn-text-2); text-decoration: none; font-size: 0.88rem; }
@@ -27,4 +27,11 @@
   .ft-inner { grid-template-columns: 1fr; gap: 2rem; padding: 2.4rem 1rem 1.6rem; }
   .ft-map { grid-template-columns: repeat(2, 1fr); }
   .ft-bottom { padding: 1rem 1rem 1.4rem; }
+}
+
+/* 항목이 많은 칸(게임)은 두 칸 폭, 목록도 2열로 → 푸터 높이 절반 */
+.ft-col-wide { grid-column: span 2; }
+.ft-col-wide ul { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; }
+@media (max-width: 900px) {
+  .ft-col-wide { grid-column: 1 / -1; }
 }

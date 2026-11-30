@@ -133,7 +133,7 @@ const Header = () => {
         <div className="hd-right">
           {isLoggedIn ? (
             <>
-              {isAdmin && <Link to="/admin/users" className="hd-text-link">{t('header.admin_users')}</Link>}
+              {isAdmin && <Link to="/admin" className="hd-admin-link"><span aria-hidden="true">⛨</span>{t('header.admin')}</Link>}
               {lottoAlerts > 0 && <Link to="/lotto?tab=my" className="hd-alert">{t('lotto.my_header_alert')}</Link>}
               <Link to="/user" className="hd-user" title={t('header.mypage')}>
                 <span className="tn-led" aria-hidden="true" />
@@ -171,7 +171,7 @@ const Header = () => {
                   <Link to="/user" className="hd-user" onClick={close}><span className="tn-led" aria-hidden="true" /><span>{user?.nickname || t('header.mypage')}</span></Link>
                   <div className="hd-mobile-account-actions">
                     {lottoAlerts > 0 && <Link to="/lotto?tab=my" className="tn-btn tn-btn-primary" onClick={close}>{t('lotto.my_header_alert')}</Link>}
-                    {isAdmin && <Link to="/admin/users" className="tn-btn tn-btn-ghost" onClick={close}>{t('header.admin_users')}</Link>}
+                    {isAdmin && <Link to="/admin" className="tn-btn tn-btn-ghost" onClick={close}>{t('header.admin')}</Link>}
                     <button type="button" className="tn-btn tn-btn-ghost" onClick={handleLogout}>{t('header.logout')}</button>
                   </div>
                 </>

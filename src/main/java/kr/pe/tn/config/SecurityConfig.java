@@ -150,6 +150,7 @@ public class SecurityConfig {
                                                 .requestMatchers("/api/freeboard/**").authenticated() // 글·댓글 쓰기, 좋아요는 로그인
                                                 .requestMatchers(HttpMethod.GET, "/api/donation/public").permitAll()
                                                 .requestMatchers("/api/donation/**").authenticated()
+                                                .requestMatchers(HttpMethod.POST, "/api/fruits").hasRole("ADMIN") // 과일 정보 추가는 관리자만 (AI 답변 재료라 아무나 넣으면 오염됨)
                                                 .requestMatchers("/api/fruits/**").authenticated()
                                                 .requestMatchers(HttpMethod.GET, "/api/forge/leaderboard").permitAll()
                                                 .requestMatchers("/api/forge/**").authenticated()

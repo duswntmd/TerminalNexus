@@ -16,13 +16,16 @@ npm run lint                     # ESLint
 | 경로 | 내용 |
 |---|---|
 | `src/pages/` | 화면. 기능별 폴더 (`learn`, `tools`, `cert`, `lotto`, `freeboard`, `play` 등) |
-| `src/components/` | 공통 컴포넌트 (헤더, 푸터, 광고 자리, 공유 버튼) |
-| `src/content/articles.js` | 학습 글 원문. 화면과 사전 렌더링이 함께 씀 |
+| `src/components/` | 공통 컴포넌트 (헤더, 푸터, 관리자 바, 공지 띠, 방문 기록, 광고 자리, 공유 버튼) |
+| `src/content/articles.js` | 서버 학습 글 원문. 화면과 사전 렌더링이 함께 씀 |
+| `src/content/rules.js` | 게임 규칙·입문 글 원문 (`/rules`). 숫자·그림은 `scripts/rules-test.mjs`로 엔진과 대조 |
+| `src/pages/play/*/RULES.md` | 게임별 규칙 문서. 엔진 코드와 시험이 이 문서를 따름 |
 | `src/locales/` | 한국어·영어 문구 |
 | `src/nav.js` | 메뉴 정의. 헤더, 모바일 메뉴, 메인, 푸터가 함께 씀 |
 | `src/util/sanitizeHtml.js` | 게시글 HTML 정화 (스크립트 제거, 유튜브 임베드만 허용) |
 | `scripts/prerender.mjs` | 빌드 뒤 공개 페이지 HTML, `sitemap.xml`, `rss.xml` 생성 |
 | `scripts/indexnow.mjs` | 배포 때 바뀐 페이지를 검색엔진에 알림 (Jenkins 전용) |
+| `scripts/*-test.mjs` | 게임 엔진·AI·규칙 글 시험. 명령 목록은 [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md#시험) |
 
 ## 학습 글 추가
 
