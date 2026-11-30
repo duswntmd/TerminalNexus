@@ -20,7 +20,8 @@
     "chat": "💬 Chat",
     "fruitai": "🍎 Fruit AI",
     "lotto": "🎱 Lotto",
-    "linux": "🐧 Linux Lab"
+    "linux": "🐧 Linux Lab",
+    "admin": "Admin"
   },
   "main": {
     "badge": "👾 Developer's Toy Sandbox",
