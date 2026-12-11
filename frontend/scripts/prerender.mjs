@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTICLES } from '../src/content/articles.js';
+import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { ALL_NAV } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
@@ -85,7 +85,7 @@ add({
   title: ko.learn.meta_title,
   desc: ko.learn.meta_desc,
   body: `<h1>${esc(ko.learn.title)}</h1><p>${esc(ko.learn.subtitle)}</p>
-<ul>${ARTICLES.map((a) => `<li>${link(`/learn/${a.slug}`, a.title)}: ${esc(a.desc)}</li>`).join('')}</ul>`,
+${ARTICLE_CATS.map((cat) => `<h2>${esc(ko.learn[`cat_${cat}`])}</h2><ul>${ARTICLES.filter((a) => a.cat === cat).map((a) => `<li>${link(`/learn/${a.slug}`, a.title)}: ${esc(a.desc)}</li>`).join('')}</ul>`).join('')}`,
   jsonLd: [crumbs([[ko.learn.title, '/learn']])],
 });
 
@@ -97,7 +97,7 @@ for (const a of ARTICLES) {
     desc: a.desc,
     type: 'article',
     body: `<article><p>${link('/learn', ko.learn.title)}</p><h1>${esc(a.title)}</h1><p>${esc(a.desc)}</p><p>글 에고수 · ${a.date}</p>
-${a.body.map(blockHtml).join('')}<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p></article>`,
+${a.body.map(blockHtml).join('')}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
     jsonLd: [
       { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),

@@ -59,6 +59,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `BookDepthTest`, `StockOrderFlowTest` | 모의 주식 호가 체결 계산, 실제 DB로 매수·매도·실현손익·계좌 초기화 |
 | `FreeBoardRulesTest` | 게시판 입력 검증, 지운 댓글 숨김 |
 | `VisitServiceTest`, `AdminServiceTest` | 방문 통계 집계, 관리자 서버 상태·공지 |
+| `HealthControllerTest` | `/api/health`가 로그인 없이 200, 상태 한 칸만 내보내는지 |
 
 ### 프론트엔드 (게임 엔진·글)
 
@@ -73,6 +74,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/janggi-ai-test.mjs` | 장기 AI 전술·빅장·탐색 깊이 |
 | `node scripts/chess-perft.mjs` | 체스 수 생성 (perft) |
 | `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 |
+| `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기 분량, 내부 IP 없음)과 사이트 검색 결과 |
 | `node src/pages/play/gostop/test/engine.test.mjs` | 고스톱 엔진 (`selfplay.test.mjs`는 AI끼리 자동 대전) |
 | `npm run lint` | ESLint |
 

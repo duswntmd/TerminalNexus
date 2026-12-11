@@ -103,6 +103,7 @@
 ```bash
 curl -sI https://tnhub.kr/ | grep -i last-modified                 # 화면이 새로 빌드됐는지
 curl -s -o /dev/null -w "%{http_code}" https://tnhub.kr/api/notice  # 서버가 새 버전인지 (204 또는 200)
+curl -s https://tnhub.kr/api/health                                # {"status":"UP"} 이면 서버와 DB 정상
 curl -s https://tnhub.kr/tools/json | grep -o "<title>[^<]*"   # 페이지별 제목
 curl -sI https://tnhub.kr/tools/json | grep -i cache-control    # no-cache
 docker ps --filter name=tn_container                            # 컨테이너 상태

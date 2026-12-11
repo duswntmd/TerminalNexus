@@ -7,6 +7,7 @@ import CookiePage from "./pages/CookiePage";
 import UserPage from "./pages/member/UserPage";
 import MainPage from "./pages/MainPage";
 import GuidePage from "./pages/GuidePage";
+import SearchPage from "./pages/SearchPage";
 import FreeBoardList from "./pages/freeboard/FreeBoardList";
 import FreeBoardRegister from "./pages/freeboard/FreeBoardRegister";
 import FreeBoardRead from "./pages/freeboard/FreeBoardRead";
@@ -56,6 +57,7 @@ import ScrollToTop from './components/ScrollToTop';
 import VisitTracker from './components/VisitTracker';
 import AdminBar from './components/AdminBar';
 import NoticeBar from './components/NoticeBar';
+import KoOnlyNotice from './components/KoOnlyNotice';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -92,6 +94,7 @@ const AppContent = () => {
       <AdminBar />
       <Header />
       <NoticeBar />
+      <KoOnlyNotice />
       <main className="main-content" id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<MainPage />} />
@@ -192,6 +195,7 @@ const AppContent = () => {
           <Route path="/games/lol/:section" element={<LolPage />} />
           <Route path="/games/lol/:section/:champ" element={<LolPage />} />
           <Route path="/games/lol/:section/:platform/:riotId" element={<LolPage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/rules" element={<RulesPage />} />

@@ -64,6 +64,8 @@ public class StockService {
     /** 이번 6초 구간에 사용자가 먹은 호가 잔량 ("종목|A/B|가격" → 수량) */
     private final Map<String, Long> consumed = new ConcurrentHashMap<>();
     private volatile long consumedWindow = 0L;
+    // initStocks가 모든 종목의 시세·분봉을 채운 뒤에만 틱을 돌린다 (중간에 돌면 분봉이 없어 NPE)
+    private volatile boolean ready = false;
     /** 사용자 주문이 호가를 밀어 올리거나 내린 가격 (다음 틱이 여기서 시작) */
     private final Map<String, Long> impactPrice = new ConcurrentHashMap<>();
     /** 사용자 체결 (다음 틱 방송에 함께 실음) */
@@ -143,6 +145,7 @@ public class StockService {
             seedHistoryIfEmpty(s);
         }
         if (upgraded) migrateLegacyPositions();
+        ready = true;
     }
 
     /**
@@ -232,7 +235,7 @@ public class StockService {
     @Scheduled(fixedRate = TICK_MS)
     @Transactional
     public void tick() {
-        if (quotes.isEmpty()) return; // 시작 직후 initStocks가 끝나기 전
+        if (!ready) return; // 시작 직후 initStocks가 끝나기 전
         List<StockEntity> stocks = stockRepository.findAll();
         if (stocks.isEmpty()) return;
         long now = System.currentTimeMillis();

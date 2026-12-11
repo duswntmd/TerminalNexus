@@ -1,7 +1,10 @@
 // 학습 글. 화면(ArticlePage)과 검색엔진용 정적 페이지(scripts/prerender.mjs)가 함께 쓴다.
 // 본문 블록: { h: 소제목 } { p: 문단 } { code: 명령 } { list: [항목] }
+// cat: basics(기초) / ops(운영기, opsArticles.js). tool은 있으면 관련 도구 링크를 붙인다.
 
-export const ARTICLES = [
+import { OPS_ARTICLES } from './opsArticles.js';
+
+const BASICS = [
   {
     slug: 'subnet-mask-basics',
     title: '서브넷 마스크와 CIDR, 예제로 이해하기',
@@ -335,6 +338,13 @@ export const ARTICLES = [
       { list: ['비밀번호와 키는 저장소가 아니라 Jenkins Credentials에 둡니다.', '셸 trace가 켜져 있으면 값이 로그에 찍힐 수 있으니 해당 구간에서 끕니다.', 'docker run에는 변수 이름만 넘겨 프로세스 목록에 값이 드러나지 않게 합니다.'] },
     ],
   },
+];
+
+export const ARTICLE_CATS = ['ops', 'basics'];
+
+export const ARTICLES = [
+  ...OPS_ARTICLES.map((a) => ({ ...a, cat: 'ops' })),
+  ...BASICS.map((a) => ({ ...a, cat: 'basics' })),
 ];
 
 export const findArticle = (slug) => ARTICLES.find((a) => a.slug === slug);

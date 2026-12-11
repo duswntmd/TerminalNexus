@@ -1114,7 +1114,11 @@
     "subtitle": "Common server topics with command examples. Articles are in Korean.",
     "try_tool": "Try {{name}}",
     "more": "More guides",
-    "byline": "By Egosu · {{date}}"
+    "byline": "By Egosu · {{date}}",
+    "cat_ops": "Field notes",
+    "cat_ops_desc": "Real incidents from running this site on a single Raspberry Pi (Korean).",
+    "cat_basics": "Server basics",
+    "cat_basics_desc": "Common server topics with command examples (Korean)."
   },
   "rules": {
     "meta_title": "Game rules guide - Seotda, Go-Stop, Renju | TerminalNexus",
@@ -2639,5 +2643,24 @@
         "Capture all enemy pieces or leave them with no move. 80 moves with no capture and no piece advancing is a draw."
       ]
     ]
+  },
+  "search": {
+    "title": "Search",
+    "placeholder": "Search articles, tools, games, rules",
+    "filter": "Result type",
+    "type_all": "All",
+    "type_article": "Articles",
+    "type_rules": "Rules",
+    "type_tool": "Tools",
+    "type_menu": "Menu",
+    "hint": "Searches article text, game rules, tools and menus. Press / anywhere to come here. Most articles are in Korean.",
+    "examples": "nginx, JWT, cron, swap, subnet, RAID",
+    "none": "No results for \"{{q}}\".",
+    "none_tip": "Try fewer or different words. For posts by users, see",
+    "count": "{{n}} found"
+  },
+  "common": {
+    "ko_only": "This page is only available in Korean for now.",
+    "ko_only_switch": "Switch to Korean"
   }
 }

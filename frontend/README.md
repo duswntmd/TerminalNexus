@@ -17,7 +17,8 @@ npm run lint                     # ESLint
 |---|---|
 | `src/pages/` | 화면. 기능별 폴더 (`learn`, `tools`, `cert`, `lotto`, `freeboard`, `play` 등) |
 | `src/components/` | 공통 컴포넌트 (헤더, 푸터, 관리자 바, 공지 띠, 방문 기록, 광고 자리, 공유 버튼) |
-| `src/content/articles.js` | 서버 학습 글 원문. 화면과 사전 렌더링이 함께 씀 |
+| `src/content/articles.js`, `opsArticles.js` | 서버 학습 글 원문 (기초, 운영기). 화면과 사전 렌더링이 함께 씀 |
+| `src/content/searchIndex.js` | 사이트 검색 (`/search`). 메뉴·도구·학습 글·규칙 글을 모아 화면에서 찾음 |
 | `src/content/rules.js` | 게임 규칙·입문 글 원문 (`/rules`). 숫자·그림은 `scripts/rules-test.mjs`로 엔진과 대조 |
 | `src/pages/play/*/RULES.md` | 게임별 규칙 문서. 엔진 코드와 시험이 이 문서를 따름 |
 | `src/locales/` | 한국어·영어 문구 |
@@ -29,7 +30,7 @@ npm run lint                     # ESLint
 
 ## 학습 글 추가
 
-`src/content/articles.js`의 배열에 항목을 추가하면 화면, 목록, sitemap, RSS가 함께 갱신됩니다.
+서버 기초 글은 `src/content/articles.js`, 직접 겪은 운영 기록은 `src/content/opsArticles.js`의 배열에 추가합니다. 화면, 목록, 검색, sitemap, RSS가 함께 갱신됩니다. 추가한 뒤 `node scripts/content-test.mjs`로 형식을 확인합니다 (운영기는 1,500자 이상, 내부 IP 금지).
 
 ```js
 {
@@ -37,7 +38,7 @@ npm run lint                     # ESLint
   title: '제목',
   desc: '검색 결과에 나올 한 줄 설명',
   date: '2026-11-01',
-  tool: 'nginx',                 // 글 끝에 연결할 도구 id
+  tool: 'nginx',                 // (선택) 글 끝에 연결할 도구 id
   body: [
     { p: '문단' },
     { h: '소제목' },

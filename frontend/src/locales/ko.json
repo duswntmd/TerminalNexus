@@ -1103,13 +1103,17 @@
     "share_text": "리눅스마스터 2급 모의고사 {{n}}점 받았어요. 무료로 풀어보세요"
   },
   "learn": {
-    "meta_title": "리눅스·서버 학습 글 | TerminalNexus",
-    "meta_desc": "서브넷, RAID, cron, 권한, nginx, 디스크 장애, systemd, SSH 보안, 로그 분석을 예제로 정리한 글입니다.",
+    "meta_title": "리눅스·서버 학습과 운영기 | TerminalNexus",
+    "meta_desc": "라즈베리파이 한 대로 사이트를 운영하며 겪은 장애와 해결, 서브넷·RAID·cron·nginx·SSH 보안 기초를 명령어 예제로 정리했습니다.",
     "title": "리눅스·서버 학습",
     "subtitle": "서버를 다룰 때 자주 만나는 주제를 명령어 예제와 함께 정리했어요.",
     "try_tool": "{{name}} 사용해 보기",
     "more": "다른 글",
-    "byline": "글 에고수 · {{date}}"
+    "byline": "글 에고수 · {{date}}",
+    "cat_ops": "운영기: 실제로 겪은 일",
+    "cat_ops_desc": "이 사이트를 라즈베리파이 한 대로 운영하며 만난 장애와 해결 과정입니다.",
+    "cat_basics": "서버 기초",
+    "cat_basics_desc": "서버를 다룰 때 자주 만나는 주제를 명령어 예제와 함께 정리했습니다."
   },
   "rules": {
     "meta_title": "게임 규칙·족보 가이드 - 섯다 족보, 고스톱 점수 계산, 오목 렌주룰 | TerminalNexus",
@@ -2634,5 +2638,24 @@
         "상대 말을 모두 잡거나, 상대가 움직일 수 없게 만들면 이깁니다. 80수 동안 잡지도 말을 전진하지도 않으면 무승부입니다."
       ]
     ]
+  },
+  "search": {
+    "title": "사이트 검색",
+    "placeholder": "글, 도구, 게임, 규칙 검색 (예: nginx, 섯다 족보)",
+    "filter": "결과 종류",
+    "type_all": "전체",
+    "type_article": "학습 글",
+    "type_rules": "규칙 글",
+    "type_tool": "도구",
+    "type_menu": "메뉴",
+    "hint": "학습 글 본문, 게임 규칙, 도구, 메뉴를 한 번에 찾습니다. 어느 화면에서든 / 키를 누르면 이곳으로 옵니다.",
+    "examples": "nginx, 백업, swap, JWT, 서브넷, 섯다 족보, 렌주룰, cron",
+    "none": "\"{{q}}\"에 맞는 결과가 없습니다.",
+    "none_tip": "낱말을 줄이거나 다른 말로 찾아보세요. 사람들이 쓴 글은",
+    "count": "{{n}}개 찾음"
+  },
+  "common": {
+    "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
+    "ko_only_switch": "한국어로 보기"
   }
 }
