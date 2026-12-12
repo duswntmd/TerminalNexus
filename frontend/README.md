@@ -50,6 +50,7 @@ npm run lint                     # ESLint
 
 ## 주의
 
+- 검색엔진용 설명: 사전 렌더링은 설명(meta description)이 40자보다 짧으면 실패합니다. 메뉴 설명 한 줄뿐인 화면은 `scripts/pageDetails.mjs`에 설명과 본문을 보강합니다.
 - 언어: 한국어(`locales/ko.json`)는 처음 파일에 들어 있고 영어는 영어를 고를 때 받습니다. 언어를 바꾸는 버튼은 `i18n.changeLanguage` 대신 `setLanguage`(`src/i18n.js`)를 씁니다.
 - 화면(페이지)은 `App.jsx`에서 `lazyPage(() => import(...))`로 등록합니다. 첫 화면과 404만 처음 파일에 들어가고 나머지는 그 화면을 열 때 받습니다. 배포 직후 지워진 옛 파일을 요청하면 한 번 새로고침합니다 (`src/util/lazyPage.js`).
 - `.env`의 `VITE_` 값은 빌드된 화면에 그대로 들어갑니다. 비밀값을 넣지 마세요.

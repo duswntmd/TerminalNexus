@@ -9,6 +9,7 @@ import { RULE_GUIDES } from '../src/content/rules.js';
 import { ALL_NAV } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
+import { PAGE_DETAILS, DESC_OVERRIDES, TOOL_DESC_SUFFIX } from './pageDetails.mjs';
 
 const SITE = 'https://tnhub.kr';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -338,10 +339,14 @@ ${d ? '' : `<p>${esc(ko.arc.arc_unverified)}</p>`}${d ? dbFoot(['page', 'dxEnemy
 
 for (const item of ALL_NAV.filter((n) => !n.login && !pages.some((p) => p.url === n.path))) {
   const nav = ko.nav[item.key];
-  add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>` });
+  const more = PAGE_DETAILS[item.path];
+  add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: more?.desc || nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>${more?.body || ''}` });
 }
 
-const render = ({ url, title, desc, body, jsonLd = [], type }) => {
+const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
+  // 설명이 너무 짧으면 검색 결과에 쓸 내용이 없다. 고정 화면은 보강 문구로, 도구는 공통 문장을 붙인다
+  const desc = DESC_OVERRIDES[url] || (url.startsWith('/tools/') && rawDesc.length < 60 ? rawDesc + TOOL_DESC_SUFFIX : rawDesc);
+  if (desc.length < 40) throw new Error(`prerender: ${url} 설명이 너무 짧음(${desc.length}자). scripts/pageDetails.mjs에 보강`);
   const full = SITE + (url === '/' ? '/' : url);
   const meta = (attr, name, value) => [new RegExp(`(<meta\\s+${attr}="${name}"\\s+content=")[^"]*(")`), `$1${esc(value).replace(/\$/g, '$$$$')}$2`];
   let html = template;
