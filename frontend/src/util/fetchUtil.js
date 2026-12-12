@@ -11,6 +11,12 @@ export async function refreshAccessToken() {
         body: JSON.stringify({ refreshToken }),
     });
 
+    // 요청이 너무 잦아 막힌 것(429)은 토큰 문제가 아니므로 로그아웃시키지 않는다
+    if (response.status === 429) {
+        const busy = new Error("요청이 너무 잦음");
+        busy.rateLimited = response;
+        throw busy;
+    }
     if (!response.ok) throw new Error("AccessToken 갱신 실패");
 
     // 성공 새 Token 저장
@@ -45,7 +51,12 @@ export async function fetchWithAccess(url, options = {}) {
             options.headers['Authorization'] = `Bearer ${accessToken}`;
             // 재요청
             response = await fetch(url, options);
-        } catch {
+        } catch (err) {
+            if (err?.rateLimited) {
+                const error = new Error("HTTP 오류 : 429");
+                error.response = err.rateLimited;
+                throw error;
+            }
             // Refreshing이 실패했기 때문에 로컬스토리지 삭제 후, 로그인 페이지로
             localStorage.removeItem("accessToken");
             localStorage.removeItem("refreshToken");
