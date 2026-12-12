@@ -3,6 +3,7 @@
 // cat: basics(기초) / ops(운영기, opsArticles.js). tool은 있으면 관련 도구 링크를 붙인다.
 
 import { OPS_ARTICLES } from './opsArticles.js';
+import { LINUX_ARTICLES } from './linuxArticles.js';
 
 const BASICS = [
   {
@@ -344,7 +345,7 @@ export const ARTICLE_CATS = ['ops', 'basics'];
 
 export const ARTICLES = [
   ...OPS_ARTICLES.map((a) => ({ ...a, cat: 'ops' })),
-  ...BASICS.map((a) => ({ ...a, cat: 'basics' })),
+  ...[...LINUX_ARTICLES, ...BASICS].map((a) => ({ ...a, cat: 'basics' })),
 ];
 
 export const findArticle = (slug) => ARTICLES.find((a) => a.slug === slug);

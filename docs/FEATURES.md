@@ -9,7 +9,7 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 서버 학습 글 | `/learn` | - | 25편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 14편(`content/articles.js`) |
+| 서버 학습 글 | `/learn` | - | 33편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 22편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
 | 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문. 원문 `frontend/src/content/rules.js` |
 | 리눅스마스터 2급 | `/cert` | - | 3과목 150문항, 미니 모의고사. 이용권 결제는 기본 꺼짐 |
 | 리눅스 실습 | `/play/linux` | - | 브라우저에서 동작하는 Rocky Linux 9.6 셸 |
