@@ -30,7 +30,7 @@ npm run lint                     # ESLint
 
 ## 학습 글 추가
 
-서버 기초 글은 `src/content/articles.js`, 직접 겪은 운영 기록은 `src/content/opsArticles.js`의 배열에 추가합니다. 화면, 목록, 검색, sitemap, RSS가 함께 갱신됩니다. 추가한 뒤 `node scripts/content-test.mjs`로 형식을 확인합니다 (운영기는 1,500자 이상, 내부 IP 금지).
+서버 기초 글은 `src/content/articles.js`, 직접 겪은 운영 기록은 `src/content/opsArticles.js`의 배열에 추가합니다. 화면, 목록, 검색, sitemap, RSS가 함께 갱신됩니다. 내용을 크게 고치면 `updated: 'YYYY-MM-DD'`를 넣어 화면·sitemap·구조화 데이터에 수정일이 나가게 합니다. 추가한 뒤 `node scripts/content-test.mjs`로 형식을 확인합니다 (운영기는 1,500자 이상, 내부 IP 금지).
 
 ```js
 {

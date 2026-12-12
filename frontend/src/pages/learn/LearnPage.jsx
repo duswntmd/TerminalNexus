@@ -64,7 +64,7 @@ const LearnArticle = ({ article }) => {
       <header className="ln-head">
         <h1>{article.title}</h1>
         <p>{article.desc}</p>
-        <p className="ln-meta">{t('learn.byline', { date: article.date })}</p>
+        <p className="ln-meta">{t('learn.byline', { date: article.date })}{article.updated && ` · ${t('learn.updated', { date: article.updated })}`}</p>
       </header>
       <div className="ln-body">
         {article.body.map((block, i) => <Block key={i} block={block} />)}

@@ -1115,6 +1115,7 @@
     "try_tool": "Try {{name}}",
     "more": "More guides",
     "byline": "By Egosu · {{date}}",
+    "updated": "updated {{date}}",
     "cat_ops": "Field notes",
     "cat_ops_desc": "Real incidents from running this site on a single Raspberry Pi (Korean).",
     "cat_basics": "Server basics",
