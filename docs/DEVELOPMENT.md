@@ -75,7 +75,8 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/janggi-ai-test.mjs` | 장기 AI 전술·빅장·탐색 깊이 |
 | `node scripts/chess-perft.mjs` | 체스 수 생성 (perft) |
 | `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 |
-| `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기 분량, 내부 IP 없음)과 사이트 검색 결과 |
+| `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기·새 글 분량, 내부 IP 없음)과 사이트 검색 결과 |
+| `node scripts/auth-test.mjs` | 토큰 갱신: 동시에 401이 여러 개 나도 갱신은 한 번, 429·네트워크 오류에 로그아웃하지 않음, 진짜 만료면 로그인 화면 |
 | `node src/pages/play/gostop/test/engine.test.mjs` | 고스톱 엔진 (`selfplay.test.mjs`는 AI끼리 자동 대전) |
 | `npm run lint` | ESLint |
 

@@ -1,5 +1,15 @@
 // AccessToken 만료시 Refreshing
-export async function refreshAccessToken() {
+// 서버는 리프레시 토큰을 쓸 때마다 새 것으로 바꾸고 옛것을 지운다. 여러 요청이 동시에 갱신하면
+// 두 번째부터는 이미 지워진 토큰이라 실패해 로그아웃되므로, 진행 중인 갱신 하나를 함께 기다린다.
+let refreshing = null;
+export function refreshAccessToken() {
+    if (!refreshing) {
+        refreshing = doRefresh().finally(() => { refreshing = null; });
+    }
+    return refreshing;
+}
+
+async function doRefresh() {
 
     // 로컬 스토리지로 부터 RefreshToken 가져옴
     const refreshToken = localStorage.getItem("refreshToken");
@@ -57,6 +67,7 @@ export async function fetchWithAccess(url, options = {}) {
                 error.response = err.rateLimited;
                 throw error;
             }
+            if (err instanceof TypeError) throw err; // 네트워크 끊김: 토큰은 살아 있을 수 있으니 로그아웃하지 않음
             // Refreshing이 실패했기 때문에 로컬스토리지 삭제 후, 로그인 페이지로
             localStorage.removeItem("accessToken");
             localStorage.removeItem("refreshToken");

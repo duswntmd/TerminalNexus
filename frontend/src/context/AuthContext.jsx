@@ -1,4 +1,5 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useMemo } from 'react';
+import { refreshAccessToken } from '../util/fetchUtil';
 
 const AuthContext = createContext(null);
 
@@ -8,13 +9,24 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true); // 초기화 중 상태
 
   // 상태 변경 함수만 쓰므로 한 번 만들어 계속 같은 함수를 쓴다
+  // 저장된 토큰이 만료됐으면 한 번 갱신해 보고, 그래도 안 되면 조용히 로그아웃 상태로 (공개 화면에서 로그인 화면으로 튕기지 않게)
   const fetchUserInfo = useCallback(async (token) => {
     try {
-      const response = await fetch('/api/user', {
-        headers: {
-          'Authorization': `Bearer ${token}`
+      const get = (t) => fetch('/api/user', { headers: { 'Authorization': `Bearer ${t}` } });
+      let response = await get(token);
+      if (response.status === 401) {
+        try {
+          response = await get(await refreshAccessToken());
+        } catch (err) {
+          // 요청이 잦아 막혔거나(429) 네트워크가 끊긴 것(TypeError)이면 토큰은 그대로 둔다
+          if (err?.rateLimited || err instanceof TypeError) return;
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
+          setIsLoggedIn(false);
+          setUser(null);
+          return;
         }
-      });
+      }
 
       if (response.ok) {
         const userData = await response.json();
