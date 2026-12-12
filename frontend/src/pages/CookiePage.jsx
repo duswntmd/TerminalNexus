@@ -33,7 +33,7 @@ function CookiePage() {
 
                 navigate("/");
 
-            } catch (err) {
+            } catch {
                 alert("소셜 로그인 실패");
                 navigate("/login");
             }

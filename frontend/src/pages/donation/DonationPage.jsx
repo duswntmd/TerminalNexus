@@ -123,7 +123,7 @@ export default function DonationPage() {
               try {
                 const errData = await err.response?.json?.();
                 if (errData?.message) errMsg = errData.message;
-              } catch {}
+              } catch { /* 오류 본문이 JSON이 아니면 기본 문구 */ }
               alert("검증 실패: " + errMsg);
             }
           } else {
@@ -132,7 +132,7 @@ export default function DonationPage() {
           setLoading(false);
         }
       );
-    } catch (err) {
+    } catch {
       alert("결제 준비 중 오류가 발생했습니다.");
       setLoading(false);
     }

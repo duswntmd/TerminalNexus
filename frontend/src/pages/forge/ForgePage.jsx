@@ -7,7 +7,7 @@ import WeaponSVG from './WeaponSVG';
 import {
   loadSave, writeSave, canAttendToday, markAttendance,
   ACHIEVEMENTS, checkNewAchievements,
-  getGrade as utilGetGrade, getGradeColor, getWeaponDisplayName, getWeaponEmoji
+  getGrade as utilGetGrade, getGradeColor, getWeaponDisplayName
 } from './forgeUtils';
 import './ForgePage.css';
 
@@ -15,7 +15,8 @@ import './ForgePage.css';
 // 상수 정의
 // ─────────────────────────────────────────────
 
-import { HuntingGround, POTENTIAL_GRADES, getPotentialGradeIndex, rollPotentials } from './ForgeExtras';
+import { HuntingGround } from './ForgeExtras';
+import { POTENTIAL_GRADES, getPotentialGradeIndex, rollPotentials } from './potential';
 
 const ITEMS = [
   { id: 1, name: '단검',     emoji: '🗡️',  baseAtk: 15,  price: 200,  sell: 80   },
@@ -248,7 +249,7 @@ const ForgePage = () => {
     try {
       const res = await fetch('/api/forge/leaderboard');
       if (res.ok) setHofData(await res.json());
-    } catch {}
+    } catch { /* 명예의 전당은 못 불러와도 게임은 계속 */ }
   }, []);
 
   // ── 업적 체크 ───────────────────────────────────────────
@@ -443,17 +444,6 @@ const ForgePage = () => {
   }, [aiming, marker]);
 
   const cfg = equip && !equip.destroyed ? getConfig(equip.level) : null;
-  const grade = equip ? getGrade(equip.level) : null;
-  const effectiveRate = cfg
-    ? (guaranteeCount >= 29 ? 100 : calcBonusRate(cfg.rate, blessingStack))
-    : 0;
-
-  const resetGame = () => {
-    setGold(INITIAL_GOLD); setStone(INITIAL_STONE); setShield(INITIAL_SHIELD); setEquip(null);
-    setMaxLevel(0); setTotalTries(0); setTotalSuccess(0); setTotalDestroy(0); setAchievements([]); setMaxStreak(0); setUnlockedLevels({ 0: { id: 1, name: '단검' } });
-    setBlessingStack(0); setGuaranteeCount(0); setLog([]); setShowReset(false); setBooster(0); setCube(0);
-    pushLog('게임을 초기화했습니다. 새로운 시작!', 'success');
-  };
 
   const handleAppraise = () => {
     if (cube < 1) { pushLog('큐브가 부족합니다!', 'error'); return; }
