@@ -123,7 +123,7 @@ function LoginPage() {
               />
             </Box>
             <Typography
-              variant="h4" fontWeight={800}
+              component="h1" variant="h4" fontWeight={800}
               sx={{
                 color: '#f4f4f5', letterSpacing: '-1.5px', mb: 1,
                 fontSize: { xs: '1.8rem', md: '2rem' },
