@@ -59,8 +59,11 @@ const JoinPage = () => {
     }
   };
 
+  // 입력을 멈추고 0.5초 뒤 중복 확인. 그사이 다시 입력하면 이전 확인 결과는 버린다
+  const usernameInput = formData.username;
   useEffect(() => {
-    const { username } = formData;
+    const username = usernameInput;
+    let stale = false;
     if (username.length < 4) { setValidity(prev => ({ ...prev, username: null })); return; }
     const check = async () => {
       setLoading(prev => ({ ...prev, username: true }));
@@ -69,17 +72,21 @@ const JoinPage = () => {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ username }),
         });
-        if (res.ok) { const exists = await res.json(); setValidity(prev => ({ ...prev, username: !exists })); }
+        if (stale) return;
+        if (res.ok) { const exists = await res.json(); if (stale) return; setValidity(prev => ({ ...prev, username: !exists })); }
         else setValidity(prev => ({ ...prev, username: "server_error" }));
-      } catch { setValidity(prev => ({ ...prev, username: "network_error" })); }
+      } catch { if (!stale) setValidity(prev => ({ ...prev, username: "network_error" })); }
       finally { setLoading(prev => ({ ...prev, username: false })); }
     };
     const t = setTimeout(check, 500);
-    return () => clearTimeout(t);
-  }, [formData.username]);
+    return () => { stale = true; clearTimeout(t); };
+  }, [usernameInput]);
 
+  // 입력을 멈추고 0.5초 뒤 중복 확인. 그사이 다시 입력하면 이전 확인 결과는 버린다
+  const nicknameInput = formData.nickname;
   useEffect(() => {
-    const { nickname } = formData;
+    const nickname = nicknameInput;
+    let stale = false;
     if (!nickname.trim()) { setValidity(prev => ({ ...prev, nickname: null })); return; }
     const check = async () => {
       setLoading(prev => ({ ...prev, nickname: true }));
@@ -88,14 +95,15 @@ const JoinPage = () => {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ nickname }),
         });
-        if (res.ok) { const exists = await res.json(); setValidity(prev => ({ ...prev, nickname: !exists })); }
+        if (stale) return;
+        if (res.ok) { const exists = await res.json(); if (stale) return; setValidity(prev => ({ ...prev, nickname: !exists })); }
         else setValidity(prev => ({ ...prev, nickname: "server_error" }));
-      } catch { setValidity(prev => ({ ...prev, nickname: "network_error" })); }
+      } catch { if (!stale) setValidity(prev => ({ ...prev, nickname: "network_error" })); }
       finally { setLoading(prev => ({ ...prev, nickname: false })); }
     };
     const t = setTimeout(check, 500);
-    return () => clearTimeout(t);
-  }, [formData.nickname]);
+    return () => { stale = true; clearTimeout(t); };
+  }, [nicknameInput]);
 
   const handleSignUp = async () => {
     const { username, password, nickname, email } = formData;

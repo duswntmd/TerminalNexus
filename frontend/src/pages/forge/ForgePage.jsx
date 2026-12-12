@@ -228,6 +228,8 @@ const ForgePage = () => {
         potentialAtkBonus: equip.potentialAtkBonus || 0
       }),
     }).catch(() => {}); // 실패 시 무시
+    // 시도할 때마다 바뀌는 totalTries 등을 넣으면 매번 기록 요청이 나가므로, 최고 레벨·잠재 능력이 바뀔 때만 보낸다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [maxLevel, equip?.potentialGrade, equip?.potentialOptions]); // 최고 레벨 갱신 또는 잠재 능력 변경 시 백엔드 업데이트
 
   // ── 출석 체크 ───────────────────────────────────────────
