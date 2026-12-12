@@ -91,6 +91,14 @@
 }
 .hd-lang button.on { background: var(--tn-panel-2); color: var(--tn-text); }
 
+/* 검색 */
+.hd-search {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; border-radius: 10px; color: var(--tn-text-2);
+  border: 1px solid transparent; text-decoration: none;
+}
+.hd-search:hover, .hd-search:focus-visible { color: var(--tn-text); border-color: var(--tn-line); }
+
 /* 햄버거 */
 .hd-burger {
   display: none; margin-left: auto; width: 44px; height: 44px; border-radius: 10px;
@@ -124,7 +132,8 @@
 }
 @media (max-width: 920px) {
   .hd-nav, .hd-right { display: none; }
-  .hd-burger { display: flex; }
+  .hd-burger { display: flex; margin-left: 0.4rem; }
+  .hd-search { margin-left: auto; width: 44px; height: 44px; border-color: var(--tn-line); }
   .hd-word { display: inline; }
   .hd-inner { padding: 0 1rem; }
 }

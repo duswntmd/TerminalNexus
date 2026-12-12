@@ -93,6 +93,8 @@ const ChatPage = () => {
         client.activate();
         setStompClient(client);
         return () => { if (client) client.deactivate(); };
+        // 연결은 사용자가 바뀔 때만 새로 맺는다 (방 이동은 아래 effect가 구독만 바꿈)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user]);
 
     useEffect(() => {
@@ -100,6 +102,8 @@ const ChatPage = () => {
             setMessages([]);
             subscribeToRoom(stompClient, getRoomId());
         }
+        // 탭을 바꿀 때만 다시 구독한다. 연결 상태 변화는 위 onConnect가 처리
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentTab]);
 
     const getRoomId = () => {

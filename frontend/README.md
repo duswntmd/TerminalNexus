@@ -17,7 +17,8 @@ npm run lint                     # ESLint
 |---|---|
 | `src/pages/` | 화면. 기능별 폴더 (`learn`, `tools`, `cert`, `lotto`, `freeboard`, `play` 등) |
 | `src/components/` | 공통 컴포넌트 (헤더, 푸터, 관리자 바, 공지 띠, 방문 기록, 광고 자리, 공유 버튼) |
-| `src/content/articles.js` | 서버 학습 글 원문. 화면과 사전 렌더링이 함께 씀 |
+| `src/content/articles.js`, `opsArticles.js` | 서버 학습 글 원문 (기초, 운영기). 화면과 사전 렌더링이 함께 씀 |
+| `src/content/searchIndex.js` | 사이트 검색 (`/search`). 메뉴·도구·학습 글·규칙 글을 모아 화면에서 찾음 |
 | `src/content/rules.js` | 게임 규칙·입문 글 원문 (`/rules`). 숫자·그림은 `scripts/rules-test.mjs`로 엔진과 대조 |
 | `src/pages/play/*/RULES.md` | 게임별 규칙 문서. 엔진 코드와 시험이 이 문서를 따름 |
 | `src/locales/` | 한국어·영어 문구 |
@@ -29,7 +30,7 @@ npm run lint                     # ESLint
 
 ## 학습 글 추가
 
-`src/content/articles.js`의 배열에 항목을 추가하면 화면, 목록, sitemap, RSS가 함께 갱신됩니다.
+서버 기초 글은 `src/content/articles.js`, 직접 겪은 운영 기록은 `src/content/opsArticles.js`의 배열에 추가합니다. 화면, 목록, 검색, sitemap, RSS가 함께 갱신됩니다. 내용을 크게 고치면 `updated: 'YYYY-MM-DD'`를 넣어 화면·sitemap·구조화 데이터에 수정일이 나가게 합니다. 추가한 뒤 `node scripts/content-test.mjs`로 형식을 확인합니다 (운영기는 1,500자 이상, 내부 IP 금지).
 
 ```js
 {
@@ -37,7 +38,7 @@ npm run lint                     # ESLint
   title: '제목',
   desc: '검색 결과에 나올 한 줄 설명',
   date: '2026-11-01',
-  tool: 'nginx',                 // 글 끝에 연결할 도구 id
+  tool: 'nginx',                 // (선택) 글 끝에 연결할 도구 id
   body: [
     { p: '문단' },
     { h: '소제목' },
@@ -49,5 +50,8 @@ npm run lint                     # ESLint
 
 ## 주의
 
+- 검색엔진용 설명: 사전 렌더링은 설명(meta description)이 40자보다 짧으면 실패합니다. 메뉴 설명 한 줄뿐인 화면은 `scripts/pageDetails.mjs`에 설명과 본문을 보강합니다.
+- 언어: 한국어(`locales/ko.json`)는 처음 파일에 들어 있고 영어는 영어를 고를 때 받습니다. 언어를 바꾸는 버튼은 `i18n.changeLanguage` 대신 `setLanguage`(`src/i18n.js`)를 씁니다.
+- 화면(페이지)은 `App.jsx`에서 `lazyPage(() => import(...))`로 등록합니다. 첫 화면과 404만 처음 파일에 들어가고 나머지는 그 화면을 열 때 받습니다. 배포 직후 지워진 옛 파일을 요청하면 한 번 새로고침합니다 (`src/util/lazyPage.js`).
 - `.env`의 `VITE_` 값은 빌드된 화면에 그대로 들어갑니다. 비밀값을 넣지 마세요.
 - 공개 페이지를 추가하면 `scripts/prerender.mjs`에도 등록해야 검색엔진이 내용을 읽을 수 있습니다.

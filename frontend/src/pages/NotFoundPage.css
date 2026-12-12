@@ -52,6 +52,9 @@
 
 /* 404 글리치 텍스트 */
 .nf-code {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
   position: relative;
   font-family: 'Share Tech Mono', monospace;
 }

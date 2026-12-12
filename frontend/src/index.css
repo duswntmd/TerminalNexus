@@ -91,3 +91,4 @@ a { color: inherit; }
 .tn-notice button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border: 0; border-radius: 50%; background: none; color: inherit; font-size: 0.9rem; cursor: pointer; }
 .tn-notice button:hover { background: rgba(255, 255, 255, 0.08); }
 .tn-notice span { word-break: keep-all; overflow-wrap: anywhere; }
+.tn-notice .tn-notice-action { position: static; transform: none; width: auto; height: auto; padding: 3px 10px; border-radius: 6px; border: 1px solid currentColor; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }

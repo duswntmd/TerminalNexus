@@ -20,6 +20,7 @@
 | Build Backend | `./mvnw clean package -DskipTests` |
 | Build Docker Image | `eclipse-temurin:21-jre` 기반 이미지 생성 |
 | Run Docker Container | 기존 컨테이너 교체, 비밀값은 Jenkins Credentials에서 주입 |
+| Health Check | 5초마다 `/api/health` 확인. 3분 안에 UP이 안 되면 컨테이너 로그 80줄을 남기고 빌드 실패 (자동 되돌리기는 없음) |
 
 ### nginx 설정 자동 적용
 
@@ -88,6 +89,7 @@
 | `try_files $uri $uri.html $uri/ /index.html` | 사전 렌더링한 `tools/json.html`을 `/tools/json`으로 제공. 폴더로 만들면 끝에 `/`가 붙는 301이 생김 |
 | HTML만 `Cache-Control: no-cache` | 배포 직후에도 새 화면을 받도록. `/assets`는 파일 이름에 해시가 있어 캐시해도 안전 |
 | 로그인 POST 분당 20회, 가입 POST 분당 5회 제한 | 무차별 대입 완화. 초과하면 429 |
+| `/api/` 쓰기(POST·PUT·DELETE) IP별 분당 120회, 순간 60회 | 글·댓글·주문 도배 방지. 토큰 갱신이 429를 받아도 로그아웃하지 않음(`fetchUtil.js`) |
 | `www.tnhub.kr`, `http` → `https://tnhub.kr` | 대표 주소 하나로 통일 |
 | 백엔드는 `127.0.0.1:8080`에만 바인딩 | nginx를 거치지 않는 직접 접속 차단 |
 | 보안 헤더 | HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` |
@@ -103,6 +105,7 @@
 ```bash
 curl -sI https://tnhub.kr/ | grep -i last-modified                 # 화면이 새로 빌드됐는지
 curl -s -o /dev/null -w "%{http_code}" https://tnhub.kr/api/notice  # 서버가 새 버전인지 (204 또는 200)
+curl -s https://tnhub.kr/api/health                                # {"status":"UP"} 이면 서버와 DB 정상
 curl -s https://tnhub.kr/tools/json | grep -o "<title>[^<]*"   # 페이지별 제목
 curl -sI https://tnhub.kr/tools/json | grep -i cache-control    # no-cache
 docker ps --filter name=tn_container                            # 컨테이너 상태

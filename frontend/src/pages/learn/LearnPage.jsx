@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { ARTICLES, findArticle } from '../../content/articles';
+import { ARTICLES, ARTICLE_CATS, findArticle } from '../../content/articles';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import './Learn.css';
@@ -27,23 +27,30 @@ const LearnIndex = () => {
         <h1>{t('learn.title')}</h1>
         <p>{t('learn.subtitle')}</p>
       </header>
-      <ul className="ln-list">
-        {ARTICLES.map((a) => (
-          <li key={a.slug}>
-            <Link to={`/learn/${a.slug}`}>
-              <strong>{a.title}</strong>
-              <span>{a.desc}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {ARTICLE_CATS.map((cat) => (
+        <section key={cat} className="ln-cat">
+          <h2>{t(`learn.cat_${cat}`)}</h2>
+          <p className="ln-cat-desc">{t(`learn.cat_${cat}_desc`)}</p>
+          <ul className="ln-list">
+            {ARTICLES.filter((a) => a.cat === cat).map((a) => (
+              <li key={a.slug}>
+                <Link to={`/learn/${a.slug}`}>
+                  <strong>{a.title}</strong>
+                  <span>{a.desc}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 };
 
 const LearnArticle = ({ article }) => {
   const { t } = useTranslation();
-  const others = ARTICLES.filter((a) => a.slug !== article.slug).slice(0, 4);
+  const rest = ARTICLES.filter((a) => a.slug !== article.slug);
+  const others = [...rest.filter((a) => a.cat === article.cat), ...rest.filter((a) => a.cat !== article.cat)].slice(0, 4);
   return (
     <article>
       <Helmet>
@@ -57,15 +64,17 @@ const LearnArticle = ({ article }) => {
       <header className="ln-head">
         <h1>{article.title}</h1>
         <p>{article.desc}</p>
-        <p className="ln-meta">{t('learn.byline', { date: article.date })}</p>
+        <p className="ln-meta">{t('learn.byline', { date: article.date })}{article.updated && ` · ${t('learn.updated', { date: article.updated })}`}</p>
       </header>
       <div className="ln-body">
         {article.body.map((block, i) => <Block key={i} block={block} />)}
       </div>
-      <Link to={`/tools/${article.tool}`} className="ln-tool">
-        <span>{t('learn.try_tool', { name: t(`tools.${article.tool}.name`) })}</span>
-        <span aria-hidden="true">→</span>
-      </Link>
+      {article.tool && (
+        <Link to={`/tools/${article.tool}`} className="ln-tool">
+          <span>{t('learn.try_tool', { name: t(`tools.${article.tool}.name`) })}</span>
+          <span aria-hidden="true">→</span>
+        </Link>
+      )}
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
       <nav className="ln-more" aria-label={t('learn.more')}>

@@ -9,7 +9,7 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 서버 학습 글 | `/learn` | - | 명령어 예제가 있는 글 14편. 원문 `frontend/src/content/articles.js` |
+| 서버 학습 글 | `/learn` | - | 33편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 22편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
 | 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문. 원문 `frontend/src/content/rules.js` |
 | 리눅스마스터 2급 | `/cert` | - | 3과목 150문항, 미니 모의고사. 이용권 결제는 기본 꺼짐 |
 | 리눅스 실습 | `/play/linux` | - | 브라우저에서 동작하는 Rocky Linux 9.6 셸 |
@@ -29,7 +29,7 @@
 |---|---|:-:|---|
 | 자유게시판 | `/freeboard` | 쓰기 | 마크다운 에디터, 이미지·영상, 좋아요·싫어요(둘 중 하나), 댓글·대댓글. 제목 200자, 본문 2만 자, 댓글 1000자 |
 | 실시간 채팅 | `/chat` | 필요 | 전체 채팅, 익명 채팅, 귓속말(`/w`, `/r`) |
-| 과일 AI | `/fruit-ai` | 필요 | Gemini와 RAG로 과일 효능 질의응답 ([FRUIT_AI.md](FRUIT_AI.md)) |
+| 과일 AI | `/fruit-ai` | 필요 | Gemini와 RAG로 과일 효능 질의응답. 질문 200자, 1인 하루 30회 ([FRUIT_AI.md](FRUIT_AI.md)) |
 
 ## 게임
 
@@ -74,8 +74,10 @@
 
 ## 공통
 
+- 사이트 검색 (`/search`): 머리글의 돋보기 또는 `/` 키(게임 화면 제외), `Ctrl+K`. 학습 글 본문, 규칙 글, 도구, 메뉴를 화면에서만 찾음 (서버 요청 없음, `content/searchIndex.js`). 검색 결과 페이지는 검색엔진 색인 제외
+- 상태 확인 (`/api/health`): 외부 감시용, 로그인 불필요 ([OPERATIONS.md](OPERATIONS.md))
 - 회원가입과 로그인: JWT(액세스·리프레시 토큰), Google·Naver 로그인
-- 한국어와 영어 (i18next). 일부 화면은 아직 한국어만 ([HANDOFF.md](HANDOFF.md#남은-일))
+- 한국어와 영어 (i18next). 일부 화면은 아직 한국어만이고, 영어 모드에서 그 화면을 열면 위에 "한국어로만 제공" 안내와 한국어 전환 버튼이 뜸 (`components/KoOnlyNotice.jsx`, 목록은 [HANDOFF.md](HANDOFF.md#남은-일))
 - 후원: PortOne 결제 (`/donation`)
 - 사이트 공지 띠: 관리자가 띄우면 모든 화면 맨 위에 표시
 - 방문 통계: 페이지를 열 때 경로만 기록 (IP 원본은 저장하지 않음, [ADMIN.md](ADMIN.md#방문-통계를-세는-방식))

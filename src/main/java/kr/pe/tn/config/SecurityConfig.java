@@ -146,6 +146,7 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.POST, "/api/user").permitAll()
                                                 .requestMatchers(HttpMethod.POST, "/api/visit").permitAll() // 방문 통계 기록
                                                 .requestMatchers(HttpMethod.GET, "/api/notice").permitAll() // 사이트 공지
+                                                .requestMatchers(HttpMethod.GET, "/api/health").permitAll() // 외부 감시용 상태 확인
                                                 .requestMatchers(HttpMethod.GET, "/api/freeboard/**").permitAll() // 게시판 읽기는 누구나
                                                 .requestMatchers("/api/freeboard/**").authenticated() // 글·댓글 쓰기, 좋아요는 로그인
                                                 .requestMatchers(HttpMethod.GET, "/api/donation/public").permitAll()

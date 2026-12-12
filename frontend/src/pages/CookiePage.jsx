@@ -33,7 +33,7 @@ function CookiePage() {
 
                 navigate("/");
 
-            } catch (err) {
+            } catch {
                 alert("소셜 로그인 실패");
                 navigate("/login");
             }
@@ -42,7 +42,7 @@ function CookiePage() {
 
         cookieToBody();
 
-    }, [navigate]);
+    }, [navigate, login]);
 
     return (
         <p>로그인 처리 중입니다...</p>

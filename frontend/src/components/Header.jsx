@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { NAV_GROUPS } from '../nav';
+import { setLanguage } from '../i18n';
 import './Header.css';
 
 const group = (k) => NAV_GROUPS.find((g) => g.key === k);
@@ -31,11 +32,29 @@ const Header = () => {
   const { isLoggedIn, logout, user } = useAuth();
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [lottoAlerts, setLottoAlerts] = useState(0);
   const [open, setOpen] = useState(null); // 'play' | 'tools' | null (데스크톱 드롭다운)
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef(null);
+
+  // "/" 또는 Ctrl+K로 검색 열기 (/는 글자를 입력하는 중이나 게임 화면에서는 무시)
+  useEffect(() => {
+    const onKey = (e) => {
+      const el = e.target;
+      const typing = el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      // 게임 화면은 키보드를 직접 쓰므로 / 단축키를 끈다 (Ctrl+K는 유지)
+      const inGame = /^\/(play|games|forge)(\/|$)/.test(location.pathname);
+      const slash = e.key === '/' && !typing && !inGame && !e.ctrlKey && !e.metaKey && !e.altKey;
+      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || slash) {
+        e.preventDefault();
+        if (location.pathname !== '/search') navigate('/search');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [location.pathname, navigate]);
 
   // 관리자 여부
   useEffect(() => {
@@ -104,7 +123,7 @@ const Header = () => {
   const LangSwitch = (
     <div className="hd-lang" role="group" aria-label="Language">
       {['ko', 'en'].map((l) => (
-        <button key={l} type="button" aria-pressed={lang === l} className={lang === l ? 'on' : ''} onClick={() => { i18n.changeLanguage(l); }}>
+        <button key={l} type="button" aria-pressed={lang === l} className={lang === l ? 'on' : ''} onClick={() => { setLanguage(l); }}>
           {l.toUpperCase()}
         </button>
       ))}
@@ -129,6 +148,10 @@ const Header = () => {
             <li className="hd-item"><NavLink to="/guide" className="hd-link">{t('nav.guide')}</NavLink></li>
           </ul>
         </nav>
+
+        <Link to="/search" className="hd-search" onClick={close} aria-label={t('search.title')} title={`${t('search.title')} (/)`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" strokeWidth="2" /><path d="m20 20-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </Link>
 
         <div className="hd-right">
           {isLoggedIn ? (

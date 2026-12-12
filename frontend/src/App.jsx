@@ -1,49 +1,52 @@
+import { Suspense } from "react";
+import { lazyPage } from "./util/lazyPage";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 
-import JoinPage from "./pages/member/JoinPage";
-import LoginPage from "./pages/member/LoginPage";
-import CookiePage from "./pages/CookiePage";
-import UserPage from "./pages/member/UserPage";
+const JoinPage = lazyPage(() => import("./pages/member/JoinPage"));
+const LoginPage = lazyPage(() => import("./pages/member/LoginPage"));
+const CookiePage = lazyPage(() => import("./pages/CookiePage"));
+const UserPage = lazyPage(() => import("./pages/member/UserPage"));
 import MainPage from "./pages/MainPage";
-import GuidePage from "./pages/GuidePage";
-import FreeBoardList from "./pages/freeboard/FreeBoardList";
-import FreeBoardRegister from "./pages/freeboard/FreeBoardRegister";
-import FreeBoardRead from "./pages/freeboard/FreeBoardRead";
-import AdminUserManagePage from "./pages/admin/AdminUserManagePage";
-import AdminPage from "./pages/AdminPage";
-import FruitAIPage from "./pages/FruitAIPage";
-import ChatPage from "./pages/ChatPage";
-import ForgePage from "./pages/forge/ForgePage";
-import DonationPage from "./pages/donation/DonationPage";
-import DonationSuccessPage from "./pages/donation/DonationSuccessPage";
-import DonationHistoryPage from "./pages/donation/DonationHistoryPage";
+const GuidePage = lazyPage(() => import("./pages/GuidePage"));
+const SearchPage = lazyPage(() => import("./pages/SearchPage"));
+const FreeBoardList = lazyPage(() => import("./pages/freeboard/FreeBoardList"));
+const FreeBoardRegister = lazyPage(() => import("./pages/freeboard/FreeBoardRegister"));
+const FreeBoardRead = lazyPage(() => import("./pages/freeboard/FreeBoardRead"));
+const AdminUserManagePage = lazyPage(() => import("./pages/admin/AdminUserManagePage"));
+const AdminPage = lazyPage(() => import("./pages/AdminPage"));
+const FruitAIPage = lazyPage(() => import("./pages/FruitAIPage"));
+const ChatPage = lazyPage(() => import("./pages/ChatPage"));
+const ForgePage = lazyPage(() => import("./pages/forge/ForgePage"));
+const DonationPage = lazyPage(() => import("./pages/donation/DonationPage"));
+const DonationSuccessPage = lazyPage(() => import("./pages/donation/DonationSuccessPage"));
+const DonationHistoryPage = lazyPage(() => import("./pages/donation/DonationHistoryPage"));
 import NotFoundPage from "./pages/NotFoundPage";
-import TypeRacerPage from "./pages/play/TypeRacerPage";
-import HackerModePage from "./pages/play/HackerModePage";
-import TerminalHackPage from "./pages/play/TerminalHackPage";
-import StockPage from "./pages/play/stock/StockPage";
-import JanggiPage from "./pages/play/janggi/JanggiPage";
-import ChessPage from "./pages/play/chess/ChessPage";
-import GostopPage from "./pages/play/gostop/GostopPage";
-import SeotdaPage from "./pages/play/seotda/SeotdaPage";
-import OmokPage from "./pages/play/omok/OmokPage";
-import ReversiPage from "./pages/play/reversi/ReversiPage";
-import CheckersPage from "./pages/play/checkers/CheckersPage";
-import RockyLinuxPage from "./pages/play/RockyLinuxPage";
-import LottoPage from "./pages/lotto/LottoPage";
-import ToolsPage from "./pages/tools/ToolsPage";
-import LearnPage from "./pages/learn/LearnPage";
-import RulesPage from "./pages/rules/RulesPage";
-import AboutPage from "./pages/AboutPage";
-import ArcRaidersPage from "./pages/games/ArcRaidersPage";
-import LolPage from "./pages/games/lol/LolPage";
-import CertPage from "./pages/cert/CertPage";
-import CertPractice from "./pages/cert/CertPractice";
-import CertMock from "./pages/cert/CertMock";
-import CertResult from "./pages/cert/CertResult";
-import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
-import TermsOfServicePage from "./pages/TermsOfServicePage";
+const TypeRacerPage = lazyPage(() => import("./pages/play/TypeRacerPage"));
+const HackerModePage = lazyPage(() => import("./pages/play/HackerModePage"));
+const TerminalHackPage = lazyPage(() => import("./pages/play/TerminalHackPage"));
+const StockPage = lazyPage(() => import("./pages/play/stock/StockPage"));
+const JanggiPage = lazyPage(() => import("./pages/play/janggi/JanggiPage"));
+const ChessPage = lazyPage(() => import("./pages/play/chess/ChessPage"));
+const GostopPage = lazyPage(() => import("./pages/play/gostop/GostopPage"));
+const SeotdaPage = lazyPage(() => import("./pages/play/seotda/SeotdaPage"));
+const OmokPage = lazyPage(() => import("./pages/play/omok/OmokPage"));
+const ReversiPage = lazyPage(() => import("./pages/play/reversi/ReversiPage"));
+const CheckersPage = lazyPage(() => import("./pages/play/checkers/CheckersPage"));
+const RockyLinuxPage = lazyPage(() => import("./pages/play/RockyLinuxPage"));
+const LottoPage = lazyPage(() => import("./pages/lotto/LottoPage"));
+const ToolsPage = lazyPage(() => import("./pages/tools/ToolsPage"));
+const LearnPage = lazyPage(() => import("./pages/learn/LearnPage"));
+const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
+const AboutPage = lazyPage(() => import("./pages/AboutPage"));
+const ArcRaidersPage = lazyPage(() => import("./pages/games/ArcRaidersPage"));
+const LolPage = lazyPage(() => import("./pages/games/lol/LolPage"));
+const CertPage = lazyPage(() => import("./pages/cert/CertPage"));
+const CertPractice = lazyPage(() => import("./pages/cert/CertPractice"));
+const CertMock = lazyPage(() => import("./pages/cert/CertMock"));
+const CertResult = lazyPage(() => import("./pages/cert/CertResult"));
+const PrivacyPolicyPage = lazyPage(() => import("./pages/PrivacyPolicyPage"));
+const TermsOfServicePage = lazyPage(() => import("./pages/TermsOfServicePage"));
 
 
 import Header from "./components/Header";
@@ -56,6 +59,7 @@ import ScrollToTop from './components/ScrollToTop';
 import VisitTracker from './components/VisitTracker';
 import AdminBar from './components/AdminBar';
 import NoticeBar from './components/NoticeBar';
+import KoOnlyNotice from './components/KoOnlyNotice';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -92,7 +96,9 @@ const AppContent = () => {
       <AdminBar />
       <Header />
       <NoticeBar />
+      <KoOnlyNotice />
       <main className="main-content" id="main" tabIndex={-1}>
+        <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
         <Routes>
           <Route path="/" element={<MainPage />} />
           <Route path="/join" element={<JoinPage />} />
@@ -192,6 +198,7 @@ const AppContent = () => {
           <Route path="/games/lol/:section" element={<LolPage />} />
           <Route path="/games/lol/:section/:champ" element={<LolPage />} />
           <Route path="/games/lol/:section/:platform/:riotId" element={<LolPage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/rules" element={<RulesPage />} />
@@ -208,6 +215,7 @@ const AppContent = () => {
           {/* 404 캐치올 — 모든 미등록 경로 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </Suspense>
       </main>
       <Footer />
     </div>

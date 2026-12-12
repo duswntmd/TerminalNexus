@@ -56,9 +56,10 @@ const NotFoundPage = () => {
 
         <div className="nf-container">
           {/* 메인 404 텍스트 */}
-          <div className="nf-code" aria-label="404">
-            <span className="nf-glitch" data-text={displayText}>{displayText}</span>
-          </div>
+          {/* 화면에는 글리치 숫자만 보이고, 화면 읽기 프로그램과 검색엔진에는 제목으로 읽힌다 */}
+          <h1 className="nf-code" aria-label={`404 ${t('notfound.title')}`}>
+            <span className="nf-glitch" data-text={displayText} aria-hidden="true">{displayText}</span>
+          </h1>
 
           {/* 터미널 스타일 메시지 */}
           <div className="nf-terminal">

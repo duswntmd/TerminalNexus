@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchWithAccess } from "../../util/fetchUtil";
 import "./AdminUserManagePage.css";
@@ -17,7 +17,7 @@ function AdminUserManagePage() {
   const [searchTerm, setSearchTerm] = useState("");
 
   // 회원 목록 조회
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetchWithAccess(ADMIN_USERS_API, { method: "GET" });
@@ -34,11 +34,11 @@ function AdminUserManagePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
   useEffect(() => {
     fetchUsers();
-  }, []);
+  }, [fetchUsers]);
 
   // 회원 삭제
   const handleDelete = async (userId, username) => {

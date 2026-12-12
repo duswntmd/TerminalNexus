@@ -4,11 +4,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARTICLES } from '../src/content/articles.js';
+import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { ALL_NAV } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
+import { PAGE_DETAILS, DESC_OVERRIDES, TOOL_DESC_SUFFIX } from './pageDetails.mjs';
 
 const SITE = 'https://tnhub.kr';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -85,21 +86,21 @@ add({
   title: ko.learn.meta_title,
   desc: ko.learn.meta_desc,
   body: `<h1>${esc(ko.learn.title)}</h1><p>${esc(ko.learn.subtitle)}</p>
-<ul>${ARTICLES.map((a) => `<li>${link(`/learn/${a.slug}`, a.title)}: ${esc(a.desc)}</li>`).join('')}</ul>`,
+${ARTICLE_CATS.map((cat) => `<h2>${esc(ko.learn[`cat_${cat}`])}</h2><ul>${ARTICLES.filter((a) => a.cat === cat).map((a) => `<li>${link(`/learn/${a.slug}`, a.title)}: ${esc(a.desc)}</li>`).join('')}</ul>`).join('')}`,
   jsonLd: [crumbs([[ko.learn.title, '/learn']])],
 });
 
 for (const a of ARTICLES) {
   add({
     url: `/learn/${a.slug}`,
-    lastmod: a.date,
+    lastmod: a.updated || a.date,
     title: `${a.title} | TerminalNexus`,
     desc: a.desc,
     type: 'article',
-    body: `<article><p>${link('/learn', ko.learn.title)}</p><h1>${esc(a.title)}</h1><p>${esc(a.desc)}</p><p>글 에고수 · ${a.date}</p>
-${a.body.map(blockHtml).join('')}<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p></article>`,
+    body: `<article><p>${link('/learn', ko.learn.title)}</p><h1>${esc(a.title)}</h1><p>${esc(a.desc)}</p><p>글 에고수 · ${a.date}${a.updated ? ` · 수정 ${a.updated}` : ''}</p>
+${a.body.map(blockHtml).join('')}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
     jsonLd: [
-      { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
+      { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),
     ],
   });
@@ -338,10 +339,14 @@ ${d ? '' : `<p>${esc(ko.arc.arc_unverified)}</p>`}${d ? dbFoot(['page', 'dxEnemy
 
 for (const item of ALL_NAV.filter((n) => !n.login && !pages.some((p) => p.url === n.path))) {
   const nav = ko.nav[item.key];
-  add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>` });
+  const more = PAGE_DETAILS[item.path];
+  add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: more?.desc || nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>${more?.body || ''}` });
 }
 
-const render = ({ url, title, desc, body, jsonLd = [], type }) => {
+const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
+  // 설명이 너무 짧으면 검색 결과에 쓸 내용이 없다. 고정 화면은 보강 문구로, 도구는 공통 문장을 붙인다
+  const desc = DESC_OVERRIDES[url] || (url.startsWith('/tools/') && rawDesc.length < 60 ? rawDesc + TOOL_DESC_SUFFIX : rawDesc);
+  if (desc.length < 40) throw new Error(`prerender: ${url} 설명이 너무 짧음(${desc.length}자). scripts/pageDetails.mjs에 보강`);
   const full = SITE + (url === '/' ? '/' : url);
   const meta = (attr, name, value) => [new RegExp(`(<meta\\s+${attr}="${name}"\\s+content=")[^"]*(")`), `$1${esc(value).replace(/\$/g, '$$$$')}$2`];
   let html = template;
