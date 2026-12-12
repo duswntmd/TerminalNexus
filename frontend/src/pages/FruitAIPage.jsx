@@ -58,8 +58,10 @@ const FruitAIPage = () => {
         body: JSON.stringify({ question }),
       });
       setAnswer(await res.json());
-    } catch {
-      setError('AI 답변을 가져오는 중 오류가 발생했습니다.');
+    } catch (err) {
+      // 길이 초과(400)·하루 한도(429)는 서버가 보낸 안내문을 그대로 보여 준다
+      const msg = await err?.response?.json?.().then((b) => b?.message).catch(() => null);
+      setError(msg || (err?.response?.status === 429 ? '요청이 너무 잦아요. 잠시 뒤 다시 시도해 주세요.' : 'AI 답변을 가져오는 중 오류가 발생했습니다.'));
     } finally {
       setLoading(false);
     }
@@ -140,6 +142,7 @@ const FruitAIPage = () => {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyPress={handleKeyPress}
+                inputProps={{ maxLength: 200 }}
                 variant="outlined"
                 sx={darkInput}
               />

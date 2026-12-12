@@ -60,6 +60,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `FreeBoardRulesTest` | 게시판 입력 검증, 지운 댓글 숨김 |
 | `VisitServiceTest`, `AdminServiceTest` | 방문 통계 집계, 관리자 서버 상태·공지 |
 | `HealthControllerTest` | `/api/health`가 로그인 없이 200, 상태 한 칸만 내보내는지 |
+| `FruitControllerTest` | 과일 AI 질문이 빈 값·200자 초과면 400(AI 호출 없음), 1인 하루 30회 넘으면 429 |
 
 ### 프론트엔드 (게임 엔진·글)
 

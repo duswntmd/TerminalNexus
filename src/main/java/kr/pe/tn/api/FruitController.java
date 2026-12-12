@@ -5,10 +5,17 @@ import kr.pe.tn.domain.fruit.entity.Fruit;
 import kr.pe.tn.domain.fruit.service.FruitRAGService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 과일 효능 RAG API 컨트롤러
@@ -25,6 +32,13 @@ public class FruitController {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(FruitController.class);
     private final FruitRAGService fruitRAGService;
+
+    // Gemini 무료 사용량을 한 사람이 다 쓰지 않게: 질문 길이와 1인 하루 횟수 제한 (서버 재시작 시 초기화)
+    static final int MAX_QUESTION_LENGTH = 200;
+    static final int DAILY_LIMIT = 30;
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private final Map<String, AtomicInteger> askCounts = new ConcurrentHashMap<>();
+    private volatile LocalDate askCountDay = LocalDate.now(KST);
 
     /**
      * RAG 기반 질문 답변 API
@@ -43,14 +57,37 @@ public class FruitController {
      * }
      */
     @PostMapping("/ask")
-    public ResponseEntity<FruitDTO.AnswerResponse> askQuestion(
+    public ResponseEntity<?> askQuestion(
             @RequestBody FruitDTO.QuestionRequest request) {
 
-        log.info("과일 효능 질문 수신: {}", request.getQuestion());
+        String question = request.getQuestion() == null ? "" : request.getQuestion().trim();
+        if (question.isEmpty() || question.length() > MAX_QUESTION_LENGTH) {
+            return ResponseEntity.badRequest().body(Map.of("message", "질문은 1~" + MAX_QUESTION_LENGTH + "자로 입력해 주세요."));
+        }
+        if (!takeQuota(SecurityContextHolder.getContext().getAuthentication().getName())) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("message", "오늘 질문 횟수(" + DAILY_LIMIT + "회)를 다 썼어요. 내일 다시 이용해 주세요."));
+        }
+        request.setQuestion(question);
+        log.info("과일 효능 질문 수신: {}자", question.length());
 
         FruitDTO.AnswerResponse response = fruitRAGService.answerQuestion(request);
 
         return ResponseEntity.ok(response);
+    }
+
+    /** 오늘 질문 한 번을 쓴다. 한도를 넘으면 false */
+    boolean takeQuota(String username) {
+        LocalDate today = LocalDate.now(KST);
+        if (!today.equals(askCountDay)) {
+            synchronized (askCounts) {
+                if (!today.equals(askCountDay)) {
+                    askCounts.clear();
+                    askCountDay = today;
+                }
+            }
+        }
+        return askCounts.computeIfAbsent(username, k -> new AtomicInteger()).incrementAndGet() <= DAILY_LIMIT;
     }
 
     /**
