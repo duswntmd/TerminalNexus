@@ -1,22 +1,28 @@
 package kr.pe.tn.api;
 
 import kr.pe.tn.domain.freeboard.dto.UploadResultDTO;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
 import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -25,6 +31,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api")
 public class UploadController {
@@ -87,8 +94,7 @@ public class UploadController {
 
             String folderPath = makeFolder();
             String uuid = UUID.randomUUID().toString();
-            // Debug Log
-            System.out.println("Uploading... Name: " + fileName + ", Size: " + uploadFile.getSize());
+            log.info("업로드: {} ({} bytes)", fileName, uploadFile.getSize());
 
             String saveName = uploadPath + File.separator + folderPath + File.separator + uuid + "_" + fileName;
             Path savePath = Paths.get(saveName);
@@ -101,7 +107,7 @@ public class UploadController {
                     try {
                         contentType = Files.probeContentType(savePath);
                     } catch (IOException e) {
-                        System.out.println("Failed to probe content type for: " + fileName);
+                        log.debug("파일 형식 확인 실패: {}", fileName);
                     }
                 }
 
@@ -124,7 +130,7 @@ public class UploadController {
                 resultDTOList.add(new UploadResultDTO(fileName, uuid, folderPath, type));
 
             } catch (IOException e) {
-                e.printStackTrace();
+                log.warn("업로드 저장 실패: {}", fileName, e);
                 return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
             }
         }
@@ -142,88 +148,59 @@ public class UploadController {
         return folderPath;
     }
 
+    /**
+     * 파일 보기 (이미지·영상은 화면에, 그 외는 내려받기로)
+     * 파일을 통째로 메모리에 올리지 않고 흘려보낸다. Range 요청(영상 넘기기)은 Spring이 206으로 처리한다.
+     */
     @GetMapping("/display")
-    public ResponseEntity<byte[]> getFile(
-            String fileName,
-            @RequestHeader(value = "Range", required = false) String rangeHeader) {
-
-        try {
-            File file = resolveInUploadPath(fileName);
-
-            if (file == null || !file.isFile()) {
-                return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-            }
-
-            long fileSize = file.length();
-            String contentType = Files.probeContentType(file.toPath());
-            if (contentType == null || !INLINE_EXTENSIONS.contains(extensionOf(file.getName()))) {
-                contentType = "application/octet-stream";
-            }
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Type", contentType);
-            headers.add("X-Content-Type-Options", "nosniff");
-            headers.add("Accept-Ranges", "bytes");
-
-            // Handle Range requests (essential for video streaming)
-            if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-                String[] ranges = rangeHeader.substring(6).split("-");
-                long start = Long.parseLong(ranges[0]);
-                long end = ranges.length > 1 && !ranges[1].isEmpty()
-                        ? Long.parseLong(ranges[1])
-                        : fileSize - 1;
-
-                if (start >= fileSize || end >= fileSize || start > end) {
-                    headers.add("Content-Range", "bytes */" + fileSize);
-                    return new ResponseEntity<>(headers, HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE);
-                }
-
-                long contentLength = end - start + 1;
-
-                headers.add("Content-Range", "bytes " + start + "-" + end + "/" + fileSize);
-                headers.add("Content-Length", String.valueOf(contentLength));
-
-                // Read the requested byte range
-                byte[] data = new byte[(int) contentLength];
-                try (var raf = new java.io.RandomAccessFile(file, "r")) {
-                    raf.seek(start);
-                    raf.readFully(data);
-                }
-
-                return new ResponseEntity<>(data, headers, HttpStatus.PARTIAL_CONTENT);
-            }
-
-            // Full file response (no range request)
-            headers.add("Content-Length", String.valueOf(fileSize));
-            byte[] data = FileCopyUtils.copyToByteArray(file);
-            return new ResponseEntity<>(data, headers, HttpStatus.OK);
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+    public ResponseEntity<Resource> getFile(String fileName) {
+        File file = safeFile(fileName);
+        if (file == null) {
+            return ResponseEntity.notFound().build();
         }
+        String ext = extensionOf(file.getName());
+        MediaType type = MediaType.APPLICATION_OCTET_STREAM;
+        if (INLINE_EXTENSIONS.contains(ext)) {
+            type = MediaTypeFactory.getMediaType(file.getName()).orElse(MediaType.APPLICATION_OCTET_STREAM);
+        }
+        ResponseEntity.BodyBuilder res = ResponseEntity.ok()
+                .contentType(type)
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Security-Policy", "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox")
+                .header(HttpHeaders.ACCEPT_RANGES, "bytes")
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePrivate());
+        if (type.equals(MediaType.APPLICATION_OCTET_STREAM)) {
+            res.header(HttpHeaders.CONTENT_DISPOSITION, attachment(file).toString());
+        }
+        return res.body(new FileSystemResource(file));
     }
 
     @GetMapping("/download")
-    public ResponseEntity<byte[]> download(String fileName) {
+    public ResponseEntity<Resource> download(String fileName) {
+        File file = safeFile(fileName);
+        if (file == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CONTENT_DISPOSITION, attachment(file).toString())
+                .body(new FileSystemResource(file));
+    }
+
+    /** 업로드 폴더 안의 실제 파일만 (없거나 폴더 밖이면 null) */
+    private File safeFile(String fileName) {
         try {
             File file = resolveInUploadPath(fileName);
-            if (file == null || !file.isFile()) {
-                return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-            }
-
-            String originName = file.getName().substring(file.getName().indexOf("_") + 1);
-            String encodedName = URLEncoder.encode(originName, StandardCharsets.UTF_8).replaceAll("\\+", "%20");
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.add("Content-Type", "application/octet-stream");
-            headers.add("X-Content-Type-Options", "nosniff");
-            headers.add("Content-Disposition", "attachment; filename*=UTF-8''" + encodedName);
-
-            return new ResponseEntity<>(FileCopyUtils.copyToByteArray(file), headers, HttpStatus.OK);
-        } catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(HttpStatus.INTERNAL_SERVER_ERROR);
+            return file != null && file.isFile() ? file : null;
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
         }
+    }
+
+    /** 저장 이름은 "uuid_원래이름" 이므로 원래 이름으로 내려받게 한다 */
+    private static ContentDisposition attachment(File file) {
+        String originName = file.getName().substring(file.getName().indexOf('_') + 1);
+        return ContentDisposition.attachment().filename(originName, StandardCharsets.UTF_8).build();
     }
 }
