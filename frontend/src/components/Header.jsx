@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { NAV_GROUPS } from '../nav';
+import { setLanguage } from '../i18n';
 import './Header.css';
 
 const group = (k) => NAV_GROUPS.find((g) => g.key === k);
@@ -122,7 +123,7 @@ const Header = () => {
   const LangSwitch = (
     <div className="hd-lang" role="group" aria-label="Language">
       {['ko', 'en'].map((l) => (
-        <button key={l} type="button" aria-pressed={lang === l} className={lang === l ? 'on' : ''} onClick={() => { i18n.changeLanguage(l); }}>
+        <button key={l} type="button" aria-pressed={lang === l} className={lang === l ? 'on' : ''} onClick={() => { setLanguage(l); }}>
           {l.toUpperCase()}
         </button>
       ))}
