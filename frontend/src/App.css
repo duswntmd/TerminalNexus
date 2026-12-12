@@ -19,3 +19,6 @@ body {
   display: flex;
   flex-direction: column;
 }
+
+/* 화면 코드를 받는 동안 (페이지별로 나눠 받음) */
+.route-loading { min-height: 60vh; }
