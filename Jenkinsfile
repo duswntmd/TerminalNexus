@@ -172,5 +172,24 @@ pipeline {
                 }
             }
         }
+
+        // 컨테이너가 떴다고 서버가 살아난 것은 아니다. DB 연결까지 되는지 /api/health로 확인하고,
+        // 3분 안에 UP이 안 되면 최근 로그를 남기고 빌드를 실패로 표시한다 (사람이 알아채도록)
+        stage('Health Check') {
+            steps {
+                sh """
+                    for i in \$(seq 1 36); do
+                        if curl -fsS --max-time 3 http://127.0.0.1:8080/api/health | grep -q UP; then
+                            echo "서버 정상 (약 \$((i * 5))초)"
+                            exit 0
+                        fi
+                        sleep 5
+                    done
+                    echo "3분 안에 /api/health가 UP이 아님. 최근 로그:"
+                    docker logs --tail 80 ${CONTAINER_NAME} || true
+                    exit 1
+                """
+            }
+        }
     }
 }

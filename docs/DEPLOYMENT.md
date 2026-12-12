@@ -20,6 +20,7 @@
 | Build Backend | `./mvnw clean package -DskipTests` |
 | Build Docker Image | `eclipse-temurin:21-jre` 기반 이미지 생성 |
 | Run Docker Container | 기존 컨테이너 교체, 비밀값은 Jenkins Credentials에서 주입 |
+| Health Check | 5초마다 `/api/health` 확인. 3분 안에 UP이 안 되면 컨테이너 로그 80줄을 남기고 빌드 실패 (자동 되돌리기는 없음) |
 
 ### nginx 설정 자동 적용
 
