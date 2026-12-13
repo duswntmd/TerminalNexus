@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { createClipPlayer } from '../../../util/youtubePlayer';
+import LyricQuizOnline from './LyricQuizOnline';
 import './LyricQuizPage.css';
 
 // 노래 가사 맞히기: 공식 유튜브 영상의 하이라이트 구간을 틀어 주고, 빈칸 뚫린 가사의 정답을 1~5번 중에 고른다.
@@ -41,6 +42,15 @@ export default function LyricQuizPage() {
   const [best, setBest] = useState(readBest);
   const playerEl = useRef(null);
   const player = useRef(null);
+  const [params, setParams] = useSearchParams();
+  const online = params.get('mode') === 'online';
+
+  const switchMode = (toOnline) => {
+    if (toOnline === online) return;
+    player.current?.pause();
+    setPhase('ready');
+    setParams(toOnline ? { mode: 'online' } : {});
+  };
 
   const round = rounds[idx];
   const score = history.filter((h) => h.correct).length;
@@ -138,7 +148,7 @@ export default function LyricQuizPage() {
 
   // 키보드: 1~5 고르기, Enter 다음, R 다시 듣기
   useEffect(() => {
-    if (phase !== 'play') return undefined;
+    if (phase !== 'play' || online) return undefined;
     const h = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (picked === null && /^[1-5]$/.test(e.key) && round?.choices[Number(e.key) - 1] !== undefined) {
@@ -167,15 +177,22 @@ export default function LyricQuizPage() {
 
       <header className="lq-head">
         <h1>노래 가사 맞히기</h1>
-        <p>하이라이트를 듣고 빈칸에 들어갈 가사를 고르세요. 소리가 비슷한 보기가 섞여 있어요.</p>
+        <p>하이라이트를 듣고 빈칸에 들어갈 가사를 고르세요. 보기는 모두 말이 되게 만들어져 있어서 잘 들어야 해요.</p>
       </header>
 
+      <div className="lq-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={!online} className={`lq-tab ${!online ? 'is-on' : ''}`} onClick={() => switchMode(false)}>혼자 하기</button>
+        <button type="button" role="tab" aria-selected={online} className={`lq-tab ${online ? 'is-on' : ''}`} onClick={() => switchMode(true)}>여럿이 하기</button>
+      </div>
+
+      {online && <LyricQuizOnline />}
+
       {/* 플레이어는 처음부터 자리를 잡아 둔다 (게임 중에만 보임) */}
-      <div className={`lq-stage ${phase === 'play' ? '' : 'is-hidden'}`}>
+      <div className={`lq-stage ${phase === 'play' && !online ? '' : 'is-hidden'}`}>
         <div className="lq-video"><div ref={playerEl} /></div>
       </div>
 
-      {(phase === 'ready' || phase === 'empty' || phase === 'error' || phase === 'loading') && (
+      {!online && (phase === 'ready' || phase === 'empty' || phase === 'error' || phase === 'loading') && (
         <section className="lq-card lq-intro">
           <ol className="lq-rules">
             <li>시작하면 노래가 하이라이트 구간부터 나와요.</li>
@@ -200,7 +217,7 @@ export default function LyricQuizPage() {
         </section>
       )}
 
-      {phase === 'play' && round && (
+      {!online && phase === 'play' && round && (
         <section className="lq-card lq-round">
           <div className="lq-top">
             <span className="lq-no">문제 {idx + 1} / {rounds.length}</span>
@@ -253,7 +270,7 @@ export default function LyricQuizPage() {
         </section>
       )}
 
-      {phase === 'done' && (
+      {!online && phase === 'done' && (
         <section className="lq-card lq-done">
           <div className="lq-grade">{g}</div>
           <p className="lq-total">{history.length}문제 중 <b>{score}</b>개 정답</p>

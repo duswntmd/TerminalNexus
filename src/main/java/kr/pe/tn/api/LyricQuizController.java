@@ -1,6 +1,7 @@
 package kr.pe.tn.api;
 
 import kr.pe.tn.domain.lyricquiz.service.LyricQuizService;
+import kr.pe.tn.domain.lyricquiz.service.YoutubeInfoService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,14 +13,25 @@ import java.util.Map;
  * - GET  /api/lyric-quiz/play?count=10   문제 받기 (누구나)
  * - POST /api/lyric-quiz/{id}/check      보기 고르고 정답 확인 (누구나)
  * - /api/admin/lyric-quiz/**              문제 관리 (관리자만, SecurityConfig)
+ * - GET /api/admin/lyric-quiz/video?url=  영상 채널·퍼가기 가능 여부 확인 (YouTube oEmbed, 무료)
+ * 여럿이 하기 방은 LyricRoomController
  */
 @RestController
 public class LyricQuizController {
 
     private final LyricQuizService service;
+    private final YoutubeInfoService youtubeInfo;
 
-    public LyricQuizController(LyricQuizService service) {
+    public LyricQuizController(LyricQuizService service, YoutubeInfoService youtubeInfo) {
         this.service = service;
+        this.youtubeInfo = youtubeInfo;
+    }
+
+    @GetMapping("/api/admin/lyric-quiz/video")
+    public YoutubeInfoService.VideoInfo video(@RequestParam String url) {
+        String id = LyricQuizService.youtubeIdOf(url);
+        if (id == null) throw new IllegalArgumentException("유튜브 주소나 영상 ID(11자)를 확인해 주세요.");
+        return youtubeInfo.lookup(id);
     }
 
     @GetMapping("/api/lyric-quiz/play")

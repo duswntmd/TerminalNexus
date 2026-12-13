@@ -44,6 +44,10 @@ public class LyricQuizEntity {
     @Column(nullable = false)
     private boolean enabled = true;
 
+    /** 영상 채널 이름 (등록할 때 확인한 것, 관리 목록에 표시) */
+    @Column(length = 100)
+    private String channel;
+
     @CreatedDate
     @Column(name = "created_date", updatable = false)
     private LocalDateTime createdDate;
@@ -52,12 +56,13 @@ public class LyricQuizEntity {
     }
 
     public LyricQuizEntity(String youtubeId, int startSec, int endSec, String title, String artist,
-                           String lyric, String wrongChoices, boolean enabled) {
-        update(youtubeId, startSec, endSec, title, artist, lyric, wrongChoices, enabled);
+                           String lyric, String wrongChoices, boolean enabled, String channel) {
+        update(youtubeId, startSec, endSec, title, artist, lyric, wrongChoices, enabled, channel);
     }
 
     public void update(String youtubeId, int startSec, int endSec, String title, String artist,
-                       String lyric, String wrongChoices, boolean enabled) {
+                       String lyric, String wrongChoices, boolean enabled, String channel) {
+        this.channel = channel;
         this.youtubeId = youtubeId;
         this.startSec = startSec;
         this.endSec = endSec;
@@ -77,5 +82,6 @@ public class LyricQuizEntity {
     public String getLyric() { return lyric; }
     public String getWrongChoices() { return wrongChoices; }
     public boolean isEnabled() { return enabled; }
+    public String getChannel() { return channel; }
     public LocalDateTime getCreatedDate() { return createdDate; }
 }

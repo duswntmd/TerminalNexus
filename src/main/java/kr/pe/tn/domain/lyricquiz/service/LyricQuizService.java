@@ -61,6 +61,21 @@ public class LyricQuizService {
         return rounds;
     }
 
+    /** 여럿이 하기용: 서버가 정답까지 쥐고 있는 문제 (화면에는 round만 보냄) */
+    public record Question(Round round, String answer, String title, String artist) {
+    }
+
+    @Transactional(readOnly = true)
+    public List<Question> draw(int count) {
+        List<Round> rounds = play(count);
+        List<Question> out = new ArrayList<>();
+        for (Round r : rounds) {
+            CheckResult c = check(r.id(), null);
+            out.add(new Question(r, c.answer(), c.title(), c.artist()));
+        }
+        return out;
+    }
+
     @Transactional(readOnly = true)
     public CheckResult check(Long id, String choice) {
         LyricQuizEntity q = repository.findById(id)
@@ -76,14 +91,14 @@ public class LyricQuizService {
     // ---------- 관리자 ----------
 
     public record Form(String youtube, Integer startSec, Integer endSec, String title, String artist,
-                       String lyric, List<String> wrongChoices, Boolean enabled) {
+                       String lyric, List<String> wrongChoices, Boolean enabled, String channel) {
     }
 
     public record AdminItem(Long id, String youtubeId, int startSec, int endSec, String title, String artist,
-                            String lyric, List<String> wrongChoices, boolean enabled) {
+                            String lyric, List<String> wrongChoices, boolean enabled, String channel) {
         static AdminItem of(LyricQuizEntity e) {
             return new AdminItem(e.getId(), e.getYoutubeId(), e.getStartSec(), e.getEndSec(), e.getTitle(), e.getArtist(),
-                    e.getLyric(), splitWrong(e.getWrongChoices()), e.isEnabled());
+                    e.getLyric(), splitWrong(e.getWrongChoices()), e.isEnabled(), e.getChannel());
         }
     }
 
@@ -95,7 +110,7 @@ public class LyricQuizService {
     @Transactional
     public AdminItem create(Form f) {
         Valid v = validate(f);
-        return AdminItem.of(repository.save(new LyricQuizEntity(v.youtubeId, v.start, v.end, v.title, v.artist, v.lyric, v.wrong, v.enabled)));
+        return AdminItem.of(repository.save(new LyricQuizEntity(v.youtubeId, v.start, v.end, v.title, v.artist, v.lyric, v.wrong, v.enabled, v.channel)));
     }
 
     @Transactional
@@ -103,7 +118,7 @@ public class LyricQuizService {
         LyricQuizEntity e = repository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("문제를 찾을 수 없습니다."));
         Valid v = validate(f);
-        e.update(v.youtubeId, v.start, v.end, v.title, v.artist, v.lyric, v.wrong, v.enabled);
+        e.update(v.youtubeId, v.start, v.end, v.title, v.artist, v.lyric, v.wrong, v.enabled, v.channel);
         return AdminItem.of(e);
     }
 
@@ -113,7 +128,7 @@ public class LyricQuizService {
         repository.deleteById(id);
     }
 
-    private record Valid(String youtubeId, int start, int end, String title, String artist, String lyric, String wrong, boolean enabled) {
+    private record Valid(String youtubeId, int start, int end, String title, String artist, String lyric, String wrong, boolean enabled, String channel) {
     }
 
     private static Valid validate(Form f) {
@@ -136,11 +151,16 @@ public class LyricQuizService {
         Set<String> seen = new HashSet<>(wrong);
         seen.add(answer);
         if (seen.size() != 5) throw bad("보기 5개(정답 포함)가 서로 달라야 합니다.");
-        return new Valid(id, f.startSec(), f.endSec(), title, artist, lyric, String.join("\n", wrong), f.enabled() == null || f.enabled());
+        return new Valid(id, f.startSec(), f.endSec(), title, artist, lyric, String.join("\n", wrong), f.enabled() == null || f.enabled(), channelOf(f.channel()));
+    }
+
+    private static String channelOf(String s) {
+        String t = s == null ? "" : s.trim();
+        return t.isEmpty() ? null : t.substring(0, Math.min(t.length(), 100));
     }
 
     /** 영상 ID 또는 youtube.com/watch?v=, youtu.be/, /embed/, /shorts/ 주소에서 ID를 뽑는다 */
-    static String youtubeIdOf(String s) {
+    public static String youtubeIdOf(String s) {
         if (s == null) return null;
         s = s.trim();
         if (YOUTUBE_ID.matcher(s).matches()) return s;

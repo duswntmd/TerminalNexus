@@ -34,7 +34,7 @@ class LyricQuizControllerTest {
     private final ObjectMapper om = new ObjectMapper();
 
     private static LyricQuizService.Form form(String youtube, String lyric, List<String> wrong) {
-        return new LyricQuizService.Form(youtube, 30, 45, "시험 곡", "시험 가수", lyric, wrong, true);
+        return new LyricQuizService.Form(youtube, 30, 45, "시험 곡", "시험 가수", lyric, wrong, true, "공식 채널");
     }
 
     @BeforeEach
@@ -72,7 +72,7 @@ class LyricQuizControllerTest {
     @Test
     void disabledQuestionsAreNotServed() throws Exception {
         LyricQuizService.AdminItem item = service.create(new LyricQuizService.Form("abcdefghijk", 0, 10, "곡", "가수",
-                "[가] 나", List.of("다", "라", "마", "바"), false));
+                "[가] 나", List.of("다", "라", "마", "바"), false, null));
         mvc.perform(get("/api/lyric-quiz/play")).andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().json("[]"));
         mvc.perform(post("/api/lyric-quiz/" + item.id() + "/check").contentType(MediaType.APPLICATION_JSON)
@@ -88,9 +88,9 @@ class LyricQuizControllerTest {
         assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] 그리고 [b]", four))).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] x", List.of("b", "c", "d")))).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] x", List.of("a", "c", "d", "e")))).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 50, 40, "t", "a", "[a] x", four, true)))
+        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 50, 40, "t", "a", "[a] x", four, true, null)))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 0, 61, "t", "a", "[a] x", four, true)))
+        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 0, 61, "t", "a", "[a] x", four, true, null)))
                 .isInstanceOf(IllegalArgumentException.class);
         // 여러 주소 형식
         assertThat(service.create(form("https://youtu.be/abcdefghijk?si=x", "[a] x", four)).youtubeId()).isEqualTo("abcdefghijk");
@@ -100,6 +100,10 @@ class LyricQuizControllerTest {
     @Test
     void adminApiNeedsAdmin() throws Exception {
         mvc.perform(get("/api/admin/lyric-quiz")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/lyric-quiz/video").param("url", "abcdefghijk")).andExpect(status().isUnauthorized());
+        // 여럿이 하기 방도 로그인 필요
+        mvc.perform(get("/api/lyric-quiz/rooms")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/lyric-quiz/room").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/lyric-quiz").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(401, 403));
     }

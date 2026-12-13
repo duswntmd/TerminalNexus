@@ -116,3 +116,13 @@
 @media (max-width: 760px) {
   .lq-admin-grid, .lq-admin-wrong { grid-template-columns: 1fr 1fr; }
 }
+.lq-admin-video { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--tn-radius); background: var(--tn-panel-2); font-size: 0.85rem; color: var(--tn-text-2); border-left: 3px solid var(--tn-line); }
+.lq-admin-video.is-ok { border-left-color: #3fb950; }
+.lq-admin-video.is-check { border-left-color: var(--tn-tape); }
+.lq-admin-video.is-warn { border-left-color: var(--tn-red); color: var(--tn-text); }
+.lq-admin-cands { margin-top: 10px; display: grid; gap: 6px; font-size: 0.8rem; color: var(--tn-text-3); }
+.lq-admin-cands > div { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lq-admin-cands span { min-width: 150px; }
+.lq-cand { padding: 3px 9px; border: 1px solid var(--tn-line); border-radius: 999px; background: transparent; color: var(--tn-text); font: 500 0.82rem var(--tn-font); cursor: pointer; }
+.lq-cand:hover { border-color: var(--tn-tape); }
+.lq-cand.is-used { background: var(--tn-tape); color: var(--tn-tape-ink); border-color: var(--tn-tape); }
