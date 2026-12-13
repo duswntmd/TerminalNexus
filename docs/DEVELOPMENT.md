@@ -60,6 +60,8 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `FreeBoardRulesTest` | 게시판 입력 검증, 지운 댓글 숨김 |
 | `VisitServiceTest`, `AdminServiceTest` | 방문 통계 집계, 관리자 서버 상태·공지 |
 | `HealthControllerTest` | `/api/health`가 로그인 없이 200, 상태 한 칸만 내보내는지 |
+| `LyricRoomTest` | 가사 퀴즈 여럿이 하기: 방장만 시작, 노래 전엔 못 고름, 공개 전엔 정답·남의 선택 숨김, 다 고르면 바로 공개, 점수(100+속도), 다음 문제·끝, 방장 넘기기, 8명 제한, 영상 채널 판정 |
+| `LyricQuizControllerTest` | 가사 퀴즈: 곡 제목 모드(5곡 미만이면 문제 없음, 보기는 다른 곡 제목, 가사 없는 문제는 제목 모드에만), 문제 응답에 정답·곡 이름이 없음, 정답 확인, 끈 문제 제외, 입력 검사(주소·대괄호·보기 5개 서로 다름·구간 60초), 관리 API 권한. 로컬 DB에서 돌아 `@Transactional`로 되돌림 |
 | `FruitControllerTest` | 과일 AI 질문이 빈 값·200자 초과면 400(AI 호출 없음), 1인 하루 30회 넘으면 429 |
 
 ### 프론트엔드 (게임 엔진·글)

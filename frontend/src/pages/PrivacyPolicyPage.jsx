@@ -47,7 +47,8 @@ const KO_CONTENT = (
       - Google을 포함한 제3자 공급업체는 쿠키를 사용해 사용자의 이전 방문 기록을 바탕으로 광고를 게재합니다.<br />
       - 사용자는 <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">Google 광고 설정</a>에서 맞춤 광고를 끌 수 있습니다.<br />
       - 자세한 내용은 <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">Google 광고 정책</a>을 참고하세요.<br />
-      - 브라우저 설정에서 쿠키를 거부할 수 있으며, 일부 기능이 제한될 수 있습니다.
+      - 브라우저 설정에서 쿠키를 거부할 수 있으며, 일부 기능이 제한될 수 있습니다.<br />
+      - 노래 가사 맞히기와 게시판의 유튜브 영상은 YouTube가 직접 재생합니다(youtube-nocookie 주소 사용). 재생할 때 YouTube가 자체 정책에 따라 정보를 수집할 수 있습니다.
     </Typography>
     <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
       5. 개인정보 보호책임자 및 기술 문의 연락처

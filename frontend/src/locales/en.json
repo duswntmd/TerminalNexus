@@ -202,6 +202,13 @@
             "login": false
           },
           {
+            "icon": "🎵",
+            "name": "Lyrics Quiz",
+            "desc": "Listen to a song highlight and pick the missing lyric from five sound-alike choices.",
+            "path": "/play/lyrics",
+            "login": false
+          },
+          {
             "icon": "📟",
             "name": "Hacker Mode",
             "desc": "Mash any key and code pours out like a movie hacker's terminal.",
@@ -321,6 +328,13 @@
             "name": "TypeRacer",
             "desc": "Type Linux and Git commands fast and accurately. Top 10 leaderboard.",
             "path": "/play/typeracer",
+            "login": false
+          },
+          {
+            "icon": "🎵",
+            "name": "Lyrics Quiz",
+            "desc": "Listen to a song highlight and pick the missing lyric from five sound-alike choices.",
+            "path": "/play/lyrics",
             "login": false
           },
           {
@@ -649,6 +663,10 @@
     "checkers": {
       "name": "Checkers",
       "desc": "Jump diagonally to capture, vs AI or a friend"
+    },
+    "lyricquiz": {
+      "name": "Lyrics Quiz",
+      "desc": "Hear the hook, fill in the missing lyric"
     }
   },
   "home": {
