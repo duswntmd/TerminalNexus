@@ -138,3 +138,17 @@
 .lq-bulk-note.v-warn, .lq-bulk-note.v-blocked, .lq-bulk-note.v-missing { color: var(--tn-red); }
 .lq-admin-h3 { margin: 22px 0 8px; font-size: 1rem; }
 .lq-bulk { margin-top: 0; margin-bottom: 8px; }
+/* 가사 퀴즈: 곡 관리 */
+.lq-admin-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 12px; }
+.lq-admin-search { flex: 1; min-width: 180px; margin-top: 0; }
+.ad-btn.is-on { border-color: var(--tn-tape); color: var(--tn-tape); }
+.ad-btn.danger { border-color: rgba(239, 68, 68, 0.5); color: #f87171; }
+.ad-btn.danger:disabled { opacity: 0.4; }
+.lq-admin-form { margin: 0 0 14px; padding: 14px 16px; border: 1px solid var(--tn-tape); border-radius: var(--tn-radius); background: var(--tn-panel-2); scroll-margin-top: 90px; }
+.lq-admin-form-head { display: flex; align-items: center; justify-content: space-between; }
+.lq-admin-form-head .lq-admin-h3 { margin: 0; }
+.lq-admin-preview.is-idle { position: absolute; left: -10000px; }
+.lq-admin-table tr.is-editing { outline: 1px solid var(--tn-tape); }
+.lq-admin-table .lq-play { margin-top: 4px; }
+.lq-off-tag { color: var(--tn-red); }
+.lq-actions { white-space: nowrap; }

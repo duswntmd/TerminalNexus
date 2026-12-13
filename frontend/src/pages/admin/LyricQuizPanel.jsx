@@ -29,6 +29,12 @@ export const LyricQuizPanel = () => {
   const [msg, setMsg] = useState(null);
   const [video, setVideo] = useState(null);     // 영상 채널 확인 결과
   const [checking, setChecking] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [showBulk, setShowBulk] = useState(false);
+  const [q, setQ] = useState('');
+  const [picked, setPicked] = useState(() => new Set());
+  const [previewing, setPreviewing] = useState(null);
+  const formRef = useRef(null);
   const previewEl = useRef(null);
   const preview = useRef(null);
 
@@ -103,8 +109,9 @@ export const LyricQuizPanel = () => {
     });
     const r = await res.json().catch(() => ({}));
     if (!res.ok) { setMsg(r.message || '저장하지 못했어요.'); return; }
-    setMsg(editId ? '고쳤어요.' : '문제를 추가했어요.');
-    setForm({ ...EMPTY, youtube: form.youtube }); // 같은 곡으로 여러 문제를 만들기 쉽게 주소는 남김
+    setMsg(editId ? '수정했어요.' : '추가했어요. 이어서 다음 곡을 넣을 수 있어요.');
+    if (editId) setShowForm(false);
+    setForm(EMPTY);
     setEditId(null);
     setVideo(null);
     load();
@@ -118,13 +125,12 @@ export const LyricQuizPanel = () => {
     });
     setVideo(null);
     setMsg(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const remove = async (it) => {
     if (!window.confirm(`"${it.title}" 문제를 지울까요? 되돌릴 수 없어요.`)) return;
     const res = await fetchWithAccessRaw(`${API}/admin/lyric-quiz/${it.id}`, { method: 'DELETE' });
-    if (res.ok) { setMsg('지웠어요.'); if (editId === it.id) { setEditId(null); setForm(EMPTY); } load(); }
+    if (res.ok) { setMsg('지웠어요.'); if (editId === it.id) { setEditId(null); setForm(EMPTY); setShowForm(false); } load(); }
     else setMsg('지우지 못했어요.');
   };
 
@@ -141,87 +147,159 @@ export const LyricQuizPanel = () => {
     <input className="ad-input" value={form[k]} placeholder={ph} onChange={(e) => set(k, e.target.value)} {...extra} />
   );
 
+  const shown = items.filter((it) => {
+    const k = q.trim().toLowerCase();
+    return !k || `${it.title} ${it.artist} ${it.lyric} ${it.channel || ''}`.toLowerCase().includes(k);
+  });
+  const allChecked = shown.length > 0 && shown.every((it) => picked.has(it.id));
+  const toggleAll = () => setPicked(allChecked ? new Set() : new Set(shown.map((it) => it.id)));
+  const togglePick = (id) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  const removeMany = async () => {
+    const ids = [...picked];
+    if (!ids.length) return;
+    if (!window.confirm(`고른 ${ids.length}곡을 지울까요? 되돌릴 수 없어요. (잠시 빼려면 '끄기'를 쓰세요)`)) return;
+    let ok = 0;
+    for (const id of ids) {
+      const res = await fetchWithAccessRaw(`${API}/admin/lyric-quiz/${id}`, { method: 'DELETE' });
+      if (res.ok) ok++;
+    }
+    setPicked(new Set());
+    setMsg(`${ok}곡을 지웠어요.`);
+    if (ids.includes(editId)) closeForm();
+    load();
+  };
+
+  const playRow = async (it) => {
+    try {
+      if (!preview.current) preview.current = await createClipPlayer(previewEl.current, { width: 320, height: 180 });
+      setPreviewing(it.id);
+      preview.current.playClip(it.youtubeId, it.startSec, it.endSec, () => setPreviewing(null));
+    } catch (e) { setMsg(e.message); }
+  };
+
+  const openAdd = () => { setEditId(null); setForm(EMPTY); setVideo(null); setMsg(null); setShowForm(true); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); };
+  const closeForm = () => { setShowForm(false); setEditId(null); setForm(EMPTY); setVideo(null); };
+
+  const enabledCount = items.filter((i) => i.enabled).length;
+  const songCount = new Set(items.filter((i) => i.enabled).map((i) => i.title.trim())).size;
+  const lyricCount = items.filter((i) => i.enabled && /\[[^\]]+\]/.test(i.lyric)).length;
+
   return (
     <section className="ad-panel">
-      <h2>노래 가사 맞히기 문제 <small className="ad-count">{items.filter((i) => i.enabled).length}개 사용 중 · <Link to="/play/lyrics">게임 열기</Link></small></h2>
+      <h2>노래 가사 맞히기 <small className="ad-count">곡 {songCount}개 · 빈칸 가사 문제 {lyricCount}개 · 사용 중 {enabledCount}/{items.length} · <Link to="/play/lyrics">게임 열기</Link></small></h2>
       <p className="ad-note" style={{ marginTop: 0 }}>
-        <b>가수·소속사 공식 채널의 뮤직비디오</b>처럼 노래만 나오는 영상을 쓰세요. 방송·커버·노래방 영상은 다른 목소리가 섞여요.
-        하이라이트 구간을 정하고, 그 구간 가사 한 줄에서 빈칸이 될 부분을 <b>[대괄호]</b>로 감싸세요.
-        오답은 정답 자리에 넣어도 <b>문장이 말이 되는</b> 것이 좋아요(예: [아침이] → 저녁이, 새벽이). 음원은 내려받지 않고 유튜브로 재생됩니다.
+        <b>가수·소속사 공식 채널의 뮤직비디오</b>처럼 노래만 나오는 영상을 쓰세요(방송·커버는 다른 목소리가 섞여요).
+        곡 제목 맞히기는 서로 다른 곡이 5곡 이상, 빈칸 가사는 가사 한 줄을 넣은 곡이 1개 이상 있으면 시작돼요.
       </p>
 
-      <LyricBulkImport onDone={load} />
-
-      <h3 className="lq-admin-h3">{editId ? '문제 고치기' : '한 곡씩 넣기'}</h3>
-
-      <div className="lq-admin-grid">
-        <label>유튜브 주소 {inp('youtube', 'https://www.youtube.com/watch?v=...', { onBlur: checkVideo, onChange: (e) => { set('youtube', e.target.value); setVideo(null); } })}</label>
-        <label>시작 {inp('startSec', '1:05', { inputMode: 'numeric' })}</label>
-        <label>끝 {inp('endSec', '1:20', { inputMode: 'numeric' })}</label>
-        <label>곡 제목 {inp('title', '곡 제목')}</label>
-        <label>가수 {inp('artist', '가수')}</label>
+      {/* 도구 줄 */}
+      <div className="lq-admin-toolbar">
+        <button type="button" className="ad-btn primary" onClick={openAdd}>+ 곡 추가</button>
+        <button type="button" className={`ad-btn ${showBulk ? 'is-on' : ''}`} onClick={() => setShowBulk((v) => !v)}>여러 곡 한꺼번에 추가</button>
+        <input className="ad-input lq-admin-search" value={q} placeholder="곡 제목·가수·가사 검색" onChange={(e) => setQ(e.target.value)} />
+        <button type="button" className="ad-btn danger" onClick={removeMany} disabled={!picked.size}>선택 삭제{picked.size ? ` (${picked.size})` : ''}</button>
       </div>
-      {(video || checking) && (
-        <p className={`lq-admin-video ${video ? VERDICT[video.verdict] || '' : ''}`}>
-          {checking ? '영상 확인 중…' : (
-            <>
-              {video.channel && <>채널 <b>{video.channel}</b> · {video.title}<br /></>}
-              {video.note}
-            </>
+      {msg && !showForm && <p className="ad-flash">{msg}</p>}
+
+      {showBulk && <LyricBulkImport onDone={load} />}
+
+      {/* 추가·수정 폼 */}
+      {showForm && (
+        <div className="lq-admin-form" ref={formRef}>
+          <div className="lq-admin-form-head">
+            <h3 className="lq-admin-h3">{editId ? `곡 수정 · ${form.title || ''}` : '곡 추가'}</h3>
+            <button type="button" className="ad-btn" onClick={closeForm}>닫기</button>
+          </div>
+          <div className="lq-admin-grid">
+            <label>유튜브 주소 {inp('youtube', 'https://www.youtube.com/watch?v=...', { onBlur: checkVideo, onChange: (e) => { set('youtube', e.target.value); setVideo(null); } })}</label>
+            <label>시작 {inp('startSec', '1:05', { inputMode: 'numeric' })}</label>
+            <label>끝 {inp('endSec', '1:20', { inputMode: 'numeric' })}</label>
+            <label>곡 제목 {inp('title', '곡 제목')}</label>
+            <label>가수 {inp('artist', '가수')}</label>
+          </div>
+          {(video || checking) && (
+            <p className={`lq-admin-video ${video ? VERDICT[video.verdict] || '' : ''}`}>
+              {checking ? '영상 확인 중…' : (
+                <>
+                  {video.channel && <>채널 <b>{video.channel}</b> · {video.title}<br /></>}
+                  {video.note}
+                </>
+              )}
+            </p>
           )}
-        </p>
-      )}
-      <label className="lq-admin-full">가사 한 줄 (정답을 [대괄호]로) — 비우면 <b>곡 제목 맞히기</b>에만 나와요
-        {inp('lyric', '예: 창문을 열면 [아침] 햇살이')}
-      </label>
-      <div className="lq-admin-wrong">
-        <span>정답: <b>{answer || '—'}</b></span>
-        {form.wrong.map((w, i) => (
-          <input key={i} className="ad-input" value={w} placeholder={`오답 ${i + 1}`} onChange={(e) => setWrong(i, e.target.value)} />
-        ))}
-      </div>
-      {cands && (
-        <div className="lq-admin-cands">
-          {Object.entries(KIND_LABEL).map(([k, label]) => cands[k].length > 0 && (
-            <div key={k}>
-              <span>{label}</span>
-              {cands[k].slice(0, k === 'soundOnly' ? 6 : 12).map((v) => (
-                <button key={v} type="button" className={`lq-cand ${form.wrong.includes(v) ? 'is-used' : ''}`} onClick={() => takeCand(v)}>{v}</button>
+          <label className="lq-admin-full">가사 한 줄 (정답을 [대괄호]로) — 비우면 <b>곡 제목 맞히기</b>에만 나와요
+            {inp('lyric', '예: 창문을 열면 [아침] 햇살이')}
+          </label>
+          {form.lyric.trim() && (
+            <div className="lq-admin-wrong">
+              <span>정답: <b>{answer || '—'}</b></span>
+              {form.wrong.map((w, i) => (
+                <input key={i} className="ad-input" value={w} placeholder={`오답 ${i + 1}`} onChange={(e) => setWrong(i, e.target.value)} />
               ))}
             </div>
-          ))}
+          )}
+          {cands && (
+            <div className="lq-admin-cands">
+              {Object.entries(KIND_LABEL).map(([k, label]) => cands[k].length > 0 && (
+                <div key={k}>
+                  <span>{label}</span>
+                  {cands[k].slice(0, k === 'soundOnly' ? 6 : 12).map((v) => (
+                    <button key={v} type="button" className={`lq-cand ${form.wrong.includes(v) ? 'is-used' : ''}`} onClick={() => takeCand(v)}>{v}</button>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="ad-row">
+            {form.lyric.trim() && <button type="button" className="ad-btn" onClick={suggest}>헷갈리는 오답 채우기</button>}
+            <button type="button" className="ad-btn" onClick={checkVideo} disabled={checking}>영상 확인</button>
+            <button type="button" className="ad-btn" onClick={listen}>구간 미리 듣기</button>
+            <label><input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> 게임에 사용</label>
+            <button type="button" className="ad-btn primary" onClick={save}>{editId ? '수정 저장' : '추가'}</button>
+          </div>
+          {msg && <p className="ad-flash">{msg}</p>}
         </div>
       )}
-      <div className="ad-row">
-        <button type="button" className="ad-btn" onClick={suggest}>헷갈리는 오답 채우기</button>
-        <button type="button" className="ad-btn" onClick={checkVideo} disabled={checking}>영상 확인</button>
-        <button type="button" className="ad-btn" onClick={listen}>구간 미리 듣기</button>
-        <label><input type="checkbox" checked={form.enabled} onChange={(e) => set('enabled', e.target.checked)} /> 게임에 사용</label>
-        <button type="button" className="ad-btn primary" onClick={save}>{editId ? '고치기' : '문제 추가'}</button>
-        {editId && <button type="button" className="ad-btn" onClick={() => { setEditId(null); setForm(EMPTY); }}>취소</button>}
-      </div>
-      <div className="lq-admin-preview"><div ref={previewEl} /></div>
-      {msg && <p className="ad-flash">{msg}</p>}
 
-      <table className="ad-table lq-admin-table">
-        <thead><tr><th>곡</th><th>구간</th><th>가사</th><th>보기</th><th /></tr></thead>
-        <tbody>
-          {items.map((it) => (
-            <tr key={it.id} className={it.enabled ? '' : 'is-off'}>
-              <td>{it.title}<br /><small>{it.artist}{it.channel && <> · 채널 {it.channel}</>}</small></td>
-              <td>{mmss(it.startSec)}~{mmss(it.endSec)}</td>
-              <td>{it.lyric || <small>(가사 없음 · 제목 맞히기만)</small>}</td>
-              <td>{it.wrongChoices.join(', ') || '—'}</td>
-              <td>
-                <button type="button" className="ad-btn" onClick={() => edit(it)}>고치기</button>
-                <button type="button" className="ad-btn" onClick={() => toggle(it)}>{it.enabled ? '끄기' : '켜기'}</button>
-                <button type="button" className="ad-btn" onClick={() => remove(it)}>지우기</button>
-              </td>
+      {/* 미리 듣기 플레이어 (유튜브 규정상 보이게 둠) */}
+      <div className={`lq-admin-preview ${previewing || showForm ? '' : 'is-idle'}`}><div ref={previewEl} /></div>
+
+      {/* 곡 목록 */}
+      <div className="lq-bulk-wrap">
+        <table className="ad-table lq-admin-table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label="모두 고르기" /></th>
+              <th>곡</th><th>구간</th><th>가사</th><th>오답</th><th>관리</th>
             </tr>
-          ))}
-          {!items.length && <tr><td colSpan={5}>아직 문제가 없어요.</td></tr>}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {shown.map((it) => (
+              <tr key={it.id} className={`${it.enabled ? '' : 'is-off'} ${editId === it.id ? 'is-editing' : ''}`}>
+                <td><input type="checkbox" checked={picked.has(it.id)} onChange={() => togglePick(it.id)} aria-label={`${it.title} 고르기`} /></td>
+                <td><b>{it.title}</b><br /><small>{it.artist}{it.channel && <> · {it.channel}</>}</small>{!it.enabled && <><br /><small className="lq-off-tag">꺼짐</small></>}</td>
+                <td>
+                  {mmss(it.startSec)}~{mmss(it.endSec)}<br />
+                  <button type="button" className="ad-btn lq-play" onClick={() => (previewing === it.id ? (preview.current?.pause(), setPreviewing(null)) : playRow(it))}>
+                    {previewing === it.id ? '■ 멈춤' : '▶ 듣기'}
+                  </button>
+                </td>
+                <td>{it.lyric || <small>(없음 · 제목 맞히기만)</small>}</td>
+                <td>{it.wrongChoices.join(', ') || '—'}</td>
+                <td className="lq-actions">
+                  <button type="button" className="ad-btn" onClick={() => { edit(it); setShowForm(true); setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>수정</button>
+                  <button type="button" className="ad-btn" onClick={() => toggle(it)}>{it.enabled ? '끄기' : '켜기'}</button>
+                  <button type="button" className="ad-btn danger" onClick={() => remove(it)}>삭제</button>
+                </td>
+              </tr>
+            ))}
+            {!shown.length && (
+              <tr><td colSpan={6}>{items.length ? '검색 결과가 없어요.' : <>아직 곡이 없어요. <button type="button" className="ad-btn primary" onClick={openAdd}>+ 곡 추가</button> 또는 <button type="button" className="ad-btn" onClick={() => setShowBulk(true)}>여러 곡 한꺼번에 추가</button></>}</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };
