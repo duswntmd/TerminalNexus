@@ -21,6 +21,7 @@ export const NAV_GROUPS = [
       { key: 'seotda', path: '/play/seotda', glyph: '光' },
       { key: 'forge', path: '/forge', login: true, glyph: '+' },
       { key: 'typeracer', path: '/play/typeracer', glyph: 'Aa' },
+      { key: 'lyricquiz', path: '/play/lyrics', glyph: '♪' },
       { key: 'terminalhack', path: '/play/terminalhack', glyph: '?' },
       { key: 'hackermode', path: '/play/hackermode', glyph: '>' },
       { key: 'linux', path: '/play/linux', glyph: '~' },

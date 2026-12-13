@@ -1,0 +1,106 @@
+package kr.pe.tn.api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import kr.pe.tn.domain.lyricquiz.repository.LyricQuizRepository;
+import kr.pe.tn.domain.lyricquiz.service.LyricQuizService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** 노래 가사 맞히기: 문제에 정답이 새지 않는지, 정답 확인, 관리자 입력 검사, 관리 API 권한
+ *  시험은 로컬 개발 DB에서 돌므로 @Transactional로 끝나면 모두 되돌린다 (기존 문제를 지우지 않음) */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class LyricQuizControllerTest {
+
+    @Autowired MockMvc mvc;
+    @Autowired LyricQuizService service;
+    @Autowired LyricQuizRepository repository;
+    private final ObjectMapper om = new ObjectMapper();
+
+    private static LyricQuizService.Form form(String youtube, String lyric, List<String> wrong) {
+        return new LyricQuizService.Form(youtube, 30, 45, "시험 곡", "시험 가수", lyric, wrong, true);
+    }
+
+    @BeforeEach
+    void clean() {
+        repository.deleteAll(); // 이 시험 안에서만 비우고, 끝나면 롤백
+    }
+
+    @Test
+    void playHidesAnswerAndCheckRevealsIt() throws Exception {
+        LyricQuizService.AdminItem item = service.create(form("https://www.youtube.com/watch?v=abcdefghijk&t=10",
+                "창문을 열면 [아침] 햇살이", List.of("아친", "아짐", "어침", "아칠")));
+        assertThat(item.youtubeId()).isEqualTo("abcdefghijk");
+
+        String body = mvc.perform(get("/api/lyric-quiz/play?count=5")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode round = om.readTree(body).get(0);
+        assertThat(round.get("before").asText()).isEqualTo("창문을 열면 ");
+        assertThat(round.get("after").asText()).isEqualTo(" 햇살이");
+        assertThat(round.get("choices")).hasSize(5);
+        assertThat(body).doesNotContain("시험 곡").doesNotContain("\"answer\"").doesNotContain("[아침]");
+
+        String ok = mvc.perform(post("/api/lyric-quiz/" + item.id() + "/check").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"choice\":\"아침\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode r = om.readTree(ok);
+        assertThat(r.get("correct").asBoolean()).isTrue();
+        assertThat(r.get("lyric").asText()).isEqualTo("창문을 열면 아침 햇살이");
+        assertThat(r.get("title").asText()).isEqualTo("시험 곡");
+
+        String no = mvc.perform(post("/api/lyric-quiz/" + item.id() + "/check").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"choice\":\"아친\"}")).andReturn().getResponse().getContentAsString();
+        assertThat(om.readTree(no).get("correct").asBoolean()).isFalse();
+        assertThat(om.readTree(no).get("answer").asText()).isEqualTo("아침");
+    }
+
+    @Test
+    void disabledQuestionsAreNotServed() throws Exception {
+        LyricQuizService.AdminItem item = service.create(new LyricQuizService.Form("abcdefghijk", 0, 10, "곡", "가수",
+                "[가] 나", List.of("다", "라", "마", "바"), false));
+        mvc.perform(get("/api/lyric-quiz/play")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().json("[]"));
+        mvc.perform(post("/api/lyric-quiz/" + item.id() + "/check").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"choice\":\"가\"}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void invalidFormsAreRejected() {
+        List<String> four = List.of("b", "c", "d", "e");
+        assertThatThrownBy(() -> service.create(form("https://evil.example/watch?v=abcdefghijk", "[a] x", four)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(form("abcdefghijk", "빈칸 없음", four))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] 그리고 [b]", four))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] x", List.of("b", "c", "d")))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(form("abcdefghijk", "[a] x", List.of("a", "c", "d", "e")))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 50, 40, "t", "a", "[a] x", four, true)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create(new LyricQuizService.Form("abcdefghijk", 0, 61, "t", "a", "[a] x", four, true)))
+                .isInstanceOf(IllegalArgumentException.class);
+        // 여러 주소 형식
+        assertThat(service.create(form("https://youtu.be/abcdefghijk?si=x", "[a] x", four)).youtubeId()).isEqualTo("abcdefghijk");
+        assertThat(service.create(form("https://www.youtube.com/shorts/abcdefghijk", "[a] x", four)).youtubeId()).isEqualTo("abcdefghijk");
+    }
+
+    @Test
+    void adminApiNeedsAdmin() throws Exception {
+        mvc.perform(get("/api/admin/lyric-quiz")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/lyric-quiz").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(result -> assertThat(result.getResponse().getStatus()).isIn(401, 403));
+    }
+}

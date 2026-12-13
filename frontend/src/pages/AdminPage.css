@@ -98,3 +98,21 @@
 @media (max-width: 760px) {
   .ad-meters { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 입력칸 공통, 노래 가사 맞히기 문제 관리 */
+.ad-input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel-2); color: var(--tn-text); font: 500 0.9rem var(--tn-font); }
+.lq-admin-grid { display: grid; grid-template-columns: 2fr 80px 80px 1fr 1fr; gap: 10px; font-size: 0.82rem; color: var(--tn-text-2); }
+.lq-admin-full { display: block; margin-top: 10px; font-size: 0.82rem; color: var(--tn-text-2); }
+.lq-admin-wrong { display: grid; grid-template-columns: 130px repeat(4, 1fr); gap: 8px; align-items: center; margin-top: 10px; font-size: 0.86rem; color: var(--tn-text-2); }
+.lq-admin-wrong .ad-input { margin-top: 0; }
+.lq-admin-wrong b { color: var(--tn-tape); }
+.lq-admin-preview { margin-top: 10px; }
+.lq-admin-preview iframe { border-radius: var(--tn-radius); }
+.lq-admin-table { margin-top: 16px; }
+.lq-admin-table td, .lq-admin-table th { text-align: left !important; font-family: var(--tn-font) !important; vertical-align: top; }
+.lq-admin-table td:last-child { white-space: nowrap; }
+.lq-admin-table td .ad-btn { padding: 4px 8px; margin: 0 2px 2px 0; font-size: 0.78rem; }
+.lq-admin-table tr.is-off { opacity: 0.5; }
+@media (max-width: 760px) {
+  .lq-admin-grid, .lq-admin-wrong { grid-template-columns: 1fr 1fr; }
+}

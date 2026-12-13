@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { fetchWithAccessRaw } from '../util/fetchUtil';
 import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
+import { LyricQuizPanel } from './admin/LyricQuizPanel';
 import './AdminPage.css';
 
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -48,7 +49,7 @@ const PageList = ({ title, pages }) => (
   </section>
 );
 
-const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지']];
+const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지'], ['lyrics', '가사 퀴즈']];
 
 const AdminPage = () => {
   const { user } = useAuth();
@@ -107,6 +108,7 @@ const AdminPage = () => {
       {tab === 'server' && <ServerPanel />}
       {tab === 'board' && <BoardPanel />}
       {tab === 'notice' && <NoticePanel />}
+      {tab === 'lyrics' && <LyricQuizPanel />}
 
       {tab === 'visits' && error && <p className="ad-error">통계를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}
       {tab === 'visits' && !data && !error && <p className="ad-empty">불러오는 중…</p>}
