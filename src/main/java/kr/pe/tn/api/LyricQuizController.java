@@ -40,6 +40,11 @@ public class LyricQuizController {
         return ResponseEntity.ok().header("Cache-Control", "no-store").body(service.play(count, LyricQuizService.Type.of(type)));
     }
 
+    @GetMapping("/api/lyric-quiz/stats")
+    public LyricQuizService.Stats stats() {
+        return service.stats();
+    }
+
     @PostMapping("/api/lyric-quiz/{id}/check")
     public LyricQuizService.CheckResult check(@PathVariable Long id, @RequestBody Map<String, String> body) {
         if (body == null) return service.check(id, null);

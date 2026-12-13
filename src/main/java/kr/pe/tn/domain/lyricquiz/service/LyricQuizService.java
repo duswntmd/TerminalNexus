@@ -58,6 +58,18 @@ public class LyricQuizService {
     /** 곡 제목 맞히기는 서로 다른 곡이 이만큼 있어야 보기 5개를 만들 수 있다 */
     public static final int MIN_SONGS_FOR_TITLE = 5;
 
+    /** 게임 첫 화면에 보여 줄 문제 수: 서로 다른 곡 수, 빈칸 가사 문제 수 */
+    public record Stats(int songs, int lyricQuestions, int minSongsForTitle) {
+    }
+
+    @Transactional(readOnly = true)
+    public Stats stats() {
+        List<LyricQuizEntity> all = repository.findByEnabledTrue();
+        int songs = (int) all.stream().map(q -> q.getTitle().trim()).distinct().count();
+        int lyric = (int) all.stream().filter(q -> BLANK.matcher(q.getLyric()).matches()).count();
+        return new Stats(songs, lyric, MIN_SONGS_FOR_TITLE);
+    }
+
     @Transactional(readOnly = true)
     public List<Round> play(int count) {
         return play(count, Type.LYRIC);

@@ -173,7 +173,7 @@ public class SecurityConfig {
                                                 .requestMatchers(HttpMethod.POST, "/api/cert/check", "/api/cert/order/webhook").permitAll()
                                                 .requestMatchers("/api/cert/**").authenticated()
                                                 .requestMatchers("/api/chat/**").authenticated()
-                                                .requestMatchers(HttpMethod.GET, "/api/lyric-quiz/play").permitAll() // 노래 가사 맞히기 문제
+                                                .requestMatchers(HttpMethod.GET, "/api/lyric-quiz/play", "/api/lyric-quiz/stats").permitAll() // 노래 가사 맞히기 문제
                                                 .requestMatchers(HttpMethod.POST, "/api/lyric-quiz/*/check").permitAll()
                                                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                                                 .anyRequest().authenticated());

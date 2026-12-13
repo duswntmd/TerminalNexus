@@ -150,6 +150,10 @@ export const LyricQuizPanel = () => {
         오답은 정답 자리에 넣어도 <b>문장이 말이 되는</b> 것이 좋아요(예: [아침이] → 저녁이, 새벽이). 음원은 내려받지 않고 유튜브로 재생됩니다.
       </p>
 
+      <LyricBulkImport onDone={load} />
+
+      <h3 className="lq-admin-h3">{editId ? '문제 고치기' : '한 곡씩 넣기'}</h3>
+
       <div className="lq-admin-grid">
         <label>유튜브 주소 {inp('youtube', 'https://www.youtube.com/watch?v=...', { onBlur: checkVideo, onChange: (e) => { set('youtube', e.target.value); setVideo(null); } })}</label>
         <label>시작 {inp('startSec', '1:05', { inputMode: 'numeric' })}</label>
@@ -198,8 +202,6 @@ export const LyricQuizPanel = () => {
       </div>
       <div className="lq-admin-preview"><div ref={previewEl} /></div>
       {msg && <p className="ad-flash">{msg}</p>}
-
-      <LyricBulkImport onDone={load} />
 
       <table className="ad-table lq-admin-table">
         <thead><tr><th>곡</th><th>구간</th><th>가사</th><th>보기</th><th /></tr></thead>

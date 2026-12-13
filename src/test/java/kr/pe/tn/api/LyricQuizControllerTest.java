@@ -90,6 +90,9 @@ class LyricQuizControllerTest {
 
         // 가사 문제는 가사 있는 1개만, 제목 문제는 5곡 모두
         assertThat(service.play(10, LyricQuizService.Type.LYRIC)).hasSize(1);
+        mvc.perform(get("/api/lyric-quiz/stats")).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.songs").value(5))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lyricQuestions").value(1));
         JsonNode rounds = om.readTree(mvc.perform(get("/api/lyric-quiz/play").param("count", "10").param("type", "title"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
         assertThat(rounds).hasSize(5);

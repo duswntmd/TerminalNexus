@@ -136,3 +136,5 @@
 .lq-bulk-note { font-size: 0.8rem; max-width: 260px; white-space: normal !important; }
 .lq-bulk-note.v-ok { color: #3fb950; }
 .lq-bulk-note.v-warn, .lq-bulk-note.v-blocked, .lq-bulk-note.v-missing { color: var(--tn-red); }
+.lq-admin-h3 { margin: 22px 0 8px; font-size: 1rem; }
+.lq-bulk { margin-top: 0; margin-bottom: 8px; }

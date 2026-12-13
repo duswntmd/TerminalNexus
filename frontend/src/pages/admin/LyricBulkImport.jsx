@@ -107,8 +107,8 @@ export default function LyricBulkImport({ onDone }) {
   const chosen = rows.filter((r) => r.use).length;
 
   return (
-    <details className="lq-bulk">
-      <summary>여러 곡 한꺼번에 넣기</summary>
+    <details className="lq-bulk" open>
+      <summary>여러 곡 한꺼번에 넣기 (주소와 구간만 붙여 넣으면 돼요)</summary>
       <p className="ad-note">
         한 줄에 한 문제: <code>유튜브 주소 | 1:05-1:15 | 가사 한 줄</code><br />
         가사는 빼도 돼요. 빼면 <b>곡 제목 맞히기</b>에만 나와요. 넣을 때는 빈칸이 될 부분을 [대괄호]로 감싸세요.
