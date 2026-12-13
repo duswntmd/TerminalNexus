@@ -80,6 +80,32 @@ class LyricQuizControllerTest {
     }
 
     @Test
+    void titleModeUsesOtherSongsAsChoices() throws Exception {
+        // 가사 없이 곡만 4개: 서로 다른 곡이 5개 안 되면 제목 맞히기 문제는 없음
+        for (int i = 1; i <= 4; i++) {
+            service.create(new LyricQuizService.Form("abcdefghij" + i, 10, 20, "곡" + i, "가수" + i, "", null, true, null));
+        }
+        assertThat(service.play(10, LyricQuizService.Type.TITLE)).isEmpty();
+        LyricQuizService.AdminItem withLyric = service.create(form("abcdefghij5", "오늘도 [너를] 불러", List.of("나를", "그대를", "너도", "너는")));
+
+        // 가사 문제는 가사 있는 1개만, 제목 문제는 5곡 모두
+        assertThat(service.play(10, LyricQuizService.Type.LYRIC)).hasSize(1);
+        JsonNode rounds = om.readTree(mvc.perform(get("/api/lyric-quiz/play").param("count", "10").param("type", "title"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(rounds).hasSize(5);
+        for (JsonNode r : rounds) {
+            assertThat(r.get("choices")).hasSize(5);
+            assertThat(r.get("before").asText()).isEmpty();
+        }
+        // 제목 정답 확인
+        JsonNode res = om.readTree(mvc.perform(post("/api/lyric-quiz/" + withLyric.id() + "/check").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"choice\":\"시험 곡\",\"type\":\"title\"}")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(res.get("correct").asBoolean()).isTrue();
+        // 같은 문제를 가사로 확인하면 정답은 '너를'
+        assertThat(service.check(withLyric.id(), "시험 곡", LyricQuizService.Type.LYRIC).correct()).isFalse();
+    }
+
+    @Test
     void invalidFormsAreRejected() {
         List<String> four = List.of("b", "c", "d", "e");
         assertThatThrownBy(() -> service.create(form("https://evil.example/watch?v=abcdefghijk", "[a] x", four)))

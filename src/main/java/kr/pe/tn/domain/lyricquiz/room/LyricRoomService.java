@@ -39,20 +39,21 @@ public class LyricRoomService {
         return room;
     }
 
-    public LyricRoom create(String hostNick, String title, Integer count) {
+    public LyricRoom create(String hostNick, String title, Integer count, String type) {
         // 한 사람이 대기방을 여러 개 만들지 않도록
         rooms.values().removeIf(r -> r.getHost().equals(hostNick) && r.getStatus() != LyricRoom.Status.PLAYING);
         if (rooms.size() >= MAX_ROOMS) throw new IllegalStateException("too_many_rooms");
         String t = title == null ? "" : title.strip();
         t = t.isEmpty() ? hostNick + "의 방" : t.substring(0, Math.min(t.length(), 40));
         int n = count == null ? 10 : Math.max(5, Math.min(count, LyricQuizService.MAX_ROUNDS));
-        LyricRoom room = new LyricRoom(t, hostNick, n);
+        LyricRoom room = new LyricRoom(t, hostNick, n, type);
         rooms.put(room.getRoomId(), room);
         return room;
     }
 
     public void start(LyricRoom room, String nick) {
-        room.start(nick, quizService::draw);
+        LyricQuizService.Type type = LyricQuizService.Type.of(room.getType());
+        room.start(nick, n -> quizService.draw(n, type));
     }
 
     /** 나가기: 방이 비면 지운다 */

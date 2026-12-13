@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fetchWithAccessRaw } from '../../util/fetchUtil';
 import { createClipPlayer } from '../../util/youtubePlayer';
 import { pickWrong, wrongCandidates } from '../play/lyrics/choiceMaker';
+import LyricBulkImport from './LyricBulkImport';
 
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
 const EMPTY = { youtube: '', startSec: '', endSec: '', title: '', artist: '', lyric: '', wrong: ['', '', '', ''], enabled: true, channel: '' };
@@ -166,7 +167,7 @@ export const LyricQuizPanel = () => {
           )}
         </p>
       )}
-      <label className="lq-admin-full">가사 (정답을 [대괄호]로)
+      <label className="lq-admin-full">가사 한 줄 (정답을 [대괄호]로) — 비우면 <b>곡 제목 맞히기</b>에만 나와요
         {inp('lyric', '예: 창문을 열면 [아침] 햇살이')}
       </label>
       <div className="lq-admin-wrong">
@@ -198,6 +199,8 @@ export const LyricQuizPanel = () => {
       <div className="lq-admin-preview"><div ref={previewEl} /></div>
       {msg && <p className="ad-flash">{msg}</p>}
 
+      <LyricBulkImport onDone={load} />
+
       <table className="ad-table lq-admin-table">
         <thead><tr><th>곡</th><th>구간</th><th>가사</th><th>보기</th><th /></tr></thead>
         <tbody>
@@ -205,8 +208,8 @@ export const LyricQuizPanel = () => {
             <tr key={it.id} className={it.enabled ? '' : 'is-off'}>
               <td>{it.title}<br /><small>{it.artist}{it.channel && <> · 채널 {it.channel}</>}</small></td>
               <td>{mmss(it.startSec)}~{mmss(it.endSec)}</td>
-              <td>{it.lyric}</td>
-              <td>{it.wrongChoices.join(', ')}</td>
+              <td>{it.lyric || <small>(가사 없음 · 제목 맞히기만)</small>}</td>
+              <td>{it.wrongChoices.join(', ') || '—'}</td>
               <td>
                 <button type="button" className="ad-btn" onClick={() => edit(it)}>고치기</button>
                 <button type="button" className="ad-btn" onClick={() => toggle(it)}>{it.enabled ? '끄기' : '켜기'}</button>

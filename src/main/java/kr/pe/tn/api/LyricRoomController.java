@@ -35,7 +35,7 @@ public class LyricRoomController {
                 .orElseThrow(() -> new IllegalStateException("user_not_found"));
     }
 
-    public record CreateRequest(String title, Integer count) {
+    public record CreateRequest(String title, Integer count, String type) {
     }
 
     public record Action(String type, String choice, String text) {
@@ -53,8 +53,8 @@ public class LyricRoomController {
 
     @PostMapping("/api/lyric-quiz/room")
     public LyricRoom.State create(@RequestBody(required = false) CreateRequest req, Principal principal) {
-        CreateRequest r = req == null ? new CreateRequest(null, null) : req;
-        return rooms.create(nicknameOf(principal), r.title(), r.count()).toState();
+        CreateRequest r = req == null ? new CreateRequest(null, null, null) : req;
+        return rooms.create(nicknameOf(principal), r.title(), r.count(), r.type()).toState();
     }
 
     @PostMapping("/api/lyric-quiz/room/{roomId}/join")

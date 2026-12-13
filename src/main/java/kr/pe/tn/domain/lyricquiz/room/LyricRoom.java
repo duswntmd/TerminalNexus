@@ -36,6 +36,7 @@ public class LyricRoom {
     private final String roomId = UUID.randomUUID().toString().substring(0, 8);
     private final String title;
     private final int count;
+    private final String type;   // lyric | title
     private String host;
     private final Map<String, Player> players = new LinkedHashMap<>();
     private Status status = Status.WAITING;
@@ -48,6 +49,11 @@ public class LyricRoom {
     private long lastActivity = System.currentTimeMillis();
 
     public LyricRoom(String title, String host, int count) {
+        this(title, host, count, "lyric");
+    }
+
+    public LyricRoom(String title, String host, int count, String type) {
+        this.type = "title".equals(type) ? "title" : "lyric";
         this.title = title;
         this.host = host;
         this.count = count;
@@ -55,6 +61,7 @@ public class LyricRoom {
     }
 
     public String getRoomId() { return roomId; }
+    public String getType() { return type; }
     public synchronized String getHost() { return host; }
     public synchronized Status getStatus() { return status; }
     public synchronized long getLastActivity() { return lastActivity; }
@@ -162,15 +169,15 @@ public class LyricRoom {
                             List<String> choices, String answer, String title, String artist) {
     }
 
-    public record State(String roomId, String title, String host, int count, int maxPlayers, String status, String phase,
+    public record State(String roomId, String title, String type, String host, int count, int maxPlayers, String status, String phase,
                         int gameNo, List<PlayerView> players, RoundView round, long playAt, long phaseEndsAt, long serverTime) {
     }
 
-    public record Summary(String roomId, String title, String host, int count, int players, int maxPlayers, String status) {
+    public record Summary(String roomId, String title, String type, String host, int count, int players, int maxPlayers, String status) {
     }
 
     public synchronized Summary toSummary() {
-        return new Summary(roomId, title, host, count, players.size(), MAX_PLAYERS, status.name());
+        return new Summary(roomId, title, type, host, count, players.size(), MAX_PLAYERS, status.name());
     }
 
     public synchronized State toState() {
@@ -186,7 +193,7 @@ public class LyricRoom {
             rv = new RoundView(index + 1, questions.size(), r.youtubeId(), r.startSec(), r.endSec(), r.before(), r.after(), r.choices(),
                     revealed ? q.answer() : null, revealed ? q.title() : null, revealed ? q.artist() : null);
         }
-        return new State(roomId, title, host, count, MAX_PLAYERS, status.name(), phase == null ? null : phase.name(), gameNo,
+        return new State(roomId, title, type, host, count, MAX_PLAYERS, status.name(), phase == null ? null : phase.name(), gameNo,
                 list, rv, playAt, phaseEndsAt, System.currentTimeMillis());
     }
 }

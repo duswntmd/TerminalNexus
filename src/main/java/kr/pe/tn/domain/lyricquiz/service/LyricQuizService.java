@@ -10,7 +10,9 @@ import java.util.NoSuchElementException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
@@ -44,21 +46,26 @@ public class LyricQuizService {
     public record CheckResult(boolean correct, String answer, String title, String artist, String lyric) {
     }
 
+    /** 문제 종류: 빈칸 가사(LYRIC) / 곡 제목(TITLE) */
+    public enum Type {
+        LYRIC, TITLE;
+
+        public static Type of(String s) {
+            return "title".equalsIgnoreCase(s) ? TITLE : LYRIC;
+        }
+    }
+
+    /** 곡 제목 맞히기는 서로 다른 곡이 이만큼 있어야 보기 5개를 만들 수 있다 */
+    public static final int MIN_SONGS_FOR_TITLE = 5;
+
     @Transactional(readOnly = true)
     public List<Round> play(int count) {
-        List<LyricQuizEntity> all = new ArrayList<>(repository.findByEnabledTrue());
-        Collections.shuffle(all, ThreadLocalRandom.current());
-        int n = Math.max(1, Math.min(count, MAX_ROUNDS));
-        List<Round> rounds = new ArrayList<>();
-        for (LyricQuizEntity q : all.subList(0, Math.min(n, all.size()))) {
-            Matcher m = BLANK.matcher(q.getLyric());
-            if (!m.matches()) continue; // 저장할 때 검사하지만 혹시 깨진 문제는 건너뜀
-            List<String> choices = new ArrayList<>(splitWrong(q.getWrongChoices()));
-            choices.add(m.group(2).trim());
-            Collections.shuffle(choices, ThreadLocalRandom.current());
-            rounds.add(new Round(q.getId(), q.getYoutubeId(), q.getStartSec(), q.getEndSec(), m.group(1), m.group(3), choices));
-        }
-        return rounds;
+        return play(count, Type.LYRIC);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Round> play(int count, Type type) {
+        return draw(count, type).stream().map(Question::round).toList();
     }
 
     /** 여럿이 하기용: 서버가 정답까지 쥐고 있는 문제 (화면에는 round만 보냄) */
@@ -67,24 +74,64 @@ public class LyricQuizService {
 
     @Transactional(readOnly = true)
     public List<Question> draw(int count) {
-        List<Round> rounds = play(count);
+        return draw(count, Type.LYRIC);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Question> draw(int count, Type type) {
+        ThreadLocalRandom rnd = ThreadLocalRandom.current();
+        int n = Math.max(1, Math.min(count, MAX_ROUNDS));
+        List<LyricQuizEntity> all = new ArrayList<>(repository.findByEnabledTrue());
+        Collections.shuffle(all, rnd);
         List<Question> out = new ArrayList<>();
-        for (Round r : rounds) {
-            CheckResult c = check(r.id(), null);
-            out.add(new Question(r, c.answer(), c.title(), c.artist()));
+        if (type == Type.LYRIC) {
+            for (LyricQuizEntity q : all) {
+                if (out.size() >= n) break;
+                Matcher m = BLANK.matcher(q.getLyric());
+                if (!m.matches()) continue; // 가사 없는 문제(제목 맞히기 전용)는 건너뜀
+                String answer = m.group(2).trim();
+                List<String> choices = new ArrayList<>(splitWrong(q.getWrongChoices()));
+                choices.add(answer);
+                Collections.shuffle(choices, rnd);
+                out.add(new Question(new Round(q.getId(), q.getYoutubeId(), q.getStartSec(), q.getEndSec(), m.group(1), m.group(3), choices),
+                        answer, q.getTitle(), q.getArtist()));
+            }
+            return out;
+        }
+        // 곡 제목: 같은 곡(제목)은 한 번만 내고, 오답은 다른 곡 제목에서 뽑는다
+        Map<String, LyricQuizEntity> bySong = new LinkedHashMap<>();
+        for (LyricQuizEntity q : all) bySong.putIfAbsent(q.getTitle().trim(), q);
+        List<String> titles = new ArrayList<>(bySong.keySet());
+        if (titles.size() < MIN_SONGS_FOR_TITLE) return out;
+        for (LyricQuizEntity q : bySong.values()) {
+            if (out.size() >= n) break;
+            String answer = q.getTitle().trim();
+            List<String> others = new ArrayList<>(titles);
+            others.remove(answer);
+            Collections.shuffle(others, rnd);
+            List<String> choices = new ArrayList<>(others.subList(0, 4));
+            choices.add(answer);
+            Collections.shuffle(choices, rnd);
+            out.add(new Question(new Round(q.getId(), q.getYoutubeId(), q.getStartSec(), q.getEndSec(), "", "", choices),
+                    answer, q.getTitle(), q.getArtist()));
         }
         return out;
     }
 
     @Transactional(readOnly = true)
     public CheckResult check(Long id, String choice) {
+        return check(id, choice, Type.LYRIC);
+    }
+
+    @Transactional(readOnly = true)
+    public CheckResult check(Long id, String choice, Type type) {
         LyricQuizEntity q = repository.findById(id)
                 .filter(LyricQuizEntity::isEnabled)
                 .orElseThrow(() -> new NoSuchElementException("문제를 찾을 수 없습니다."));
         Matcher m = BLANK.matcher(q.getLyric());
-        String answer = m.matches() ? m.group(2).trim() : "";
-        boolean correct = choice != null && choice.trim().equals(answer);
-        String full = m.matches() ? m.group(1) + answer + m.group(3) : q.getLyric();
+        String full = m.matches() ? m.group(1) + m.group(2).trim() + m.group(3) : "";
+        String answer = type == Type.TITLE ? q.getTitle().trim() : (m.matches() ? m.group(2).trim() : "");
+        boolean correct = choice != null && !answer.isEmpty() && choice.trim().equals(answer);
         return new CheckResult(correct, answer, q.getTitle(), q.getArtist(), full);
     }
 
@@ -140,6 +187,11 @@ public class LyricQuizService {
         if (f.endSec() - f.startSec() > MAX_CLIP_SEC) throw bad("재생 구간은 " + MAX_CLIP_SEC + "초 이하로 잡아 주세요.");
         String title = text(f.title(), "곡 제목", 100);
         String artist = text(f.artist(), "가수", 100);
+        boolean enabled = f.enabled() == null || f.enabled();
+        String rawLyric = f.lyric() == null ? "" : f.lyric().trim();
+        if (rawLyric.isEmpty()) { // 가사 없음: 곡 제목 맞히기에만 나옴
+            return new Valid(id, f.startSec(), f.endSec(), title, artist, "", "", enabled, channelOf(f.channel()));
+        }
         String lyric = text(f.lyric(), "가사", 300);
         Matcher m = BLANK.matcher(lyric);
         if (!m.matches()) throw bad("가사에 빈칸이 될 정답을 대괄호로 한 번만 감싸 주세요. 예: 어제보다 [오늘] 더");

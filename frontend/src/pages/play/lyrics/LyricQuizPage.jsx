@@ -13,6 +13,8 @@ const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
 const ANSWER_SEC = 20;      // 구간이 시작된 뒤 고를 수 있는 시간
 const MAX_REPLAY = 2;       // 다시 듣기 횟수
 const BEST_KEY = 'tn.lyrics.best';
+const TYPES = [['lyric', '빈칸 가사'], ['title', '곡 제목']];
+const bestKey = (type) => (type === 'title' ? `${BEST_KEY}.title` : BEST_KEY);
 
 const grade = (score, total) => {
   const r = total ? score / total : 0;
@@ -23,13 +25,15 @@ const grade = (score, total) => {
   return ['D', '다시 한 번 들어 볼까요'];
 };
 
-const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY)) || null; } catch { return null; } };
+const readBest = (type) => { try { return JSON.parse(localStorage.getItem(bestKey(type))) || null; } catch { return null; } };
 
 export default function LyricQuizPage() {
   const { user } = useAuth();
   const isAdmin = user?.role === 'ROLE_ADMIN';
   const [phase, setPhase] = useState('ready');   // ready | loading | play | done | empty | error
   const [count, setCount] = useState(10);
+  const [type, setType] = useState('lyric');
+  const [playType, setPlayType] = useState('lyric'); // 지금 진행 중인 게임 종류
   const [rounds, setRounds] = useState([]);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);     // 고른 보기 (시간 초과면 '')
@@ -39,7 +43,7 @@ export default function LyricQuizPage() {
   const [replays, setReplays] = useState(MAX_REPLAY);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState('');
-  const [best, setBest] = useState(readBest);
+  const [best, setBest] = useState(() => readBest('lyric'));
   const playerEl = useRef(null);
   const player = useRef(null);
   const [params, setParams] = useSearchParams();
@@ -68,7 +72,7 @@ export default function LyricQuizPage() {
     setPhase('loading');
     setError('');
     try {
-      const res = await fetch(`${API}/lyric-quiz/play?count=${count}`);
+      const res = await fetch(`${API}/lyric-quiz/play?count=${count}&type=${type}`);
       if (!res.ok) throw new Error('문제를 불러오지 못했어요.');
       const list = await res.json();
       if (!list.length) { setPhase('empty'); return; }
@@ -76,6 +80,7 @@ export default function LyricQuizPage() {
         player.current = await createClipPlayer(playerEl.current);
       }
       setRounds(list);
+      setPlayType(type);
       setHistory([]);
       setIdx(0);
       setPicked(null);
@@ -97,7 +102,7 @@ export default function LyricQuizPage() {
       const res = await fetch(`${API}/lyric-quiz/${round.id}/check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ choice }),
+        body: JSON.stringify({ choice, type: playType }),
       });
       const r = await res.json();
       setResult(r);
@@ -108,16 +113,16 @@ export default function LyricQuizPage() {
       setResult({ correct: false, answer: '?', title: '', artist: '', lyric: '' });
       setHistory((h) => [...h, { correct: false, answer: '?', picked: choice }]);
     }
-  }, [round, picked, playRound]);
+  }, [round, picked, playRound, playType]);
 
   const next = useCallback(() => {
     if (idx + 1 >= rounds.length) {
       player.current?.pause();
       const total = rounds.length;
-      const prev = readBest();
+      const prev = readBest(playType);
       if (!prev || score / total > prev.score / prev.total || (score / total === prev.score / prev.total && total > prev.total)) {
         const b = { score, total, at: new Date().toISOString().slice(0, 10) };
-        try { localStorage.setItem(BEST_KEY, JSON.stringify(b)); } catch { /* 저장 불가 */ }
+        try { localStorage.setItem(bestKey(playType), JSON.stringify(b)); } catch { /* 저장 불가 */ }
         setBest(b);
       }
       setPhase('done');
@@ -130,7 +135,7 @@ export default function LyricQuizPage() {
     setReplays(MAX_REPLAY);
     setLeft(ANSWER_SEC);
     playRound(rounds[n]);
-  }, [idx, rounds, score, playRound]);
+  }, [idx, rounds, score, playRound, playType]);
 
   const replay = () => {
     if (replays <= 0 || picked !== null) return;
@@ -196,9 +201,17 @@ export default function LyricQuizPage() {
         <section className="lq-card lq-intro">
           <ol className="lq-rules">
             <li>시작하면 노래가 하이라이트 구간부터 나와요.</li>
-            <li>화면의 가사에서 <b>빈칸</b>에 들어갈 말을 1~5번 중에 고르세요. 키보드 숫자 1~5도 돼요.</li>
+            <li>{type === 'title'
+              ? <>노래를 듣고 <b>곡 제목</b>을 1~5번 중에 고르세요. 키보드 숫자 1~5도 돼요.</>
+              : <>화면의 가사에서 <b>빈칸</b>에 들어갈 말을 1~5번 중에 고르세요. 키보드 숫자 1~5도 돼요.</>}</li>
             <li>문제마다 {ANSWER_SEC}초, 다시 듣기는 {MAX_REPLAY}번까지. 고르면 정답과 곡 정보가 나와요.</li>
           </ol>
+          <div className="lq-row">
+            <span>맞힐 것</span>
+            {TYPES.map(([k, label]) => (
+              <button key={k} type="button" className={`lq-chip ${type === k ? 'is-on' : ''}`} onClick={() => { setType(k); setBest(readBest(k)); }}>{label}</button>
+            ))}
+          </div>
           <div className="lq-row">
             <span>문제 수</span>
             {[5, 10, 20].map((n) => (
@@ -210,7 +223,7 @@ export default function LyricQuizPage() {
           </button>
           {best && <p className="lq-best">내 최고 기록 {best.score} / {best.total} ({best.at})</p>}
           {phase === 'empty' && (
-            <p className="lq-msg">아직 등록된 문제가 없어요.{isAdmin && <> <Link to="/admin#lyrics">관리자 화면에서 문제 추가하기</Link></>}</p>
+            <p className="lq-msg">{type === 'title' ? '곡 제목 맞히기는 서로 다른 곡이 5곡 이상 등록돼야 해요.' : '아직 등록된 문제가 없어요.'}{isAdmin && <> <Link to="/admin#lyrics">관리자 화면에서 문제 추가하기</Link></>}</p>
           )}
           {phase === 'error' && <p className="lq-msg is-bad">{error}</p>}
           <p className="lq-foot">소리는 공식 유튜브 영상으로 재생돼요. 소리가 안 나면 기기 음량과 무음 모드를 확인해 주세요.</p>
@@ -228,6 +241,11 @@ export default function LyricQuizPage() {
           </div>
           <div className="lq-timebar"><i style={{ width: `${picked === null ? (left / ANSWER_SEC) * 100 : 0}%` }} /></div>
 
+          {playType === 'title' ? (
+            <p className="lq-lyric" aria-live="polite">
+              {result ? <mark className={result.correct ? 'is-ok' : 'is-bad'}>{result.answer}</mark> : '이 노래의 제목은?'}
+            </p>
+          ) : (
           <p className="lq-lyric" aria-live="polite">
             <span>{round.before}</span>
             {result
@@ -235,6 +253,7 @@ export default function LyricQuizPage() {
               : <span className="lq-blank" aria-label="빈칸">{' '.repeat(Math.max(4, Math.max(...round.choices.map((c) => c.length)) * 2))}</span>}
             <span>{round.after}</span>
           </p>
+          )}
 
           <ol className="lq-choices">
             {round.choices.map((c, i) => {

@@ -126,3 +126,13 @@
 .lq-cand { padding: 3px 9px; border: 1px solid var(--tn-line); border-radius: 999px; background: transparent; color: var(--tn-text); font: 500 0.82rem var(--tn-font); cursor: pointer; }
 .lq-cand:hover { border-color: var(--tn-tape); }
 .lq-cand.is-used { background: var(--tn-tape); color: var(--tn-tape-ink); border-color: var(--tn-tape); }
+/* 가사 퀴즈: 한꺼번에 넣기 */
+.lq-bulk { margin-top: 18px; padding: 12px 14px; border: 1px dashed var(--tn-line); border-radius: var(--tn-radius); }
+.lq-bulk summary { cursor: pointer; font-weight: 700; }
+.lq-bulk code { font-family: var(--tn-mono); font-size: 0.82rem; }
+.lq-bulk-text { width: 100%; box-sizing: border-box; font-family: var(--tn-mono); }
+.lq-bulk-wrap { overflow-x: auto; }
+.lq-bulk-table .ad-input { min-width: 120px; margin: 0 0 4px; padding: 5px 8px; font-size: 0.82rem; }
+.lq-bulk-note { font-size: 0.8rem; max-width: 260px; white-space: normal !important; }
+.lq-bulk-note.v-ok { color: #3fb950; }
+.lq-bulk-note.v-warn, .lq-bulk-note.v-blocked, .lq-bulk-note.v-missing { color: var(--tn-red); }
