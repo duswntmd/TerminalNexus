@@ -27,7 +27,7 @@ const errText = (code) => ERRORS[code] || code || '문제가 생겼어요.';
 const TYPE_LABEL = { lyric: '빈칸 가사', title: '곡 제목' };
 
 /* ── 로비 ── */
-const Lobby = ({ onEnter }) => {
+const Lobby = ({ onEnter, stats }) => {
   const [rooms, setRooms] = useState([]);
   const [title, setTitle] = useState('');
   const [count, setCount] = useState(10);
@@ -91,7 +91,10 @@ const Lobby = ({ onEnter }) => {
             <button key={n} type="button" className={`lq-chip ${count === n ? 'is-on' : ''}`} onClick={() => setCount(n)}>{n}문제</button>
           ))}
         </div>
-        <button type="submit" className="lq-start">방 만들기</button>
+        {stats && (type === 'title' ? stats.songs < stats.minSongsForTitle : stats.lyricQuestions === 0) && (
+          <p className="lq-msg">{type === 'title' ? `곡 제목 맞히기는 곡이 ${stats.minSongsForTitle}곡 이상 있어야 시작할 수 있어요 (지금 ${stats.songs}곡).` : '아직 빈칸 가사 문제가 없어서 시작할 수 없어요.'}</p>
+        )}
+        <button type="submit" className="lq-start lq-start-big">방 만들기</button>
         {msg && <p className="lq-msg is-bad">{msg}</p>}
         <p className="lq-foot">최대 8명. 모두 같은 노래를 동시에 듣고, 빨리 맞힐수록 점수가 커요 (정답 100점 + 속도 보너스 최대 50점).</p>
       </form>
@@ -390,7 +393,7 @@ const Room = ({ roomId, me, onExit }) => {
 };
 
 /** 여럿이 하기: 로그인 필요, ?room= 으로 방 유지 */
-export default function LyricQuizOnline() {
+export default function LyricQuizOnline({ stats }) {
   const { isLoggedIn, user, loading } = useAuth();
   const [params, setParams] = useSearchParams();
   const roomId = params.get('room');
@@ -407,5 +410,5 @@ export default function LyricQuizOnline() {
       </section>
     );
   }
-  return roomId ? <Room key={roomId} roomId={roomId} me={user.nickname} onExit={exit} /> : <Lobby onEnter={enter} />;
+  return roomId ? <Room key={roomId} roomId={roomId} me={user.nickname} onExit={exit} /> : <Lobby onEnter={enter} stats={stats} />;
 }

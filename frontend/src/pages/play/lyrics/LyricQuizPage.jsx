@@ -13,7 +13,7 @@ const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
 const ANSWER_SEC = 20;      // 구간이 시작된 뒤 고를 수 있는 시간
 const MAX_REPLAY = 2;       // 다시 듣기 횟수
 const BEST_KEY = 'tn.lyrics.best';
-const TYPES = [['lyric', '빈칸 가사'], ['title', '곡 제목']];
+const TYPES = [['lyric', '빈칸 가사', '가사 한 줄의 빈칸 채우기'], ['title', '곡 제목', '하이라이트만 듣고 제목 맞히기']];
 const bestKey = (type) => (type === 'title' ? `${BEST_KEY}.title` : BEST_KEY);
 
 const grade = (score, total) => {
@@ -46,6 +46,7 @@ export default function LyricQuizPage() {
   const [best, setBest] = useState(() => readBest('lyric'));
   const playerEl = useRef(null);
   const player = useRef(null);
+  const [stats, setStats] = useState(null);   // 등록된 곡·문제 수
   const [params, setParams] = useSearchParams();
   const online = params.get('mode') === 'online';
 
@@ -58,6 +59,14 @@ export default function LyricQuizPage() {
 
   const round = rounds[idx];
   const score = history.filter((h) => h.correct).length;
+
+  // 등록된 곡·문제 수 (시작 가능 여부)
+  useEffect(() => {
+    let alive = true;
+    fetch(`${API}/lyric-quiz/stats`).then((r) => (r.ok ? r.json() : null)).then((v) => { if (alive && v) setStats(v); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const ready = !stats || (type === 'title' ? stats.songs >= stats.minSongsForTitle : stats.lyricQuestions > 0);
 
   // 플레이어 정리
   useEffect(() => () => player.current?.destroy(), []);
@@ -181,8 +190,11 @@ export default function LyricQuizPage() {
       </Helmet>
 
       <header className="lq-head">
-        <h1>노래 가사 맞히기</h1>
-        <p>하이라이트를 듣고 빈칸에 들어갈 가사를 고르세요. 보기는 모두 말이 되게 만들어져 있어서 잘 들어야 해요.</p>
+        <div>
+          <h1>노래 가사 맞히기</h1>
+          <p>하이라이트를 듣고 빈칸 가사나 곡 제목을 1~5번 중에 고르세요. 보기는 모두 그럴듯해서 잘 들어야 해요.</p>
+        </div>
+        {isAdmin && <Link className="lq-admin-link" to="/admin#lyrics">🎵 곡 넣기·관리</Link>}
       </header>
 
       <div className="lq-tabs" role="tablist">
@@ -190,7 +202,7 @@ export default function LyricQuizPage() {
         <button type="button" role="tab" aria-selected={online} className={`lq-tab ${online ? 'is-on' : ''}`} onClick={() => switchMode(true)}>여럿이 하기</button>
       </div>
 
-      {online && <LyricQuizOnline />}
+      {online && <LyricQuizOnline stats={stats} />}
 
       {/* 플레이어는 처음부터 자리를 잡아 둔다 (게임 중에만 보임) */}
       <div className={`lq-stage ${phase === 'play' && !online ? '' : 'is-hidden'}`}>
@@ -199,33 +211,52 @@ export default function LyricQuizPage() {
 
       {!online && (phase === 'ready' || phase === 'empty' || phase === 'error' || phase === 'loading') && (
         <section className="lq-card lq-intro">
+          <div className="lq-modes" role="radiogroup" aria-label="맞힐 것">
+            {TYPES.map(([k, label, desc]) => {
+              const n = !stats ? null : k === 'title' ? stats.songs : stats.lyricQuestions;
+              const ok = !stats || (k === 'title' ? stats.songs >= stats.minSongsForTitle : stats.lyricQuestions > 0);
+              return (
+                <button key={k} type="button" role="radio" aria-checked={type === k} className={`lq-mode ${type === k ? 'is-on' : ''}`}
+                  onClick={() => { setType(k); setBest(readBest(k)); if (phase === 'empty') setPhase('ready'); }}>
+                  <strong>{label}</strong>
+                  <span>{desc}</span>
+                  <small className={ok ? '' : 'is-short'}>
+                    {n == null ? '…' : k === 'title' ? `등록된 곡 ${n}개${ok ? '' : ` · ${stats.minSongsForTitle}곡부터 가능`}` : `문제 ${n}개`}
+                  </small>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="lq-setting">
+            <span>문제 수</span>
+            <div className="lq-seg">
+              {[5, 10, 20].map((n) => (
+                <button key={n} type="button" className={count === n ? 'is-on' : ''} aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>
+              ))}
+            </div>
+            {best && <span className="lq-best">최고 기록 <b>{best.score}/{best.total}</b></span>}
+          </div>
+
+          <button type="button" className="lq-start lq-start-big" onClick={start} disabled={phase === 'loading' || !ready}>
+            {phase === 'loading' ? '불러오는 중…' : '게임 시작'}
+          </button>
+          {stats && !ready && (
+            <p className="lq-msg">
+              {type === 'title' ? `곡 제목 맞히기는 서로 다른 곡이 ${stats.minSongsForTitle}곡 이상 있어야 해요.` : '아직 빈칸 가사 문제가 없어요.'}
+              {isAdmin ? <> <Link to="/admin#lyrics">곡 넣으러 가기</Link></> : ' 문제가 준비되면 열려요.'}
+            </p>
+          )}
+          {phase === 'empty' && ready && <p className="lq-msg">문제를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>}
+          {phase === 'error' && <p className="lq-msg is-bad">{error}</p>}
+
           <ol className="lq-rules">
             <li>시작하면 노래가 하이라이트 구간부터 나와요.</li>
             <li>{type === 'title'
-              ? <>노래를 듣고 <b>곡 제목</b>을 1~5번 중에 고르세요. 키보드 숫자 1~5도 돼요.</>
-              : <>화면의 가사에서 <b>빈칸</b>에 들어갈 말을 1~5번 중에 고르세요. 키보드 숫자 1~5도 돼요.</>}</li>
-            <li>문제마다 {ANSWER_SEC}초, 다시 듣기는 {MAX_REPLAY}번까지. 고르면 정답과 곡 정보가 나와요.</li>
+              ? <>노래를 듣고 <b>곡 제목</b>을 1~5번 중에 고르세요.</>
+              : <>가사 한 줄의 <b>빈칸</b>에 들어갈 말을 1~5번 중에 고르세요.</>} 키보드 숫자 1~5도 돼요.</li>
+            <li>문제마다 {ANSWER_SEC}초, 다시 듣기는 {MAX_REPLAY}번까지.</li>
           </ol>
-          <div className="lq-row">
-            <span>맞힐 것</span>
-            {TYPES.map(([k, label]) => (
-              <button key={k} type="button" className={`lq-chip ${type === k ? 'is-on' : ''}`} onClick={() => { setType(k); setBest(readBest(k)); }}>{label}</button>
-            ))}
-          </div>
-          <div className="lq-row">
-            <span>문제 수</span>
-            {[5, 10, 20].map((n) => (
-              <button key={n} type="button" className={`lq-chip ${count === n ? 'is-on' : ''}`} onClick={() => setCount(n)}>{n}문제</button>
-            ))}
-          </div>
-          <button type="button" className="lq-start" onClick={start} disabled={phase === 'loading'}>
-            {phase === 'loading' ? '불러오는 중…' : '게임 시작'}
-          </button>
-          {best && <p className="lq-best">내 최고 기록 {best.score} / {best.total} ({best.at})</p>}
-          {phase === 'empty' && (
-            <p className="lq-msg">{type === 'title' ? '곡 제목 맞히기는 서로 다른 곡이 5곡 이상 등록돼야 해요.' : '아직 등록된 문제가 없어요.'}{isAdmin && <> <Link to="/admin#lyrics">관리자 화면에서 문제 추가하기</Link></>}</p>
-          )}
-          {phase === 'error' && <p className="lq-msg is-bad">{error}</p>}
           <p className="lq-foot">소리는 공식 유튜브 영상으로 재생돼요. 소리가 안 나면 기기 음량과 무음 모드를 확인해 주세요.</p>
         </section>
       )}
