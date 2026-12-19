@@ -1244,7 +1244,8 @@
     "link_reversi": "Reversi beginner guide (Korean)",
     "link_janggi": "Janggi beginner guide (Korean)",
     "link_chess": "Chess beginner guide (Korean)",
-    "link_checkers": "Checkers beginner guide (Korean)"
+    "link_checkers": "Checkers beginner guide (Korean)",
+    "link_chess_mates": "7 basic checkmate patterns"
   },
   "share": {
     "label": "Share",

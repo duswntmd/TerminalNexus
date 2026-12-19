@@ -50,6 +50,7 @@ const ChessPage = () => {
           </ul>
         </details>
         <Link className="tn-guide-link" to="/rules/chess-guide">{t('rules.link_chess')} →</Link>
+        <Link className="tn-guide-link" to="/rules/chess-checkmate-patterns">{t('rules.link_chess_mates')} →</Link>
       </div>
     </div>
   );
