@@ -40,7 +40,7 @@
 | 모의 주식 | `/play/stock` | | | 매매는 로그인 | 아래 따로 설명 |
 | 장기 | `/play/janggi` | 3단계 | ✓ | ✓ | 코드 주석 (`janggi/engine.js`) |
 | 체스 | `/play/chess` | 3단계 | ✓ | ✓ | 코드 주석 (`chess/`) |
-| 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 100문제, 늘릴 때는 `omok-puzzles-gen.mjs 300 --append 씨앗`으로 번호 유지) |
+| 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 150문제, 늘릴 때는 `omok-puzzles-gen.mjs 300 --append 씨앗`으로 번호 유지) |
 | 리버시 | `/play/reversi` | 3단계 | ✓ | ✓ | [reversi/RULES.md](../frontend/src/pages/play/reversi/RULES.md) |
 | 체커 | `/play/checkers` | 3단계 | ✓ | ✓ | [checkers/RULES.md](../frontend/src/pages/play/checkers/RULES.md). 온라인(`?mode=online`)은 리버시 온라인과 같은 방식: 서버 `domain/checkers`(`CheckersRules`가 `engine.js`와 같은 규칙으로 수 검사), STOMP `/app/checkers/room/{id}/action` (START·MOVE{from,path}·RESIGN·REMATCH·CHAT·LEAVE), 한 수 15·30·60초, 재대국은 흑백 바꿈 |
 | 고스톱 맞고 | `/play/gostop` | ✓ | | ✓ | [gostop/RULES.md](../frontend/src/pages/play/gostop/RULES.md) (가상 포인트) |
