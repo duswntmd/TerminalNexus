@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import { fetchWithAccess } from '../../util/fetchUtil';
 import { ALL_COMMANDS, CATEGORIES, CATEGORY_KEYS, buildQueue, seededRandom, todaySeed } from './typeracer/commands';
@@ -7,18 +8,14 @@ import '../../styles/gameFonts';
 import './TypeRacerPage.css';
 
 const DURATION = 60;
-const MODES = {
-  ranked: { label: '랭크전', desc: '모든 분야의 명령어로 60초를 달려요. 기록을 랭킹에 올릴 수 있어요.' },
-  daily: { label: '오늘의 코스', desc: '오늘 하루는 모두가 같은 순서로 달려요. 최고 기록은 이 브라우저에 남아요.' },
-  practice: { label: '연습', desc: '분야를 골라 연습해요. 명령어를 끝낼 때마다 뜻을 알려줘요.' },
-};
+const MODES = ['ranked', 'daily', 'practice'];
 
 const grade = (wpm, acc) => {
-  if (wpm >= 90 && acc >= 97) return { g: 'S', t: '터미널 장인' };
-  if (wpm >= 65 && acc >= 94) return { g: 'A', t: '숙련된 운영자' };
-  if (wpm >= 45 && acc >= 90) return { g: 'B', t: '믿음직한 엔지니어' };
-  if (wpm >= 25) return { g: 'C', t: '손이 풀리는 중' };
-  return { g: 'D', t: '이제 출발선' };
+  if (wpm >= 90 && acc >= 97) return { g: 'S' };
+  if (wpm >= 65 && acc >= 94) return { g: 'A' };
+  if (wpm >= 45 && acc >= 90) return { g: 'B' };
+  if (wpm >= 25) return { g: 'C' };
+  return { g: 'D' };
 };
 
 const readLocal = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
@@ -41,18 +38,19 @@ function useClick(enabled) {
 }
 
 function Sparkline({ data, best }) {
+  const { t } = useTranslation();
   if (data.length < 2) return null;
   const w = 520, h = 110, max = Math.max(40, ...data, best || 0) * 1.1;
   const y = (v) => h - (v / max) * h;
   const pts = data.map((v, i) => `${(i / (data.length - 1)) * w},${y(v)}`).join(' ');
   return (
     <figure className="tr-spark-wrap">
-      <svg className="tr-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="경기 중 WPM 변화">
+      <svg className="tr-spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={t('typeracer.spark_label')}>
         {best ? <line x1="0" x2={w} y1={y(best)} y2={y(best)} className="tr-spark-best" /> : null}
         <polygon points={`0,${h} ${pts} ${w},${h}`} className="tr-spark-area" />
         <polyline points={pts} className="tr-spark-line" />
       </svg>
-      <figcaption>시간에 따른 속도{best ? ' · 점선은 이전 최고 기록' : ''}</figcaption>
+      <figcaption>{t('typeracer.spark_caption')}{best ? t('typeracer.spark_best') : ''}</figcaption>
     </figure>
   );
 }
@@ -76,6 +74,9 @@ function Track({ lanes, finishChars, running }) {
 }
 
 const TypeRacerPage = () => {
+  const { t, i18n } = useTranslation();
+  const isEn = i18n.language?.startsWith('en');
+  const catLabel = (k) => (isEn ? CATEGORIES[k].labelEn : CATEGORIES[k].label);
   const { isLoggedIn, user } = useAuth();
   const [mode, setMode] = useState('ranked');
   const [cat, setCat] = useState('linux');
@@ -133,7 +134,7 @@ const TypeRacerPage = () => {
   const timeLeft = Math.max(0, Math.ceil(DURATION - elapsed));
 
   const begin = useCallback(() => {
-    const pool = mode === 'practice' ? CATEGORIES[cat].items.map(([c, d]) => ({ cmd: c, desc: d, cat })) : ALL_COMMANDS;
+    const pool = mode === 'practice' ? CATEGORIES[cat].items.map(([c, d, e]) => ({ cmd: c, desc: d, descEn: e, cat })) : ALL_COMMANDS;
     const rand = mode === 'daily' ? seededRandom(todaySeed()) : Math.random;
     setQueue(buildQueue(pool, rand));
     setIdx(0); setInput(''); setElapsed(0); setMissed({}); setSamples([]); setExplain([]); setFinal(null);
@@ -255,20 +256,23 @@ const TypeRacerPage = () => {
         body: JSON.stringify({ wpm: final.wpm, accuracy: final.acc }),
       });
       const text = await r.text();
-      setSubmit({ busy: false, msg: text || '기록을 등록했어요.', done: true });
+      let msg = t('typeracer.submit_ok');
+      if (text.includes('경신')) msg = t('typeracer.submit_best');
+      else if (text.includes('저장')) msg = t('typeracer.submit_saved');
+      setSubmit({ busy: false, msg, done: true });
       fetchBoards();
     } catch (err) {
-      let msg = '서버와 연결하지 못했어요. 잠시 후 다시 등록해 주세요.';
-      try { const t = await err.response?.text(); if (t) msg = t.startsWith('{') ? (JSON.parse(t).message || JSON.parse(t).error || msg) : t; } catch { /* 무시 */ }
+      let msg = t('typeracer.submit_fail');
+      try { const body = await err.response?.text(); if (body) msg = body.startsWith('{') ? (JSON.parse(body).message || JSON.parse(body).error || msg) : body; } catch { /* 무시 */ }
       setSubmit({ busy: false, msg, done: false });
     }
   };
 
   const finishChars = Math.max(ghostBest, ghostTop, wpm, 70) * 1.15 * 5;
   const lanes = [
-    { key: 'me', name: '나', icon: '▶', chars: typedChars, wpm },
-    ...(ghostBest ? [{ key: 'best', name: '내 최고', icon: '◆', chars: (ghostBest * 5 * elapsed) / 60, wpm: ghostBest }] : []),
-    ...(ghostTop ? [{ key: 'top', name: '1위', icon: '★', chars: (ghostTop * 5 * elapsed) / 60, wpm: ghostTop }] : []),
+    { key: 'me', name: t('typeracer.lane_me'), icon: '▶', chars: typedChars, wpm },
+    ...(ghostBest ? [{ key: 'best', name: t('typeracer.lane_best'), icon: '◆', chars: (ghostBest * 5 * elapsed) / 60, wpm: ghostBest }] : []),
+    ...(ghostTop ? [{ key: 'top', name: t('typeracer.lane_top'), icon: '★', chars: (ghostTop * 5 * elapsed) / 60, wpm: ghostTop }] : []),
   ];
   const topMissed = Object.entries(missed).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
@@ -276,12 +280,12 @@ const TypeRacerPage = () => {
     <div className="tr-page">
       <header className="tr-head">
         <div>
-          <h1 className="tr-title">커맨드 그랑프리</h1>
-          <p className="tr-sub">실무 명령어로 달리는 60초 타자 레이스</p>
+          <h1 className="tr-title">{t('typeracer.title')}</h1>
+          <p className="tr-sub">{t('typeracer.sub')}</p>
         </div>
-        <div className="tr-modes" role="tablist" aria-label="게임 모드">
-          {Object.entries(MODES).map(([k, m]) => (
-            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} disabled={phase === 'running' || phase === 'countdown'} onClick={() => { setMode(k); setPhase('ready'); }}>{m.label}</button>
+        <div className="tr-modes" role="tablist" aria-label={t('typeracer.modes_label')}>
+          {MODES.map((k) => (
+            <button key={k} role="tab" aria-selected={mode === k} className={mode === k ? 'on' : ''} disabled={phase === 'running' || phase === 'countdown'} onClick={() => { setMode(k); setPhase('ready'); }}>{t(`typeracer.modes.${k}.0`)}</button>
           ))}
         </div>
       </header>
@@ -292,19 +296,19 @@ const TypeRacerPage = () => {
 
           {phase === 'ready' && (
             <section className="tr-panel tr-ready">
-              <p className="tr-mode-desc">{MODES[mode].desc}</p>
+              <p className="tr-mode-desc">{t(`typeracer.modes.${mode}.1`)}</p>
               {mode === 'practice' && (
                 <div className="tr-cats">
                   {CATEGORY_KEYS.map((k) => (
-                    <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{CATEGORIES[k].label}<small>{CATEGORIES[k].items.length}개</small></button>
+                    <button key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(k)}>{catLabel(k)}<small>{t('typeracer.count', { n: CATEGORIES[k].items.length })}</small></button>
                   ))}
                 </div>
               )}
               <div className="tr-ready-row">
-                <button className="tr-go" onClick={begin}>출발하기</button>
-                <span className="tr-hint">Enter로 출발, 경기 중에는 Esc로 중단</span>
+                <button className="tr-go" onClick={begin}>{t('typeracer.go')}</button>
+                <span className="tr-hint">{t('typeracer.hint')}</span>
               </div>
-              {ghostBest > 0 && <p className="tr-ghost-note">◆ 고스트가 내 최고 기록인 {ghostBest} WPM 속도로 함께 달려요.</p>}
+              {ghostBest > 0 && <p className="tr-ghost-note">{t('typeracer.ghost_note', { wpm: ghostBest })}</p>}
             </section>
           )}
 
@@ -317,10 +321,10 @@ const TypeRacerPage = () => {
           {phase === 'running' && current && (
             <section className={`tr-panel tr-run ${shake ? 'shake' : ''}`} onClick={() => inputRef.current?.focus({ preventScroll: true })}>
               <div className="tr-hud">
-                <div className={`tr-time ${timeLeft <= 10 ? 'low' : ''}`}><b>{timeLeft}</b><span>초 남음</span></div>
+                <div className={`tr-time ${timeLeft <= 10 ? 'low' : ''}`}><b>{timeLeft}</b><span>{t('typeracer.sec_left')}</span></div>
                 <div><b>{wpm}</b><span>WPM</span></div>
-                <div><b>{acc}</b><span>% 정확도</span></div>
-                <div className={stats.combo >= 3 ? 'hot' : ''}><b>{stats.combo}</b><span>연속 무결점</span></div>
+                <div><b>{acc}</b><span>{t('typeracer.acc')}</span></div>
+                <div className={stats.combo >= 3 ? 'hot' : ''}><b>{stats.combo}</b><span>{t('typeracer.combo')}</span></div>
               </div>
               <div className="tr-timebar"><div style={{ width: `${(1 - elapsed / DURATION) * 100}%` }} /></div>
 
@@ -336,7 +340,7 @@ const TypeRacerPage = () => {
                 </code>
               </div>
               <div className="tr-next">
-                {queue.slice(idx + 1, idx + 3).map((q, i) => <code key={i}><span>다음</span>{q.cmd}</code>)}
+                {queue.slice(idx + 1, idx + 3).map((q, i) => <code key={i}><span>{t('typeracer.next')}</span>{q.cmd}</code>)}
               </div>
               <input
                 ref={inputRef}
@@ -347,11 +351,11 @@ const TypeRacerPage = () => {
                 onPaste={(e) => e.preventDefault()}
                 onDrop={(e) => e.preventDefault()}
                 autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck="false"
-                aria-label="명령어 입력"
+                aria-label={t('typeracer.input_label')}
               />
               <ul className="tr-explain" aria-live="polite">
                 {explain.map((x) => (
-                  <li key={x.id}><code>{x.cmd.split(' ').slice(0, 2).join(' ')}</code><span>{x.desc}</span>{x.clean && <em>무결점</em>}</li>
+                  <li key={x.id}><code>{x.cmd.split(' ').slice(0, 2).join(' ')}</code><span>{isEn ? x.descEn : x.desc}</span>{x.clean && <em>{t('typeracer.clean')}</em>}</li>
                 ))}
               </ul>
             </section>
@@ -361,28 +365,28 @@ const TypeRacerPage = () => {
             <section className="tr-panel tr-result">
               <div className={`tr-grade g-${final.g}`}>
                 <span className="tr-grade-letter">{final.g}</span>
-                <span className="tr-grade-title">{final.t}</span>
+                <span className="tr-grade-title">{t(`typeracer.grade.${final.g}`)}</span>
               </div>
               <div className="tr-result-main">
-                {final.isBest && <p className="tr-newbest">개인 최고 기록 경신{final.prevBest ? ` (이전 ${final.prevBest} WPM)` : ''}</p>}
+                {final.isBest && <p className="tr-newbest">{t('typeracer.new_best')}{final.prevBest ? t('typeracer.prev_best', { wpm: final.prevBest }) : ''}</p>}
                 <div className="tr-result-stats">
                   <div><b>{final.wpm}</b><span>WPM</span></div>
-                  <div><b>{final.acc}%</b><span>정확도</span></div>
-                  <div><b>{stats.cmds}</b><span>완주한 명령어</span></div>
-                  <div><b>{stats.bestCombo}</b><span>최고 연속 무결점</span></div>
+                  <div><b>{final.acc}%</b><span>{t('typeracer.accuracy')}</span></div>
+                  <div><b>{stats.cmds}</b><span>{t('typeracer.cmds_done')}</span></div>
+                  <div><b>{stats.bestCombo}</b><span>{t('typeracer.best_combo')}</span></div>
                 </div>
                 <Sparkline data={samples} best={final.prevBest} />
                 {topMissed.length > 0 && (
                   <div className="tr-missed">
-                    <span>자주 틀린 키</span>
+                    <span>{t('typeracer.missed')}</span>
                     {topMissed.map(([k, c]) => <kbd key={k}>{k}<small>{c}</small></kbd>)}
                   </div>
                 )}
                 <div className="tr-actions">
-                  <button className="tr-go" onClick={begin}>다시 달리기</button>
+                  <button className="tr-go" onClick={begin}>{t('typeracer.again')}</button>
                   {mode === 'ranked' && (isLoggedIn
-                    ? <button className="tr-ghostbtn" onClick={submitScore} disabled={submit.busy || submit.done}>{submit.busy ? '등록하는 중' : submit.done ? '랭킹에 등록됨' : '랭킹에 등록'}</button>
-                    : <Link className="tr-ghostbtn" to="/login">로그인하고 랭킹 등록</Link>)}
+                    ? <button className="tr-ghostbtn" onClick={submitScore} disabled={submit.busy || submit.done}>{t(submit.busy ? 'typeracer.submitting' : submit.done ? 'typeracer.submitted' : 'typeracer.submit')}</button>
+                    : <Link className="tr-ghostbtn" to="/login">{t('typeracer.login_submit')}</Link>)}
                 </div>
                 {submit.msg && <p className="tr-submit-msg">{submit.msg}</p>}
               </div>
@@ -392,7 +396,7 @@ const TypeRacerPage = () => {
 
         <aside className="tr-side">
           <section className="tr-board">
-            <h2>랭킹 Top 10</h2>
+            <h2>{t('typeracer.top10')}</h2>
             {leaderboard.length ? (
               <ol>
                 {leaderboard.map((it, i) => {
@@ -400,34 +404,34 @@ const TypeRacerPage = () => {
                   return (
                     <li key={i} className={`${me ? 'me' : ''} r${it.rank}`}>
                       <span className="rk">{it.rank}</span>
-                      <span className="nm" title={it.nickname}>{it.nickname}{me ? ' (나)' : ''}</span>
+                      <span className="nm" title={it.nickname}>{it.nickname}{me ? t('typeracer.me_mark') : ''}</span>
                       <span className="wp">{it.wpm}</span>
                       <span className="ac">{it.accuracy}%</span>
                     </li>
                   );
                 })}
               </ol>
-            ) : <p className="tr-empty">아직 등록된 기록이 없어요. 랭크전을 완주하고 첫 기록을 남겨보세요.</p>}
+            ) : <p className="tr-empty">{t('typeracer.no_records')}</p>}
           </section>
           {isLoggedIn && (
             <section className="tr-board">
-              <h2>내 최근 기록</h2>
+              <h2>{t('typeracer.my_recent')}</h2>
               {myHistory.length ? (
                 <ol className="hist">
                   {myHistory.map((h, i) => (
-                    <li key={i}><span className="nm">{h.updatedDate ? new Date(h.updatedDate).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}</span><span className="wp">{h.wpm}</span><span className="ac">{h.accuracy}%</span></li>
+                    <li key={i}><span className="nm">{h.updatedDate ? new Date(h.updatedDate).toLocaleString(isEn ? 'en-US' : 'ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'}</span><span className="wp">{h.wpm}</span><span className="ac">{h.accuracy}%</span></li>
                   ))}
                 </ol>
-              ) : <p className="tr-empty">랭크전 기록을 등록하면 여기에 쌓여요.</p>}
+              ) : <p className="tr-empty">{t('typeracer.no_history')}</p>}
             </section>
           )}
           <section className="tr-board tr-local">
-            <h2>이 브라우저의 최고 기록</h2>
+            <h2>{t('typeracer.local_best')}</h2>
             <ul>
-              <li><span>오늘의 코스</span><b>{localBest[`daily_${todaySeed()}`] || '-'}</b></li>
-              {CATEGORY_KEYS.map((k) => <li key={k}><span>연습 · {CATEGORIES[k].label}</span><b>{localBest[`practice_${k}`] || '-'}</b></li>)}
+              <li><span>{t('typeracer.daily')}</span><b>{localBest[`daily_${todaySeed()}`] || '-'}</b></li>
+              {CATEGORY_KEYS.map((k) => <li key={k}><span>{t('typeracer.practice_cat', { cat: catLabel(k) })}</span><b>{localBest[`practice_${k}`] || '-'}</b></li>)}
             </ul>
-            <label className="tr-sound"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> 타건음 켜기</label>
+            <label className="tr-sound"><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /> {t('typeracer.sound')}</label>
           </section>
         </aside>
       </div>

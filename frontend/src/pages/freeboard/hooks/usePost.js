@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { fetchWithAccess } from '../../../util/fetchUtil';
+import i18n from '../../../i18n';
 
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
 
@@ -22,7 +23,7 @@ export const usePost = (id) => {
     }, [id]);
 
     const handleDelete = useCallback(async () => {
-        if (!window.confirm('정말 삭제하시겠습니까?')) return false;
+        if (!window.confirm(i18n.t('board.confirm_delete'))) return false;
 
         try {
             const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/freeboard/${id}`, {
@@ -32,7 +33,7 @@ export const usePost = (id) => {
             if (res.ok) return true;
         } catch (error) {
             console.error('삭제 오류:', error);
-            alert('삭제에 실패했습니다.');
+            alert(i18n.t('board.delete_fail'));
         }
         return false;
     }, [id]);

@@ -35,6 +35,12 @@ export const getWeaponDisplayName = (itemName, level) => {
   return `${prefix}${itemName}`;
 };
 
+/** 서버에 저장된 이름(접두어 포함)에서 접두어를 떼어 기본 이름으로 */
+export const stripWeaponPrefix = (name, level) => {
+  const prefix = LEVEL_PREFIXES[Math.min(level, 20)];
+  return prefix && name?.startsWith(prefix) ? name.slice(prefix.length) : name;
+};
+
 export const getWeaponEmoji = (level) => {
   const grade = getGrade(level);
   return GRADE_WEAPON[grade].emoji;

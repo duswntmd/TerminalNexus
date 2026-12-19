@@ -2,9 +2,17 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2026-12-13)
+## 지금 상태 (2026-12-19)
 
-- 운영: `main` `7e51bb1` (2026-12-13 배포). `dev`와 같음
+- 운영: `main` `e2c98bf` (2026-12-13 배포)
+- `dev`에만 있음(배포 전, 12-19 작업):
+  - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
+  - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
+  - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
+  - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`). 둘 다 정적 HTML에도 목록이 들어감
+  - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 강화 명예의 전당 상세에서 무기 접두어가 두 번 붙던 문제 수정
+  - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨
 - 12-13 배포 뒤 확인함: 새 글·수정일·sitemap 153개, `/api/health` UP, CSP 헤더, 게시판 목록. 사람이 볼 것: 게시판 이미지·영상 첨부 표시, 영어 선택 상태에서 새로고침, Jenkins 빌드의 Health Check 단계 통과
 - 사용자가 서버에서 할 일: DB 백업 설치, 외부 감시 가입·설정 ([OPERATIONS.md](OPERATIONS.md))
@@ -21,8 +29,7 @@
 
 | 후보 | 메모 |
 |---|---|
-| 체커 온라인 대국 | 리버시 온라인(`domain/reversi`, `OnlineReversi.jsx`)과 같은 구조로 만들 수 있음 |
-| 오목 묘수풀이 추가 | `node scripts/omok-puzzles-gen.mjs 260`으로 AI 자가대국에서 뽑음, 검증은 `omok-test.mjs` |
+| 오목 묘수풀이 추가 | 지금 150문제(마지막 씨앗 20261220). `node scripts/omok-puzzles-gen.mjs 300 --append <새 씨앗>`(기존 번호 유지, 8분쯤), 검증은 `omok-test.mjs` |
 | 입문 글 추가 | `frontend/src/content/rules.js`에 항목 추가, 숫자는 `rules-test.mjs`로 엔진과 대조 |
 | 영어 번역 | 아래 "남은 일" 참고 |
 
@@ -54,8 +61,8 @@
 
 ## 남은 일
 
-- 영어 번역이 안 된 화면: 게시판, 채팅, 강화, 장기, 주식, 타자, 후원, 관리자, 과일 AI, 학습·규칙 글 본문. 영어 모드에서는 안내 띠가 뜸 (`components/KoOnlyNotice.jsx`의 목록, 번역하면 목록에서 뺀다)
-- 학습 글 보강: 운영기 11편(12-12), 명령어 글 8편(12-13: find, tar, 프로세스, 포트, vim, Docker, Git 되돌리기, 사용자·sudo) 추가. 예전 기초 14편 중 12편은 12-13에 1,600~2,400자로 보강, 남은 2편(nginx HTTPS 1,334자, SPA 사전 렌더링 1,402자)은 더 늘릴 수 있음
+- 영어 번역이 안 된 화면: 관리자, 학습·규칙 글 본문. 영어 모드에서는 안내 띠가 뜸 (`components/KoOnlyNotice.jsx`의 목록, 번역하면 목록에서 뺀다). 장기·타자·모의 주식·채팅·자유게시판·후원·강화·과일 AI·가사 맞히기는 12-19에 번역(과일 AI 답변은 자료가 한국어라 한국어로 올 수 있음)(강화의 무기·등급·옵션 이름은 저장 값이 한국어라 화면에서만 `forge/forgeText.js`로 바꿈)(주식 종목 이름·뉴스 제목은 서버 데이터라 한국어 그대로)
+- 학습 글 보강: 운영기 11편(12-12), 명령어 글 8편(12-13: find, tar, 프로세스, 포트, vim, Docker, Git 되돌리기, 사용자·sudo), 12-19에 diff·patch, 방화벽(firewalld·ufw), 502·503·504 원인 찾기, Docker Compose 입문 글 추가. 예전 기초 14편 중 12편은 12-13에 1,600~2,400자로 보강, 남은 2편(nginx HTTPS, SPA 사전 렌더링)도 12-19에 2,200자 넘게 보강
 - 애드센스 재검토 요청: 색인된 페이지가 늘어난 뒤
 - 네이버 서치어드바이저에 sitemap·RSS 제출 (사용자가 직접)
 - 푸터에 공개된 운영자 표기·이메일을 어떻게 할지 결정 (사용자 결정 대기)

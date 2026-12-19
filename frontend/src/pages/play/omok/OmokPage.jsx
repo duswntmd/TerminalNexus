@@ -57,6 +57,7 @@ const OmokPage = () => {
           </ul>
         </details>
         <Link className="tn-guide-link" to="/rules/omok-renju">{t('rules.link_omok')} →</Link>
+        <Link className="tn-guide-link" to="/rules/omok-strategy">{t('rules.link_omok_strategy')} →</Link>
       </div>
     </div>
   );

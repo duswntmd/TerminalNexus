@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { fetchWithAccess } from '../../../util/fetchUtil';
+import i18n from '../../../i18n';
 
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
 
@@ -41,7 +42,7 @@ export const useComments = (boardId) => {
 
     const handleCommentSubmit = useCallback(async () => {
         if (!commentText.trim()) {
-            alert('댓글 내용을 입력하세요.');
+            alert(i18n.t('board.comment_empty'));
             return;
         }
 
@@ -61,13 +62,13 @@ export const useComments = (boardId) => {
                 await fetchComments();
             }
         } catch (error) {
-            alert(await errorMessage(error, '댓글 작성에 실패했습니다.'));
+            alert(await errorMessage(error, i18n.t('board.comment_add_fail')));
         }
     }, [boardId, commentText, replyMode, fetchComments]);
 
     const handleCommentEdit = useCallback(async (commentId) => {
         if (!editMode.text.trim()) {
-            alert('댓글 내용을 입력하세요.');
+            alert(i18n.t('board.comment_empty'));
             return;
         }
 
@@ -83,12 +84,12 @@ export const useComments = (boardId) => {
                 await fetchComments();
             }
         } catch (error) {
-            alert(await errorMessage(error, '댓글 수정에 실패했습니다.'));
+            alert(await errorMessage(error, i18n.t('board.comment_edit_fail')));
         }
     }, [boardId, editMode, fetchComments]);
 
     const handleCommentDelete = useCallback(async (commentId) => {
-        if (!window.confirm('정말 삭제하시겠습니까?')) return;
+        if (!window.confirm(i18n.t('board.confirm_delete'))) return;
 
         try {
             const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/freeboard/${boardId}/comments/${commentId}`, {
@@ -97,7 +98,7 @@ export const useComments = (boardId) => {
 
             if (res.ok) await fetchComments();
         } catch (error) {
-            alert(await errorMessage(error, '댓글 삭제에 실패했습니다.'));
+            alert(await errorMessage(error, i18n.t('board.comment_delete_fail')));
         }
     }, [boardId, fetchComments]);
 

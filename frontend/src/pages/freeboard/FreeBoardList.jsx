@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchWithAccess } from '../../util/fetchUtil';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Container,
@@ -37,6 +38,7 @@ const darkSx = {
 };
 
 const FreeBoardList = () => {
+  const { t } = useTranslation();
   const [data, setData] = useState({ dtoList: [], pageList: [], page: 1, totalPage: 1 });
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -88,8 +90,8 @@ const FreeBoardList = () => {
   return (
     <>
       <Helmet>
-        <title>자유게시판 - TerminalNexus | 개발자 커뮤니티</title>
-        <meta name="description" content="TerminalNexus 개발자 커뮤니티 자유게시판. 기술 질문, 정보 공유, 프로젝트 협업 등 다양한 주제로 소통하세요." />
+        <title>{t('board.meta_title')}</title>
+        <meta name="description" content={t('board.meta_desc')} />
         <link rel="canonical" href="https://tnhub.kr/freeboard" />
       </Helmet>
 
@@ -110,7 +112,7 @@ const FreeBoardList = () => {
                 variant="h3" component="h1" fontWeight={800}
                 sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', fontSize: { xs: '2rem', md: '2.4rem' } }}
               >
-                자유게시판
+                {t('board.title')}
               </Typography>
             </Box>
             <Button
@@ -126,7 +128,7 @@ const FreeBoardList = () => {
                 transition: 'all 0.2s',
               }}
             >
-              글쓰기
+              {t('board.write')}
             </Button>
           </Box>
 
@@ -142,10 +144,10 @@ const FreeBoardList = () => {
           >
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="center">
               <FormControl sx={{ minWidth: 160 }}>
-                <InputLabel sx={{ color: 'var(--tn-text-3)', '&.Mui-focused': { color: 'var(--tn-tape)' } }}>검색 조건</InputLabel>
+                <InputLabel sx={{ color: 'var(--tn-text-3)', '&.Mui-focused': { color: 'var(--tn-tape)' } }}>{t('board.search_type')}</InputLabel>
                 <Select
                   value={searchType}
-                  label="검색 조건"
+                  label={t('board.search_type')}
                   onChange={(e) => setSearchType(e.target.value)}
                   sx={{
                     ...darkSx['& .MuiOutlinedInput-root'],
@@ -163,12 +165,8 @@ const FreeBoardList = () => {
                   }}
                 >
                   {[
-                    { value: 'tcw', label: '제목+내용+작성자' },
-                    { value: 'tc', label: '제목+내용' },
-                    { value: 't', label: '제목만' },
-                    { value: 'c', label: '내용만' },
-                    { value: 'w', label: '작성자만' },
-                  ].map(({ value, label }) => (
+                    'tcw', 'tc', 't', 'c', 'w',
+                  ].map((value) => ({ value, label: t(`board.types.${value}`) })).map(({ value, label }) => (
                     <MenuItem key={value} value={value} sx={{ '&:hover': { bgcolor: 'rgba(242,194,48,0.08)' } }}>
                       {label}
                     </MenuItem>
@@ -178,11 +176,11 @@ const FreeBoardList = () => {
 
               <TextField
                 fullWidth
-                label="검색어"
+                label={t('board.keyword')}
                 variant="outlined"
                 value={searchKeyword}
                 onChange={(e) => setSearchKeyword(e.target.value)}
-                placeholder="검색어를 입력하세요"
+                placeholder={t('board.keyword_ph')}
                 sx={darkSx}
               />
 
@@ -198,7 +196,7 @@ const FreeBoardList = () => {
                     '&:hover': { bgcolor: 'var(--tn-tape)' },
                   }}
                 >
-                  검색
+                  {t('board.search')}
                 </Button>
                 <Button
                   variant="outlined"
@@ -210,7 +208,7 @@ const FreeBoardList = () => {
                     '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.04)' },
                   }}
                 >
-                  초기화
+                  {t('board.reset')}
                 </Button>
               </Stack>
             </Stack>
@@ -228,7 +226,7 @@ const FreeBoardList = () => {
               borderBottom: 'none',
             }}
           >
-            {['번호', '제목', '작성자', '작성일', '조회'].map((label) => (
+            {t('board.head', { returnObjects: true }).map((label) => (
               <Typography key={label} sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
                 {label}
               </Typography>
@@ -262,14 +260,14 @@ const FreeBoardList = () => {
                   <Typography sx={{ color: 'var(--tn-text-2)', fontSize: { xs: '0.78rem', md: '0.82rem' } }}>{dto.writerNickname}</Typography>
                   <Typography sx={{ color: 'var(--tn-text-3)', fontSize: { xs: '0.76rem', md: '0.8rem' } }}>{new Date(dto.regDate).toLocaleDateString()}</Typography>
                   <Typography sx={{ color: 'var(--tn-text-3)', fontSize: { xs: '0.76rem', md: '0.8rem' } }}>
-                    <Box component="span" sx={{ display: { md: 'none' } }}>조회 </Box>{dto.viewCount}
+                    <Box component="span" sx={{ display: { md: 'none' } }}>{t('board.views_short')}</Box>{dto.viewCount}
                   </Typography>
                 </Box>
               ))
             ) : (
               <Box sx={{ py: 8, textAlign: 'center' }}>
                 <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.9rem' }}>
-                  {keyword ? `'${keyword}'에 대한 검색 결과가 없습니다.` : '등록된 게시글이 없습니다.'}
+                  {keyword ? t('board.no_result', { q: keyword }) : t('board.no_posts')}
                 </Typography>
               </Box>
             )}

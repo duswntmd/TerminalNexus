@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Helmet } from 'react-helmet-async';
 import { useSearchParams } from 'react-router-dom';
 import { Client } from '@stomp/stompjs';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../context/AuthContext';
 import { fetchWithAccessRaw } from '../../../util/fetchUtil';
 import StockChart from './StockChart.jsx';
@@ -14,6 +15,7 @@ import './Stock.css';
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 
 const StockPage = () => {
+  const { t: tr } = useTranslation();
   const { isLoggedIn, user } = useAuth();
   const [params, setParams] = useSearchParams();
 
@@ -136,7 +138,7 @@ const StockPage = () => {
   };
 
   const resetAccount = async () => {
-    if (!window.confirm('계좌를 처음 상태(현금 1,000,000원)로 되돌릴까요? 보유 주식, 미체결 주문, 체결 내역이 모두 사라집니다.')) return;
+    if (!window.confirm(tr('stock.confirm_reset'))) return;
     const res = await fetchWithAccessRaw('/api/stock/reset', { method: 'POST' });
     if (res.ok) afterOrder();
   };
@@ -168,27 +170,27 @@ const StockPage = () => {
   return (
     <div className="st-page">
       <Helmet>
-        <title>모의 주식 거래소 - TerminalNexus</title>
-        <meta name="description" content="가상 머니로 즐기는 모의 주식 거래소. 실시간 시세, 10단 호가, 캔들 차트, 지정가·시장가 주문, 수익률 랭킹." />
+        <title>{tr('stock.meta_title')}</title>
+        <meta name="description" content={tr('stock.meta_desc')} />
       </Helmet>
 
       <div className="st-container">
         {/* 상단: 장 상태 + 내 계좌 요약 */}
         <div className="st-topbar">
           <div>
-            <h1 className="st-title">📈 모의 주식 거래소</h1>
+            <h1 className="st-title">{tr('stock.title')}</h1>
             <p className="st-sub">
-              <span className={`st-dot ${connected ? 'on' : ''}`} /> 장 운영 중 · 마감까지 <b>{mm}:{ss}</b>
-              <span className="st-sub-note"> (1시간 = 1거래일, 종가가 다음 기준가)</span>
+              <span className={`st-dot ${connected ? 'on' : ''}`} /> {tr('stock.market_open')} <b>{mm}:{ss}</b>
+              <span className="st-sub-note">{tr('stock.day_note')}</span>
             </p>
           </div>
           {live && (
             <div className="st-summary">
-              <div><span>총자산</span><b>{fmt(live.total)}</b></div>
-              <div><span>평가손익</span><b className={tone(live.evalProfit)}>{signed(live.evalProfit)}</b></div>
-              <div><span>실현손익</span><b className={tone(live.realizedProfit)}>{signed(live.realizedProfit ?? 0)}</b></div>
-              <div><span>수익률</span><b className={tone(live.rate)}>{pct(live.rate)}</b></div>
-              <div><span>주문가능</span><b>{fmt(live.cash)}</b></div>
+              <div><span>{tr('stock.sum.total')}</span><b>{fmt(live.total)}</b></div>
+              <div><span>{tr('stock.sum.eval')}</span><b className={tone(live.evalProfit)}>{signed(live.evalProfit)}</b></div>
+              <div><span>{tr('stock.sum.realized')}</span><b className={tone(live.realizedProfit)}>{signed(live.realizedProfit ?? 0)}</b></div>
+              <div><span>{tr('stock.sum.rate')}</span><b className={tone(live.rate)}>{pct(live.rate)}</b></div>
+              <div><span>{tr('stock.sum.cash')}</span><b>{fmt(live.cash)}</b></div>
             </div>
           )}
         </div>
@@ -203,19 +205,19 @@ const StockPage = () => {
             <div className={`st-head-price ${tone(stock.changeAmount)}`}>
               <b>{fmt(stock.currentPrice)}</b>
               <span>{arrow(stock.changeAmount)} {fmt(Math.abs(stock.changeAmount))} ({pct(stock.changeRate)})</span>
-              {stock.upperLimitHit && <em className="st-limit-tag up">상한가</em>}
-              {stock.lowerLimitHit && <em className="st-limit-tag down">하한가</em>}
+              {stock.upperLimitHit && <em className="st-limit-tag up">{tr('stock.upper')}</em>}
+              {stock.lowerLimitHit && <em className="st-limit-tag down">{tr('stock.lower')}</em>}
             </div>
             <dl className="st-head-stats">
-              <div><dt>시가</dt><dd className={tone(stock.open - stock.previousClose)}>{fmt(stock.open)}</dd></div>
-              <div><dt>고가</dt><dd className={tone(stock.high - stock.previousClose)}>{fmt(stock.high)}</dd></div>
-              <div><dt>저가</dt><dd className={tone(stock.low - stock.previousClose)}>{fmt(stock.low)}</dd></div>
-              <div><dt>기준가</dt><dd>{fmt(stock.previousClose)}</dd></div>
-              <div><dt>상한가</dt><dd className="up">{fmt(stock.upperLimit)}</dd></div>
-              <div><dt>하한가</dt><dd className="down">{fmt(stock.lowerLimit)}</dd></div>
-              <div><dt>거래량</dt><dd>{fmt(stock.volume)}</dd></div>
-              <div><dt>거래대금</dt><dd>{fmtBig(stock.tradeValue)}</dd></div>
-              <div><dt>시가총액</dt><dd>{fmtBig(stock.marketCap)}</dd></div>
+              <div><dt>{tr('stock.info.open')}</dt><dd className={tone(stock.open - stock.previousClose)}>{fmt(stock.open)}</dd></div>
+              <div><dt>{tr('stock.info.high')}</dt><dd className={tone(stock.high - stock.previousClose)}>{fmt(stock.high)}</dd></div>
+              <div><dt>{tr('stock.info.low')}</dt><dd className={tone(stock.low - stock.previousClose)}>{fmt(stock.low)}</dd></div>
+              <div><dt>{tr('stock.info.base')}</dt><dd>{fmt(stock.previousClose)}</dd></div>
+              <div><dt>{tr('stock.info.upper')}</dt><dd className="up">{fmt(stock.upperLimit)}</dd></div>
+              <div><dt>{tr('stock.info.lower')}</dt><dd className="down">{fmt(stock.lowerLimit)}</dd></div>
+              <div><dt>{tr('stock.info.volume')}</dt><dd>{fmt(stock.volume)}</dd></div>
+              <div><dt>{tr('stock.info.value')}</dt><dd>{fmtBig(stock.tradeValue)}</dd></div>
+              <div><dt>{tr('stock.info.cap')}</dt><dd>{fmtBig(stock.marketCap)}</dd></div>
               {detail && <div><dt>PER / PBR</dt><dd>{detail.per} / {detail.pbr}</dd></div>}
             </dl>
           </div>
@@ -225,11 +227,11 @@ const StockPage = () => {
           {/* 종목 리스트 */}
           <div className="st-panel st-list">
             <div className="st-panel-title st-list-title">
-              종목
-              <button type="button" className={`st-watch-filter${onlyWatch ? ' is-on' : ''}`} aria-pressed={onlyWatch} onClick={() => setOnlyWatch((v) => !v)}>★ 관심{watch.length ? ` ${watch.length}` : ''}</button>
+              {tr('stock.list_title')}
+              <button type="button" className={`st-watch-filter${onlyWatch ? ' is-on' : ''}`} aria-pressed={onlyWatch} onClick={() => setOnlyWatch((v) => !v)}>{tr('stock.watch')}{watch.length ? ` ${watch.length}` : ''}</button>
             </div>
             <div className="st-list-body">
-              {onlyWatch && !watch.length && <p className="st-empty">종목 이름 옆 ☆를 눌러 관심종목을 모아 보세요.</p>}
+              {onlyWatch && !watch.length && <p className="st-empty">{tr('stock.watch_empty')}</p>}
               {[...stocks].sort((a, b) => watch.includes(b.ticker) - watch.includes(a.ticker))
                 .filter((s) => !onlyWatch || watch.includes(s.ticker)).map((s) => (
                 <button key={s.ticker} type="button" className={`st-list-row${s.ticker === ticker ? ' is-active' : ''}`} onClick={() => select(s.ticker)}>
@@ -237,12 +239,12 @@ const StockPage = () => {
                     role="checkbox"
                     tabIndex={0}
                     aria-checked={watch.includes(s.ticker)}
-                    aria-label={`${s.name} 관심종목`}
+                    aria-label={tr('stock.watch_label', { name: s.name })}
                     className={`st-star${watch.includes(s.ticker) ? ' is-on' : ''}`}
                     onClick={(e) => { e.stopPropagation(); toggleWatch(s.ticker); }}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); toggleWatch(s.ticker); } }}
                   >{watch.includes(s.ticker) ? '★' : '☆'}</span>
-                  <span className="st-list-name"><b>{s.name}</b><small>{s.ticker} · 거래량 {fmtBig(s.volume)}</small></span>
+                  <span className="st-list-name"><b>{s.name}</b><small>{s.ticker} · {tr('stock.volume_short', { v: fmtBig(s.volume) })}</small></span>
                   <span className={`st-list-price ${tone(s.changeAmount)}`}>
                     <b key={s.currentPrice} className="st-flash">{fmt(s.currentPrice)}</b>
                     <small>{pct(s.changeRate)}</small>
@@ -257,16 +259,16 @@ const StockPage = () => {
             <div className="st-panel">
               <div className="st-chart-head">
                 <div className="st-seg small">
-                  <button type="button" className={interval === 'M1' ? 'is-active' : ''} onClick={() => setIntervalKey('M1')}>1분</button>
-                  <button type="button" className={interval === 'D1' ? 'is-active' : ''} onClick={() => setIntervalKey('D1')} title="1시간 = 1거래일">일봉</button>
+                  <button type="button" className={interval === 'M1' ? 'is-active' : ''} onClick={() => setIntervalKey('M1')}>{tr('stock.m1')}</button>
+                  <button type="button" className={interval === 'D1' ? 'is-active' : ''} onClick={() => setIntervalKey('D1')} title={tr('stock.d1_title')}>{tr('stock.d1')}</button>
                 </div>
               </div>
               <StockChart candles={candles} resetKey={`${ticker}-${interval}`} />
             </div>
             <div className="st-panel st-ticks">
-              <div className="st-panel-title">실시간 체결</div>
+              <div className="st-panel-title">{tr('stock.ticks')}</div>
               <table className="st-table compact">
-                <thead><tr><th>시각</th><th>체결가</th><th>등락</th><th>체결량</th></tr></thead>
+                <thead><tr>{tr('stock.tick_head', { returnObjects: true }).map((h) => <th key={h}>{h}</th>)}</tr></thead>
                 <tbody>
                   {ticks.slice(0, 12).map((t, i) => (
                     <tr key={`${t.time}-${i}`}>
@@ -304,7 +306,7 @@ const StockPage = () => {
         />
 
         <p className="st-footnote">
-          가상 머니로 하는 모의 투자입니다. 실제 돈·실제 주식과 관계없습니다. 수수료 0.015% · 매도 시 거래세 0.18% · 상·하한가 ±30%
+          {tr('stock.disclaimer')}
         </p>
       </div>
     </div>

@@ -5,17 +5,19 @@ import {
   HASH_ALGOS, REGEX_FLAGS, decodeBase64, decodeJwt, decodeUrl, encodeBase64, encodeUrl, formatJson,
   hashAll, matchHash, parseTimestamp, regexSegments, timestampInfo,
 } from './devToolsLogic';
+import { diffLines, toUnified } from './diffLogic';
+import { entropyBits, makeHex, makePassword, makeUuid, strengthOf } from './randomLogic';
 
 const REGEX_TIMEOUT_MS = 1500;
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
-const Output = ({ text }) => (
+const Output = ({ text, wrap = true }) => (
   <>
     <div className="tl-code-head">
       <p className="tl-sub">{useTranslation().t('tools.result')}</p>
       <Copy text={text} />
     </div>
-    <pre className="tl-pre tl-wrap">{text}</pre>
+    <pre className={`tl-pre ${wrap ? "tl-wrap" : ""}`}>{text}</pre>
   </>
 );
 
@@ -364,6 +366,149 @@ export const HashTool = () => {
       {match && <p className="tl-ok">{t('tools.hash.matched', { algo: match })}</p>}
       {match === false && <p className="tl-error" role="alert">{t('tools.hash.mismatch')}</p>}
       <p className="tl-note">{t('tools.hash.md5_note')}</p>
+    </>
+  );
+};
+
+/* ── 텍스트 비교 (diff) ── */
+const DIFF_A = 'server {\n    listen 80;\n    server_name example.com;\n    root /var/www/html;\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}';
+const DIFF_B = 'server {\n    listen 443 ssl;\n    server_name example.com;\n    ssl_certificate /etc/ssl/example.crt;\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}';
+
+const DiffText = ({ row }) => (row.words
+  ? row.words.map((w, k) => (w.c ? <mark key={k}>{w.t}</mark> : <React.Fragment key={k}>{w.t}</React.Fragment>))
+  : row.text);
+
+export const DiffTool = () => {
+  const { t } = useTranslation();
+  const [left, setLeft] = useState(DIFF_A);
+  const [right, setRight] = useState(DIFF_B);
+  const [ignoreSpace, setIgnoreSpace] = useState(false);
+  const [ignoreCase, setIgnoreCase] = useState(false);
+  const [onlyChanges, setOnlyChanges] = useState(false);
+  const [unified, setUnified] = useState(false);
+  const result = useMemo(() => diffLines(left, right, { ignoreSpace, ignoreCase }), [left, right, ignoreSpace, ignoreCase]);
+  const patch = useMemo(() => (result.rows && unified ? toUnified(result.rows) : ''), [result, unified]);
+  const swap = () => { setLeft(right); setRight(left); };
+
+  const rows = result.rows ? (onlyChanges ? result.rows.filter((r) => r.type !== 'same') : result.rows) : [];
+  return (
+    <>
+      <div className="tl-grid tl-diff-inputs">
+        <label className="tl-field">
+          <span>{t('tools.diff.left')}</span>
+          <textarea className="tl-area" rows={10} value={left} onChange={(e) => setLeft(e.target.value)} spellCheck="false" />
+        </label>
+        <label className="tl-field">
+          <span>{t('tools.diff.right')}</span>
+          <textarea className="tl-area" rows={10} value={right} onChange={(e) => setRight(e.target.value)} spellCheck="false" />
+        </label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={ignoreSpace} onChange={(e) => setIgnoreSpace(e.target.checked)} />{t('tools.diff.ignore_space')}</label>
+        <label><input type="checkbox" checked={ignoreCase} onChange={(e) => setIgnoreCase(e.target.checked)} />{t('tools.diff.ignore_case')}</label>
+        <label><input type="checkbox" checked={onlyChanges} onChange={(e) => setOnlyChanges(e.target.checked)} />{t('tools.diff.only_changes')}</label>
+        <label><input type="checkbox" checked={unified} onChange={(e) => setUnified(e.target.checked)} />{t('tools.diff.unified')}</label>
+        <button type="button" className="tl-copy" onClick={swap}>{t('tools.diff.swap')}</button>
+      </div>
+      {result.error && <p className="tl-error" role="alert">{t('tools.diff.too_many')}</p>}
+      {result.rows && (
+        <>
+          <p className="tl-diff-stats" aria-live="polite">
+            {result.added === 0 && result.removed === 0
+              ? t('tools.diff.identical')
+              : <><b className="add">+{result.added}</b> <b className="del">−{result.removed}</b> <span>{t('tools.diff.same_n', { n: result.same })}</span></>}
+          </p>
+          {unified ? (patch && <Output text={patch} wrap={false} />) : rows.length > 0 && (
+            <div className="tl-diff" role="table" aria-label={t('tools.result')}>
+              {rows.map((r, k) => (
+                <div key={k} role="row" className={`tl-diff-row ${r.type}`}>
+                  <span className="ln" role="cell">{r.a ?? ''}</span>
+                  <span className="ln" role="cell">{r.b ?? ''}</span>
+                  <span className="sign" role="cell" aria-label={t(`tools.diff.${r.type}`)}>{r.type === 'add' ? '+' : r.type === 'del' ? '−' : ''}</span>
+                  <code role="cell"><DiffText row={r} /></code>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <p className="tl-note">{t('tools.diff.note')}</p>
+    </>
+  );
+};
+
+/* ── 비밀번호·UUID 생성 ── */
+const PW_SETS = ['lower', 'upper', 'digit', 'symbol'];
+const genList = (o) => Array.from({ length: o.count }, () => (
+  o.mode === 'uuid' ? makeUuid()
+    : o.mode === 'hex' ? makeHex(o.bytes)
+      : makePassword(o.length, o.sets, { noAmbiguous: o.noAmbiguous })
+)).filter(Boolean);
+
+export const RandomTool = () => {
+  const { t } = useTranslation();
+  const [opt, setOpt] = useState({ mode: 'password', length: 20, sets: PW_SETS, noAmbiguous: true, count: 5, bytes: 32 });
+  const [list, setList] = useState(() => genList(opt));
+  const update = (patch) => { const next = { ...opt, ...patch }; setOpt(next); setList(genList(next)); };
+  const toggleSet = (k) => update({ sets: opt.sets.includes(k) ? opt.sets.filter((x) => x !== k) : PW_SETS.filter((x) => x === k || opt.sets.includes(x)) });
+  const bits = opt.mode === 'password' ? entropyBits(opt.length, opt.sets, { noAmbiguous: opt.noAmbiguous }) : opt.mode === 'hex' ? opt.bytes * 8 : 122;
+  const strength = strengthOf(bits);
+
+  return (
+    <>
+      <div className="tl-seg-row" role="radiogroup" aria-label={t('tools.random.mode')}>
+        {['password', 'uuid', 'hex'].map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={opt.mode === m} className={`tl-copy ${opt.mode === m ? 'is-on' : ''}`} onClick={() => update({ mode: m })}>
+            {t(`tools.random.mode_${m}`)}
+          </button>
+        ))}
+      </div>
+      {opt.mode === 'password' && (
+        <>
+          <div className="tl-grid">
+            <label className="tl-field">
+              <span>{t('tools.random.length', { n: opt.length })}</span>
+              <input type="range" min={8} max={64} value={opt.length} onChange={(e) => update({ length: Number(e.target.value) })} />
+            </label>
+          </div>
+          <div className="tl-checks">
+            {PW_SETS.map((k) => (
+              <label key={k}><input type="checkbox" checked={opt.sets.includes(k)} onChange={() => toggleSet(k)} />{t(`tools.random.set_${k}`)}</label>
+            ))}
+            <label><input type="checkbox" checked={opt.noAmbiguous} onChange={(e) => update({ noAmbiguous: e.target.checked })} />{t('tools.random.no_ambiguous')}</label>
+          </div>
+        </>
+      )}
+      {opt.mode === 'hex' && (
+        <div className="tl-grid">
+          <label className="tl-field">
+            <span>{t('tools.random.bytes')}</span>
+            <select value={opt.bytes} onChange={(e) => update({ bytes: Number(e.target.value) })}>
+              {[16, 32, 64].map((b) => <option key={b} value={b}>{t('tools.random.bytes_opt', { b, c: b * 2 })}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="tl-checks">
+        <label className="tl-inline">
+          {t('tools.random.count')}
+          <select value={opt.count} onChange={(e) => update({ count: Number(e.target.value) })}>
+            {[1, 5, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <button type="button" className="tl-copy" onClick={() => setList(genList(opt))}>{t('tools.random.again')}</button>
+      </div>
+      {opt.mode === 'password' && !list.length
+        ? <p className="tl-error" role="alert">{t('tools.random.need_set')}</p>
+        : (
+          <>
+            <p className={`tl-strength ${strength}`}>
+              {t('tools.random.entropy', { n: bits })} · <b>{t(`tools.random.st_${strength}`)}</b>
+            </p>
+            <Output text={list.join('\n')} wrap={false} />
+          </>
+        )}
+      <p className="tl-note">{t('tools.random.note')}</p>
     </>
   );
 };

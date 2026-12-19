@@ -146,3 +146,9 @@
   .ck-setup { padding: 16px; }
   .ck-choice small { font-size: 0.7rem; }
 }
+
+/* 온라인 대국: 남은 시간 */
+.ck-clock { margin-left: 8px; font-family: var(--tn-mono); color: var(--tn-text-2); }
+.ck-clock.is-low { color: var(--tn-red); font-weight: 700; }
+.ck-player-name em { margin-left: 4px; font-style: normal; }
+.ck-side .rv-chat button { white-space: nowrap; }

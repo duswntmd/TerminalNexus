@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
 import {
   Box,
   Container,
@@ -33,21 +34,16 @@ const darkInput = {
 };
 
 const FruitAIPage = () => {
+  const { t } = useTranslation();
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const exampleQuestions = [
-    '비타민C가 많은 과일은?',
-    '소화에 좋은 과일 추천해줘',
-    '운동 후 먹으면 좋은 과일은?',
-    '피부에 좋은 과일 알려줘',
-    '면역력 강화에 도움되는 과일은?',
-  ];
+  const exampleQuestions = t('fruit.examples', { returnObjects: true });
 
   const handleAsk = async () => {
-    if (!question.trim()) { setError('질문을 입력해주세요.'); return; }
+    if (!question.trim()) { setError(t('fruit.need_question')); return; }
     setLoading(true);
     setError('');
     setAnswer(null);
@@ -61,7 +57,7 @@ const FruitAIPage = () => {
     } catch (err) {
       // 길이 초과(400)·하루 한도(429)는 서버가 보낸 안내문을 그대로 보여 준다
       const msg = await err?.response?.json?.().then((b) => b?.message).catch(() => null);
-      setError(msg || (err?.response?.status === 429 ? '요청이 너무 잦아요. 잠시 뒤 다시 시도해 주세요.' : 'AI 답변을 가져오는 중 오류가 발생했습니다.'));
+      setError(msg || (err?.response?.status === 429 ? t('fruit.too_many') : t('fruit.error')));
     } finally {
       setLoading(false);
     }
@@ -74,8 +70,8 @@ const FruitAIPage = () => {
   return (
     <>
       <Helmet>
-        <title>과일 효능 AI - TerminalNexus | Gemini AI 기반 과일 정보</title>
-        <meta name="description" content="Gemini AI를 활용한 RAG 시스템으로 과일 효능에 대해 질문하고 정확한 답변을 받아보세요." />
+        <title>{t('fruit.meta_title')}</title>
+        <meta name="description" content={t('fruit.meta_desc')} />
         <link rel="canonical" href="https://tnhub.kr/fruit-ai" />
       </Helmet>
 
@@ -109,11 +105,12 @@ const FruitAIPage = () => {
                 background: 'linear-gradient(to right, #fff 40%, #a1a1aa)',
                 WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
               }}>
-                🍎 과일 효능 AI
+                {t('fruit.title')}
               </span>
             </Typography>
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: { xs: '0.95rem', md: '1.05rem' }, lineHeight: 1.75, maxWidth: 560, mx: 'auto' }}>
-              Gemini AI 기반 RAG 시스템으로 과일의 효능, 영양소, 건강 정보를 정확하게 알려드립니다.
+              {t('fruit.lead')}
+              {t('fruit.ko_note') && <><br />{t('fruit.ko_note')}</>}
             </Typography>
           </Container>
         </Box>
@@ -132,13 +129,13 @@ const FruitAIPage = () => {
             }}
           >
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', mb: 2.5 }}>
-              무엇이 궁금하신가요?
+              {t('fruit.ask_label')}
             </Typography>
 
             <Box display="flex" gap={2} mb={3}>
               <TextField
                 fullWidth
-                placeholder="예: 비타민C가 많은 과일은 무엇인가요?"
+                placeholder={t('fruit.placeholder')}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 onKeyPress={handleKeyPress}
@@ -163,14 +160,14 @@ const FruitAIPage = () => {
                   transition: 'all 0.2s',
                 }}
               >
-                {loading ? '생각 중...' : '질문하기'}
+                {loading ? t('fruit.thinking') : t('fruit.ask')}
               </Button>
             </Box>
 
             {/* 예시 질문 */}
             <Box>
               <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem', fontWeight: 600, letterSpacing: 1, textTransform: 'uppercase', mb: 1.5 }}>
-                예시 질문
+                {t('fruit.example_title')}
               </Typography>
               <Stack direction="row" flexWrap="wrap" gap={1}>
                 {exampleQuestions.map((example, i) => (
@@ -211,14 +208,14 @@ const FruitAIPage = () => {
               <Stack direction="row" alignItems="center" spacing={1} mb={3}>
                 <AutoAwesomeIcon sx={{ color: '#34d399', fontSize: '1.2rem' }} />
                 <Typography fontWeight={700} sx={{ color: '#f4f4f5', fontSize: '1rem' }}>
-                  AI 답변
+                  {t('fruit.answer')}
                 </Typography>
               </Stack>
 
               {/* 질문 */}
               <Box sx={{ p: 2, mb: 3, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
                 <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, mb: 0.8 }}>
-                  질문
+                  {t('fruit.question')}
                 </Typography>
                 <Typography sx={{ color: '#e4e4e7', fontWeight: 600, fontSize: '0.95rem' }}>
                   {answer.question}
@@ -237,7 +234,7 @@ const FruitAIPage = () => {
                 <>
                   <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)', mb: 3 }} />
                   <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, mb: 2.5 }}>
-                    📚 참고한 과일 정보
+                    {t('fruit.refs')}
                   </Typography>
                   <Box display="grid" gridTemplateColumns={{ xs: '1fr', md: 'repeat(2, 1fr)' }} gap={2}>
                     {answer.relatedFruits.map((fruit) => (
@@ -253,11 +250,11 @@ const FruitAIPage = () => {
                           🍃 {fruit.name} ({fruit.englishName})
                         </Typography>
                         <Box mb={1.5}>
-                          <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, mb: 0.5 }}>효능</Typography>
+                          <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, mb: 0.5 }}>{t('fruit.benefits')}</Typography>
                           <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.85rem', lineHeight: 1.7 }}>{fruit.benefits}</Typography>
                         </Box>
                         <Box mb={2}>
-                          <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, mb: 0.5 }}>영양소</Typography>
+                          <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 1, mb: 0.5 }}>{t('fruit.nutrients')}</Typography>
                           <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.85rem', lineHeight: 1.7 }}>{fruit.nutrients}</Typography>
                         </Box>
                         <Stack direction="row" gap={1} flexWrap="wrap">
@@ -282,15 +279,12 @@ const FruitAIPage = () => {
               }}
             >
               <Typography sx={{ color: 'var(--tn-tape)', fontWeight: 700, mb: 2, fontSize: '0.95rem' }}>
-                🤖 RAG 시스템이란?
+                {t('fruit.rag_title')}
               </Typography>
-              <Typography sx={{ color: 'var(--tn-text-3)', lineHeight: 1.8, fontSize: '0.9rem', mb: 1.5 }}>
-                RAG(Retrieval-Augmented Generation)는 대규모 언어 모델(LLM)이 단독으로 답변하는 것이 아니라,{' '}
-                <strong style={{ color: 'var(--tn-text-2)' }}>외부 데이터베이스에서 관련 정보를 먼저 검색</strong>하고 이를 활용해 더욱{' '}
-                <strong style={{ color: 'var(--tn-text-2)' }}>정확하고 신뢰할 수 있는 답변</strong>을 생성하는 방식입니다.
-              </Typography>
+              <Typography className="fruit-rag" sx={{ color: 'var(--tn-text-3)', lineHeight: 1.8, fontSize: '0.9rem', mb: 1.5, '& strong': { color: 'var(--tn-text-2)' } }}
+                dangerouslySetInnerHTML={{ __html: t('fruit.rag_p1') }} />
               <Typography sx={{ color: 'var(--tn-text-3)', lineHeight: 1.8, fontSize: '0.9rem' }}>
-                이 시스템은 과일 효능 데이터베이스에서 관련 정보를 검색한 후, Gemini AI가 해당 정보를 바탕으로 자연스럽고 이해하기 쉬운 답변을 생성합니다.
+                {t('fruit.rag_p2')}
               </Typography>
             </Box>
           )}

@@ -9,8 +9,8 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 서버 학습 글 | `/learn` | - | 33편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 22편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
-| 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문. 원문 `frontend/src/content/rules.js` |
+| 서버 학습 글 | `/learn` | - | 37편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 26편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
+| 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문, 체스 체크메이트 패턴(국면은 `CHESS_MATES`, rules-test가 엔진으로 메이트 확인). 원문 `frontend/src/content/rules.js` |
 | 리눅스마스터 2급 | `/cert` | - | 3과목 150문항, 미니 모의고사. 이용권 결제는 기본 꺼짐 |
 | 리눅스 실습 | `/play/linux` | - | 브라우저에서 동작하는 Rocky Linux 9.6 셸 |
 
@@ -18,7 +18,7 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 개발·인프라 도구 | `/tools` | - | 12종 (JSON, Base64, JWT, 타임스탬프, 정규식, 해시, 서브넷, RAID, cron, chmod, nginx 설정 생성 등). 입력값을 서버로 보내지 않음 |
+| 개발·인프라 도구 | `/tools` | - | 18종 (JSON, Base64, JWT, 타임스탬프, 정규식, 해시, 텍스트 비교(diff), 비밀번호·UUID 생성, 서브넷, 포트 번호 조회, HTTP 상태 코드, RAID, cron, chmod, nginx 설정·systemd 서비스 파일 생성, docker run→compose 변환 등). 입력값을 서버로 보내지 않음 |
 | 로또 6/45 | `/lotto` | 쓰기 | 당첨번호 자동 갱신, 통계, 번호 생성. 내 번호 저장·결과 알림은 로그인 |
 | ARC Raiders 정보 | `/games/arc-raiders` | - | 맵·적·무기·재료·퀘스트 (MetaForge 중계) |
 | 롤 전적 검색 | `/games/lol` | - | 소환사 전적·랭크·챔피언 (Riot API, 서버에 키가 있어야 동작) |
@@ -40,9 +40,9 @@
 | 모의 주식 | `/play/stock` | | | 매매는 로그인 | 아래 따로 설명 |
 | 장기 | `/play/janggi` | 3단계 | ✓ | ✓ | 코드 주석 (`janggi/engine.js`) |
 | 체스 | `/play/chess` | 3단계 | ✓ | ✓ | 코드 주석 (`chess/`) |
-| 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 50문제) |
+| 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 150문제, 늘릴 때는 `omok-puzzles-gen.mjs 300 --append 씨앗`으로 번호 유지) |
 | 리버시 | `/play/reversi` | 3단계 | ✓ | ✓ | [reversi/RULES.md](../frontend/src/pages/play/reversi/RULES.md) |
-| 체커 | `/play/checkers` | 3단계 | ✓ | | [checkers/RULES.md](../frontend/src/pages/play/checkers/RULES.md) |
+| 체커 | `/play/checkers` | 3단계 | ✓ | ✓ | [checkers/RULES.md](../frontend/src/pages/play/checkers/RULES.md). 온라인(`?mode=online`)은 리버시 온라인과 같은 방식: 서버 `domain/checkers`(`CheckersRules`가 `engine.js`와 같은 규칙으로 수 검사), STOMP `/app/checkers/room/{id}/action` (START·MOVE{from,path}·RESIGN·REMATCH·CHAT·LEAVE), 한 수 15·30·60초, 재대국은 흑백 바꿈 |
 | 고스톱 맞고 | `/play/gostop` | ✓ | | ✓ | [gostop/RULES.md](../frontend/src/pages/play/gostop/RULES.md) (가상 포인트) |
 | 섯다 | `/play/seotda` | 1~3명 | | 2~4명 | [seotda/RULES.md](../frontend/src/pages/play/seotda/RULES.md) (가상 포인트) |
 | 강화 | `/forge` | | | 필요 | 무기 +20까지, 랭킹 |

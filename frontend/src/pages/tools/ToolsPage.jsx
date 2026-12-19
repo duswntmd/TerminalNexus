@@ -2,8 +2,8 @@ import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { ChmodTool, CronTool, NginxTool, RaidTool, SubnetTool, TransferTool } from './ToolPanels';
-import { EncodeTool, HashTool, JsonTool, JwtTool, RegexTool, TimestampTool } from './DevToolPanels';
+import { ChmodTool, ComposeTool, CronTool, HttpStatusTool, NginxTool, PortsTool, RaidTool, SubnetTool, SystemdTool, TransferTool } from './ToolPanels';
+import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RandomTool, RegexTool, TimestampTool } from './DevToolPanels';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import { ARTICLES } from '../../content/articles';
@@ -16,11 +16,17 @@ const TOOLS = [
   { id: 'timestamp', group: 'dev', glyph: 'UTC', Panel: TimestampTool },
   { id: 'regex', group: 'dev', glyph: '.*', Panel: RegexTool },
   { id: 'hash', group: 'dev', glyph: '#', Panel: HashTool },
+  { id: 'diff', group: 'dev', glyph: '±', Panel: DiffTool },
+  { id: 'random', group: 'dev', glyph: '***', Panel: RandomTool },
   { id: 'subnet', group: 'infra', glyph: '/24', Panel: SubnetTool },
+  { id: 'ports', group: 'infra', glyph: ':22', Panel: PortsTool },
+  { id: 'http', group: 'infra', glyph: '502', Panel: HttpStatusTool },
   { id: 'raid', group: 'infra', glyph: 'R5', Panel: RaidTool },
   { id: 'cron', group: 'infra', glyph: '* *', Panel: CronTool },
   { id: 'chmod', group: 'infra', glyph: '755', Panel: ChmodTool },
   { id: 'nginx', group: 'infra', glyph: '{ }', Panel: NginxTool },
+  { id: 'systemd', group: 'infra', glyph: '[S]', Panel: SystemdTool },
+  { id: 'compose', group: 'infra', glyph: 'yml', Panel: ComposeTool },
   { id: 'transfer', group: 'infra', glyph: 'Gb', Panel: TransferTool },
 ];
 

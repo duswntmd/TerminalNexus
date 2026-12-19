@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { fetchWithAccess } from "../../util/fetchUtil";
 
@@ -29,13 +30,14 @@ const AMOUNT_PRESETS = [1000, 3000, 5000, 10000, 30000, 50000];
 // ─── PG사 옵션 ────────────────────────────────────────────────────────────────
 // 포트원 채널 관리에서 추가한 PG사와 일치해야 함
 const PG_OPTIONS = [
-  { value: "kakaopay", label: "카카오페이", emoji: "💛" },
-  { value: "html5_inicis", label: "신용/체크카드", emoji: "💳" },
-  { value: "tosspay", label: "토스페이", emoji: "💙" },
-  { value: "naverpay", label: "네이버페이", emoji: "💚" },
+  { value: "kakaopay", emoji: "💛" },
+  { value: "html5_inicis", emoji: "💳" },
+  { value: "tosspay", emoji: "💙" },
+  { value: "naverpay", emoji: "💚" },
 ];
 
 export default function DonationPage() {
+  const { t } = useTranslation();
   const { isLoggedIn, user } = useAuth();
   const navigate = useNavigate();
   const scriptLoaded = usePortOneScript();
@@ -52,20 +54,20 @@ export default function DonationPage() {
   // ─── 후원 버튼 클릭 핸들러 ────────────────────────────────────────────────
   const handleDonate = async () => {
     if (!isLoggedIn) {
-      alert("로그인 후 후원이 가능합니다.");
+      alert(t('donate.need_login'));
       navigate("/login");
       return;
     }
     if (!finalAmount || finalAmount < 100) {
-      alert("100원 이상의 금액을 선택해주세요.");
+      alert(t('donate.min'));
       return;
     }
     if (finalAmount > 1_000_000) {
-      alert("최대 100만원까지 후원 가능합니다.");
+      alert(t('donate.max'));
       return;
     }
     if (!scriptLoaded || !window.IMP) {
-      alert("결제 모듈 로딩 중입니다. 잠시 후 다시 시도해주세요.");
+      alert(t('donate.loading_module'));
       return;
     }
 
@@ -119,21 +121,21 @@ export default function DonationPage() {
               });
             } catch (err) {
               // 서버 에러 응답에서 실제 메시지 추출
-              let errMsg = "서버 검증 중 오류가 발생했습니다.";
+              let errMsg = t('donate.verify_error');
               try {
                 const errData = await err.response?.json?.();
                 if (errData?.message) errMsg = errData.message;
               } catch { /* 오류 본문이 JSON이 아니면 기본 문구 */ }
-              alert("검증 실패: " + errMsg);
+              alert(t('donate.verify_fail', { msg: errMsg }));
             }
           } else {
-            alert(`결제 실패: ${response.error_msg}`);
+            alert(t('donate.pay_fail', { msg: response.error_msg }));
           }
           setLoading(false);
         }
       );
     } catch {
-      alert("결제 준비 중 오류가 발생했습니다.");
+      alert(t('donate.prepare_fail'));
       setLoading(false);
     }
   };
@@ -143,16 +145,16 @@ export default function DonationPage() {
       {/* 헤더 */}
       <div style={styles.header}>
         <div style={styles.heartIcon}>💝</div>
-        <h1 style={styles.title}>TerminalNexus 후원하기</h1>
+        <h1 style={styles.title}>{t('donate.title')}</h1>
         <p style={styles.subtitle}>
-          후원금은 서버 운영비와 서비스 개선에 사용됩니다 🙏
+          {t('donate.sub')}
         </p>
       </div>
 
       <div style={styles.card}>
         {/* 금액 선택 */}
         <section style={styles.section}>
-          <h2 style={styles.sectionTitle}>💰 후원 금액</h2>
+          <h2 style={styles.sectionTitle}>{t('donate.amount_title')}</h2>
           <div style={styles.presetGrid}>
             {AMOUNT_PRESETS.map((amount) => (
               <button
@@ -163,14 +165,14 @@ export default function DonationPage() {
                   ...(selectedAmount === amount ? styles.presetBtnActive : {}),
                 }}
               >
-                {amount.toLocaleString()}원
+                {t('donate.won', { v: amount.toLocaleString() })}
               </button>
             ))}
           </div>
           <div style={styles.customRow}>
             <input
               type="number"
-              placeholder="직접 입력 (원)"
+              placeholder={t('donate.custom_ph')}
               value={customAmount}
               onChange={(e) => { setCustomAmount(e.target.value); setSelectedAmount(null); }}
               style={styles.customInput}
@@ -180,9 +182,9 @@ export default function DonationPage() {
           </div>
           {finalAmount && (
             <p style={styles.selectedAmount}>
-              선택된 금액:{" "}
+              {t('donate.selected')}{" "}
               <strong style={{ color: "var(--tn-tape)" }}>
-                {finalAmount.toLocaleString()}원
+                {t('donate.won', { v: finalAmount.toLocaleString() })}
               </strong>
             </p>
           )}
@@ -190,7 +192,7 @@ export default function DonationPage() {
 
         {/* PG사 선택 */}
         <section style={styles.section}>
-          <h2 style={styles.sectionTitle}>💳 결제 수단</h2>
+          <h2 style={styles.sectionTitle}>{t('donate.method_title')}</h2>
           <div style={styles.pgGrid}>
             {PG_OPTIONS.map((pg) => (
               <button
@@ -202,7 +204,7 @@ export default function DonationPage() {
                 }}
               >
                 <span style={styles.pgEmoji}>{pg.emoji}</span>
-                <span style={styles.pgLabel}>{pg.label}</span>
+                <span style={styles.pgLabel}>{t(`donate.pay_plain.${pg.value}`, { defaultValue: t(`donate.pay.${pg.value}`) })}</span>
               </button>
             ))}
           </div>
@@ -210,9 +212,9 @@ export default function DonationPage() {
 
         {/* 후원 메시지 */}
         <section style={styles.section}>
-          <h2 style={styles.sectionTitle}>💬 후원 메시지 (선택)</h2>
+          <h2 style={styles.sectionTitle}>{t('donate.msg_title')}</h2>
           <textarea
-            placeholder="응원 메시지를 남겨주세요 (선택사항)"
+            placeholder={t('donate.msg_ph')}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             maxLength={200}
@@ -231,14 +233,14 @@ export default function DonationPage() {
           }}
         >
           {loading
-            ? "결제 진행 중... 🔄"
+            ? t('donate.paying')
             : finalAmount
-            ? `${finalAmount.toLocaleString()}원 후원하기 💝`
-            : "금액을 선택해주세요"}
+            ? t('donate.donate', { v: finalAmount.toLocaleString() })
+            : t('donate.choose')}
         </button>
 
         <p style={styles.notice}>
-          🔒 결제 정보는 포트원(PG)을 통해 안전하게 처리됩니다
+          {t('donate.secure')}
         </p>
       </div>
 
@@ -247,7 +249,7 @@ export default function DonationPage() {
         onClick={() => navigate("/donation/history")}
         style={styles.historyBtn}
       >
-        📋 후원 현황 보기
+        {t('donate.see_history')}
       </button>
     </div>
   );

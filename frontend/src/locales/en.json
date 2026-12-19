@@ -244,6 +244,20 @@
             "login": false
           },
           {
+            "icon": "⚫",
+            "name": "Reversi",
+            "desc": "Flip discs to own more of the board. Play the AI, a friend on one screen, or someone online in real time.",
+            "path": "/play/reversi",
+            "login": false
+          },
+          {
+            "icon": "🔴",
+            "name": "Checkers",
+            "desc": "Move diagonally and jump over pieces to capture them. Play the AI, two players on one screen, or online.",
+            "path": "/play/checkers",
+            "login": false
+          },
+          {
             "icon": "🤖",
             "name": "ARC Raiders Info",
             "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
@@ -295,74 +309,6 @@
             "name": "Weather",
             "desc": "See hourly and weekly weather for your location right on the home page.",
             "path": "/",
-            "login": false
-          }
-        ]
-      },
-      {
-        "name": "Play",
-        "items": [
-          {
-            "icon": "📈",
-            "name": "Stock Simulator",
-            "desc": "Trade virtual stocks with live-moving prices using virtual money. Order book, charts and a profit ranking.",
-            "path": "/play/stock",
-            "login": false
-          },
-          {
-            "icon": "♟️",
-            "name": "Janggi",
-            "desc": "Play Korean chess against the AI, with a friend on one screen, or online in real time.",
-            "path": "/play/janggi",
-            "login": false
-          },
-          {
-            "icon": "⚒️",
-            "name": "Forge",
-            "desc": "Upgrade your weapon to the highest level — it might break. Records go to the hall of fame.",
-            "path": "/forge",
-            "login": true
-          },
-          {
-            "icon": "⌨️",
-            "name": "TypeRacer",
-            "desc": "Type Linux and Git commands fast and accurately. Top 10 leaderboard.",
-            "path": "/play/typeracer",
-            "login": false
-          },
-          {
-            "icon": "🎵",
-            "name": "Lyrics Quiz",
-            "desc": "Listen to a song highlight and pick the missing lyric from five sound-alike choices.",
-            "path": "/play/lyrics",
-            "login": false
-          },
-          {
-            "icon": "📟",
-            "name": "Hacker Mode",
-            "desc": "Mash any key and code pours out like a movie hacker's terminal.",
-            "path": "/play/hackermode",
-            "login": false
-          },
-          {
-            "icon": "🔐",
-            "name": "Terminal Hack",
-            "desc": "Find the password among candidates hidden in a memory dump, using letter-match hints.",
-            "path": "/play/terminalhack",
-            "login": false
-          },
-          {
-            "icon": "🐧",
-            "name": "Linux Lab",
-            "desc": "Try a Rocky Linux 9.6 shell in your browser. Practice dnf, systemctl and firewall-cmd like the real thing.",
-            "path": "/play/linux",
-            "login": false
-          },
-          {
-            "icon": "🤖",
-            "name": "ARC Raiders Info",
-            "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
-            "path": "/games/arc-raiders",
             "login": false
           }
         ]
@@ -714,7 +660,7 @@
     }
   },
   "tools": {
-    "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, cron",
+    "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
     "meta_desc": "Free JSON, Base64, JWT, timestamp, regex, hash, subnet, RAID, cron, chmod and nginx tools.",
     "title": "Developer and infra tools",
     "subtitle": "Everyday tools for development and server work. Everything runs in your browser and nothing is sent to a server.",
@@ -1055,7 +1001,232 @@
         }
       ]
     },
-    "related": "Related guides"
+    "related": "Related guides",
+    "diff": {
+      "name": "Text diff",
+      "desc": "Compare two texts or config files line by line and see added, removed and changed words in color.",
+      "left": "Original (A)",
+      "right": "Changed (B)",
+      "ignore_space": "Ignore whitespace",
+      "ignore_case": "Ignore case",
+      "only_changes": "Changed lines only",
+      "unified": "Show unified diff",
+      "swap": "Swap A↔B",
+      "too_many": "Please keep it under 5,000 lines. Very large changed regions cannot be compared.",
+      "identical": "The two texts are identical.",
+      "same_n": "{{n}} unchanged",
+      "add": "added",
+      "del": "removed",
+      "same": "same",
+      "note": "Your text is compared inside the browser and never sent to a server.",
+      "guide": [
+        {
+          "q": "Why compare config files before changing them?",
+          "a": "One wrong character in an nginx or systemd config can stop a service from starting. Comparing the backup with the new file shows that only the lines you meant to change actually changed, and where to roll back if something breaks."
+        },
+        {
+          "q": "What is a unified diff?",
+          "a": "It is the format used by git diff and diff -u. @@ -3,7 +3,7 @@ means 7 lines starting at line 3 of A and 7 lines starting at line 3 of B; - marks removed lines and + marks added ones. The patch command can apply it as is."
+        },
+        {
+          "q": "How do I compare on a server?",
+          "a": "diff -u old new gives the same result. Add -w to ignore whitespace and -i to ignore case. Use diff -ru for whole directories."
+        }
+      ]
+    },
+    "random": {
+      "name": "Password & UUID generator",
+      "desc": "Generate secure random passwords, UUID v4 values and hex secret keys right in your browser.",
+      "mode": "Generate",
+      "mode_password": "Password",
+      "mode_uuid": "UUID v4",
+      "mode_hex": "Hex key",
+      "length": "Length {{n}}",
+      "set_lower": "Lowercase",
+      "set_upper": "Uppercase",
+      "set_digit": "Digits",
+      "set_symbol": "Symbols",
+      "no_ambiguous": "Skip look-alike characters (I l 1 O 0 o)",
+      "bytes": "Size",
+      "bytes_opt": "{{b}} bytes ({{c}} chars)",
+      "count": "Count",
+      "again": "Regenerate",
+      "need_set": "Choose at least one character set.",
+      "entropy": "about {{n}} bits",
+      "st_weak": "Weak",
+      "st_fair": "Fair",
+      "st_strong": "Strong",
+      "st_very_strong": "Very strong",
+      "note": "Generated with the browser's crypto.getRandomValues and never sent to a server. Nothing is kept once you close this page.",
+      "guide": [
+        {
+          "q": "How long is safe?",
+          "a": "Sixteen characters mixing upper and lower case, digits and symbols give about 100 bits, which is impractical to crack even offline against a leaked hash. Using a different password for every service and keeping them in a password manager matters more than length."
+        },
+        {
+          "q": "What is entropy (bits)?",
+          "a": "It expresses the number of guesses needed as a power of two: 75 bits means 2^75 possibilities. The math only holds for randomly generated passwords; human-made word combinations have far less real entropy."
+        },
+        {
+          "q": "When should I use UUID v4?",
+          "a": "For identifiers that must not collide: database keys, file names, request trace IDs. With 122 random bits collisions are practically impossible, but it is not meant to replace passwords or auth tokens. Use a hex key for secrets."
+        },
+        {
+          "q": "How do I generate these on a server?",
+          "a": "openssl rand -hex 32 gives a hex key, openssl rand -base64 24 a password, and uuidgen or cat /proc/sys/kernel/random/uuid a UUID."
+        }
+      ]
+    },
+    "ports": {
+      "name": "Port number lookup",
+      "desc": "Look up 80 common ports such as 22, 443 and 3306: their service, whether exposing them is risky, and commands to check them.",
+      "search": "Port number or service name",
+      "placeholder": "e.g. 3306, redis, 8000-9000",
+      "risky_only": "Only ports risky to expose",
+      "none": "That port is not in the list. Check which program uses it with ss -tulnp on the server.",
+      "out_of_range": "Port numbers range from 0 to 65535.",
+      "col_port": "Port",
+      "col_proto": "Protocol",
+      "col_service": "Service",
+      "col_desc": "Description",
+      "risky": "Do not expose directly to the internet",
+      "check_title": "Commands to check port {{n}}",
+      "cmd_listen": "is it listening",
+      "cmd_proc": "which program",
+      "cmd_remote": "reachable from outside",
+      "note": "⚠ marks ports that often lead to attacks or leaks when opened straight to the internet. Keep them on a private network or reach them through a VPN or SSH tunnel. Numbers are defaults and can be changed in config.",
+      "guide": [
+        {
+          "q": "What is special about well-known ports (0–1023)?",
+          "a": "On Linux, binding to a port below 1024 needs root (or CAP_NET_BIND_SERVICE). That is why web servers open 80 and 443 as root and then run workers as a normal user, while apps listen on a high port like 8080 behind nginx."
+        },
+        {
+          "q": "How do I check whether a port is open?",
+          "a": "On the server, ss -tulnp lists listening ports and programs. 0.0.0.0 or [::] means every network can reach it; 127.0.0.1 means only the server itself. To test from outside, run nc -zv host port from another machine, and if it fails check the firewall and cloud security groups."
+        },
+        {
+          "q": "Do I need to open the DB port to connect remotely?",
+          "a": "No need to expose 3306 or 5432. ssh -L 3306:127.0.0.1:3306 user@server creates an SSH tunnel so port 3306 on your PC leads to the server database. Most DB clients support SSH tunnels too."
+        }
+      ],
+      "count_one": "{{count}} port",
+      "count_other": "{{count}} ports",
+      "cmd_tunnel": "do not open the firewall, tunnel over SSH"
+    },
+    "http": {
+      "name": "HTTP status code lookup",
+      "desc": "Look up HTTP status codes like 200, 301, 403, 502 and 504: what they mean, common causes, and where to check in nginx and Spring.",
+      "search": "Code or name",
+      "placeholder": "e.g. 502, 4xx, timeout",
+      "class": "Class",
+      "all": "All",
+      "class_1": "Info",
+      "class_2": "Success",
+      "class_3": "Redirect",
+      "class_4": "Client error",
+      "class_5": "Server error",
+      "none": "No matching code.",
+      "nonstandard": "non-standard",
+      "note": "Names follow RFC 9110. 4xx means the request needs fixing; 5xx means look at the server or the backend behind it.",
+      "guide": [
+        {
+          "q": "How do 502 and 504 differ?",
+          "a": "Both mean a proxy such as nginx did not get a proper answer from the backend. 502 is a refused connection or broken reply (app down, wrong port); 504 is a connection that did not answer in time. For 502 check the app process and port first; for 504 check slow queries and proxy_read_timeout."
+        },
+        {
+          "q": "When is it 401 and when 403?",
+          "a": "401 means \"I do not know who you are\", so log in or send a token. 403 means \"I know who you are, but you are not allowed\". A 403 while logged in points to role or permission settings; a 403 while logged out may just mean the server uses 403 instead of 401."
+        },
+        {
+          "q": "Should I use 301 or 302?",
+          "a": "Use 301 (or 308 to keep the method) when a URL has moved for good, and 302 (or 307) for a temporary detour. Browsers cache 301 for a long time, so a wrong 301 is hard to undo; use it only when sure."
+        },
+        {
+          "q": "How do I check a status code?",
+          "a": "curl -I URL shows only the headers, and curl -s -o /dev/null -w \"%{http_code}\" URL prints just the code. Add -L to follow redirects. On the server, counting the status column of the nginx access.log with awk shows when errors started rising."
+        }
+      ]
+    },
+    "systemd": {
+      "name": "systemd service file generator",
+      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening.",
+      "desc_label": "Description",
+      "user": "Run as user",
+      "workdir": "Working directory",
+      "exec": "Command (ExecStart, absolute path)",
+      "env": "Environment variables (KEY=value per line)",
+      "env_file": "Environment file (optional)",
+      "restart": "Restart when it dies",
+      "restart_on_failure": "Only on failure (on-failure)",
+      "restart_always": "Always (always)",
+      "restart_no": "Never (no)",
+      "memory": "Memory limit (optional, e.g. 512M)",
+      "hardening": "Basic hardening (NoNewPrivileges, PrivateTmp, ProtectSystem, ProtectHome)",
+      "apply": "Install commands",
+      "w_exec_empty": "Enter the command to run.",
+      "w_exec_relative": "Use an absolute path in ExecStart, like /usr/bin/node. Check it with which node.",
+      "w_root": "Running as root means a compromised app owns the whole server. Create a dedicated user instead (sudo useradd -r -s /sbin/nologin app).",
+      "w_home": "The working directory or binary is under /home, so ProtectHome was left out; with it the app could not read its own files.",
+      "w_env_bad": "Lines that are not KEY=value were skipped.",
+      "w_mem_bad": "Write the memory limit as a number and unit, like 512M or 1G.",
+      "note": "A % in values is a systemd specifier, so it is doubled to %% automatically. Java apps exit with 143 on a normal stop, so SuccessExitStatus=143 is added. Keep secrets such as passwords in an environment file with mode 600, not on screen.",
+      "guide": [
+        {
+          "q": "What do I run after editing the file?",
+          "a": "sudo systemctl daemon-reload makes systemd re-read it, then sudo systemctl restart NAME restarts the service. Skip daemon-reload and it keeps running with the old settings."
+        },
+        {
+          "q": "The service dies right away.",
+          "a": "Read the last log lines with journalctl -u NAME -n 50 --no-pager. Common causes: a typo in the binary path, the user cannot read the working directory, the port is already in use, or a missing environment variable. status=203/EXEC means the binary was not found or is not executable."
+        },
+        {
+          "q": "Restart=always or on-failure?",
+          "a": "on-failure restarts only after an error exit or a signal; always restarts even after a clean exit. Either works for an always-on web app, but on-failure will not revive something you stopped on purpose. If it crashes too fast it hits StartLimitBurst and stops, so check the logs first."
+        },
+        {
+          "q": "How do I start it at boot?",
+          "a": "systemctl enable NAME reads WantedBy=multi-user.target in [Install] and adds it to the boot sequence. enable --now also starts it immediately."
+        }
+      ],
+      "unit_label": "Service name"
+    },
+    "compose": {
+      "name": "docker run → compose converter",
+      "desc": "Paste a docker run command and get a compose.yaml for docker compose: ports, volumes, environment, restart, networks and health checks.",
+      "input": "docker run command (multi-line, trailing \\ allowed)",
+      "e_quote": "A quote is not closed.",
+      "e_not_run": "Paste a command that starts with docker run.",
+      "e_no_image": "Could not find the image name.",
+      "e_missing_value": "{{flag}} needs a value.",
+      "unknown": "Options not converted: {{flags}}. Look up the matching compose key and add it by hand.",
+      "n_rm": "--rm has no compose equivalent and was dropped. For a one-off run use docker compose run --rm SERVICE.",
+      "n_publish_all": "-P (publish all ports randomly) has no compose form; list ports explicitly.",
+      "n_env_passthrough": "A bare -e NAME became ${NAME}, taken from the shell running compose or from a .env file.",
+      "n_mount": "--mount was not converted because its format differs. Use the long volumes syntax (type, source, target).",
+      "n_host_ports": "With host networking, ports are ignored; the app uses the server ports directly.",
+      "n_container_net": "--network container:NAME became network_mode: service:NAME. Check that NAME is a service in the same compose file.",
+      "n_external_net": "User networks are assumed to exist and marked external: true. Delete that line to let compose create them.",
+      "n_restart_bad": "restart must be no, always, on-failure or unless-stopped.",
+      "run": "Start it from the same folder with docker compose up -d and follow logs with docker compose logs -f {{service}}. If the old docker run container still holds the same name or port, remove it first with docker rm -f.",
+      "guide": [
+        {
+          "q": "Why move to compose?",
+          "a": "The long docker run line lives in a file, so you never forget an option when recreating it, and git tracks the changes. Several containers (app, DB, cache) go up and down together, and services in one file reach each other by service name."
+        },
+        {
+          "q": "Why are ports quoted?",
+          "a": "Under YAML 1.1 an unquoted value like 22:22 can be read as a base-60 number, so ports are safest as strings like \"8080:80\". Values like yes, no and on can turn into booleans, so they are quoted too."
+        },
+        {
+          "q": "Named volume or bind mount?",
+          "a": "A source starting with / or ./ (like /srv/data:/data) binds a server folder; a bare name (data:/data) is a Docker-managed volume. Named volumes must be declared under the top-level volumes: key, which is added for you."
+        },
+        {
+          "q": "Is my command sent anywhere?",
+          "a": "No. The conversion runs entirely in your browser. Still, take care when sharing screens with passwords in a command, and move secrets into an env_file in compose."
+        }
+      ]
+    }
   },
   "cert": {
     "meta_title": "Linux Master Level 2 practice questions and mock exams | TerminalNexus",
@@ -1149,10 +1320,12 @@
     "link_seotda": "Seotda hand ranking, odds and checker (Korean)",
     "link_gostop": "Go-Stop scoring guide and calculator (Korean)",
     "link_omok": "Renju forbidden moves explained (Korean)",
+    "link_omok_strategy": "How to win at omok: open fours, 4-3 and VCF (Korean)",
     "link_reversi": "Reversi beginner guide (Korean)",
     "link_janggi": "Janggi beginner guide (Korean)",
     "link_chess": "Chess beginner guide (Korean)",
-    "link_checkers": "Checkers beginner guide (Korean)"
+    "link_checkers": "Checkers beginner guide (Korean)",
+    "link_chess_mates": "7 basic checkmate patterns"
   },
   "share": {
     "label": "Share",
@@ -2557,10 +2730,11 @@
   "checkers": {
     "title": "Checkers",
     "meta_title": "Checkers - TerminalNexus | Free checkers vs AI or a friend",
-    "meta_desc": "Play checkers (draughts) on an 8x8 board against a 3-level AI or a friend on one device. Forced captures, multi-jumps and kings, all by the rules.",
+    "meta_desc": "Play checkers (draughts) on an 8x8 board against a 3-level AI, a friend on one device, or online. Forced captures, multi-jumps and kings, all by the rules.",
     "modes": {
       "ai": "vs AI",
-      "local": "2 players"
+      "local": "2 players",
+      "online": "Online"
     },
     "opts": {
       "sound": "Sound",
@@ -2661,7 +2835,65 @@
         "Winning",
         "Capture all enemy pieces or leave them with no move. 80 moves with no capture and no piece advancing is a draw."
       ]
-    ]
+    ],
+    "online": {
+      "loading": "Loading…",
+      "entering": "Entering the room…",
+      "login_needed": "Log in to play online.",
+      "login": "Log in",
+      "rooms": "{{count}} rooms",
+      "no_rooms": "No open rooms. Create one!",
+      "empty_seat": "Empty",
+      "enter": "Join",
+      "watch": "Watch",
+      "seconds": "{{count}}s per move",
+      "status": {
+        "WAITING": "Waiting",
+        "PLAYING": "Playing",
+        "FINISHED": "Finished"
+      },
+      "create_title": "Create a room",
+      "title_ph": "Room title (defaults to your nickname)",
+      "turn_time": "Time per move",
+      "create": "Create room",
+      "ready_host": "Your opponent is here. Press Start",
+      "waiting_host": "Waiting for the host to start",
+      "waiting_opponent": "Waiting for an opponent",
+      "opp_turn": "Opponent's turn",
+      "reason": {
+        "resign": "{{color}} resigned",
+        "timeout": "{{color}} ran out of time",
+        "leave": "{{color}} left the game"
+      },
+      "rematch": "Rematch",
+      "rematch_waiting": "Waiting for opponent",
+      "rematch_accept": "Accept rematch",
+      "rematch_offered": "Your opponent wants a rematch (colors swap)",
+      "leave": "Leave",
+      "confirm_leave": "Leaving during a game counts as a loss. Leave?",
+      "chat": "Chat",
+      "chat_empty": "No messages yet",
+      "chat_ph": "Type a message",
+      "send": "Send",
+      "closed": {
+        "host_closed": "The host closed the room",
+        "host_left": "The host left, so the room closed"
+      },
+      "error": {
+        "generic": "Something went wrong",
+        "connecting": "Connecting to the server. Try again in a moment",
+        "room_not_found": "Room not found",
+        "not_your_turn": "Not your turn",
+        "illegal_move": "That move is not allowed",
+        "not_playing": "No game in progress",
+        "not_player": "You are not a player",
+        "host_only": "Only the host can start",
+        "not_waiting": "Already started",
+        "need_opponent": "Wait for an opponent",
+        "not_finished": "The game is not over yet",
+        "too_many_rooms": "Too many rooms right now. Try again shortly"
+      }
+    }
   },
   "search": {
     "title": "Search",
@@ -2681,5 +2913,897 @@
   "common": {
     "ko_only": "This page is only available in Korean for now.",
     "ko_only_switch": "Switch to Korean"
+  },
+  "janggi": {
+    "meta_title": "Janggi (Korean chess) - TerminalNexus | AI and online",
+    "meta_desc": "Play janggi, Korean chess, against an AI, with a friend on one screen, or online in real time. Choose your setup; check, checkmate and bikjang rules included.",
+    "title": "Janggi",
+    "modes": {
+      "ai": "vs AI",
+      "local": "2 players",
+      "online": "Online"
+    },
+    "rules_title": "Janggi rules in brief",
+    "rules": [
+      [
+        "General · Guard",
+        "One step along the lines inside the palace"
+      ],
+      [
+        "Chariot",
+        "Any distance in a straight line, also diagonally inside the palace"
+      ],
+      [
+        "Cannon",
+        "Must jump over exactly one piece (cannot jump over or capture cannons)"
+      ],
+      [
+        "Horse",
+        "One step straight + one step diagonal (blocked if the path is occupied)"
+      ],
+      [
+        "Elephant",
+        "One step straight + two steps diagonal (blocked if the path is occupied)"
+      ],
+      [
+        "Soldier",
+        "One step forward or sideways, also diagonally forward inside the enemy palace"
+      ]
+    ],
+    "rule_check": "Your general can be captured. You must escape; if you cannot, it is <b>checkmate</b> and you lose.",
+    "rule_bikjang": "The two generals face each other with nothing between them. If not broken, the game is decided on points.",
+    "rule_score": "Chariot 13 · Cannon 7 · Horse 5 · Elephant 3 · Guard 3 · Soldier 2 (Han gets 1.5 bonus). Reaching 200 moves is also decided on points.",
+    "term_check": "Check",
+    "term_bikjang": "Bikjang",
+    "term_score": "Points",
+    "guide_link": "Janggi beginner guide: moves, setups and bikjang (Korean)",
+    "team": {
+      "cho": "Cho (楚)",
+      "han": "Han (漢)",
+      "cho_short": "Cho",
+      "han_short": "Han"
+    },
+    "pieces": {
+      "king": "General",
+      "guard": "Guard",
+      "rook": "Chariot",
+      "cannon": "Cannon",
+      "knight": "Horse",
+      "elephant": "Elephant",
+      "pawn": "Soldier",
+      "pawn_han": "Soldier"
+    },
+    "formations": {
+      "N_E_N_E": [
+        "H-E-H-E",
+        "Won-ang-ma"
+      ],
+      "E_N_E_N": [
+        "E-H-E-H",
+        "Gwi-ma"
+      ],
+      "N_E_E_N": [
+        "H-E-E-H",
+        "Yang-gwi-ma"
+      ],
+      "E_N_N_E": [
+        "E-H-H-E",
+        "Yang-gwi-sang"
+      ]
+    },
+    "levels": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
+    },
+    "board_label": "Janggi board",
+    "captured": "Captured pieces",
+    "points": "{{n}} pts",
+    "moves_title": "Moves ({{n}})",
+    "no_moves": "No moves yet.",
+    "move_pass": "{{side}} pass",
+    "move": "{{side}} {{piece}} {{from}} → {{to}}",
+    "took": " (takes {{piece}})",
+    "banner": {
+      "check": "Check!",
+      "uncheck": "Counter-check!",
+      "bikjang": "Bikjang!",
+      "pass": "Pass"
+    },
+    "confirm_resign": "Resign this game?",
+    "setup": {
+      "ai_title": "Play against the AI",
+      "local_title": "Two players on one screen",
+      "my_side": "My side",
+      "first": "Moves first",
+      "second_bonus": "Moves second · 1.5 bonus",
+      "bonus": "1.5 bonus",
+      "level": "AI level",
+      "formation_of": "{{team}} setup",
+      "my_formation": "My setup",
+      "my_formation_of": "My setup ({{team}})"
+    },
+    "me": "Me",
+    "ai_name": "AI ({{level}})",
+    "status": {
+      "thinking": "AI is thinking…",
+      "my_turn": "<strong>Your turn</strong>",
+      "ai_turn": "AI's turn",
+      "turn": "<strong>{{team}}</strong> to move",
+      "bikjang": "Bikjang! If not broken, the game is decided on points.",
+      "my_turn_plain": "Your turn",
+      "opp_turn": "Opponent's turn",
+      "watching": "Watching · {{team}} to move",
+      "ready_host": "Your opponent is here. Start the game.",
+      "waiting_host": "Waiting for the host to start…",
+      "waiting_opp": "Waiting for an opponent… (you can share the room link)"
+    },
+    "result": {
+      "win": "You win!",
+      "lose": "You lose",
+      "team_wins": "{{team}} wins",
+      "score": "Cho {{cho}} / Han {{han}} pts"
+    },
+    "reason": {
+      "resign": "Win by resignation",
+      "leave": "Opponent left · win",
+      "double_pass": "Both passed · decided on points",
+      "bikjang": "Bikjang · decided on points",
+      "checkmate": "Checkmate",
+      "max_plies": "{{n}} moves reached · decided on points"
+    },
+    "actions": {
+      "start": "Start game",
+      "undo": "Undo",
+      "pass": "Pass",
+      "pass_title": "You can pass a turn when not in check",
+      "resign": "Resign",
+      "flip": "Flip board",
+      "sound_off": "Sound off",
+      "sound_on": "Sound on",
+      "new_game": "New game",
+      "rematch": "Rematch (swap sides)",
+      "leave": "Leave"
+    },
+    "online": {
+      "status": {
+        "WAITING": "Waiting",
+        "PLAYING": "Playing",
+        "FINISHED": "Finished"
+      },
+      "rooms": "Rooms ({{n}})",
+      "no_rooms": "No open rooms. Create one on the right.",
+      "empty_seat": "Empty seat",
+      "room_line": "Cho {{cho}} · Han {{han}} · {{status}}",
+      "enter": "Join",
+      "watch": "Watch",
+      "create_title": "Create a room",
+      "title_ph": "Room title (optional)",
+      "create": "Create room",
+      "room_not_found": "Room not found.",
+      "connecting": "Connecting to the server. Try again in a moment.",
+      "entering": "Entering the room…",
+      "confirm_leave": "Leaving during a game counts as a loss. Leave?",
+      "chat": "Chat",
+      "chat_empty": "Say hello.",
+      "chat_ph": "Type a message",
+      "send": "Send",
+      "loading": "Loading…",
+      "login_needed": "Log in to play online.",
+      "login": "Log in"
+    }
+  },
+  "typeracer": {
+    "title": "Command Grand Prix",
+    "sub": "A 60-second typing race with real-world commands",
+    "modes_label": "Game mode",
+    "modes": {
+      "ranked": [
+        "Ranked",
+        "Race 60 seconds with commands from every topic. You can post your record to the ranking."
+      ],
+      "daily": [
+        "Daily course",
+        "Everyone races the same order today. Your best is kept in this browser."
+      ],
+      "practice": [
+        "Practice",
+        "Pick a topic to practice. Each finished command shows what it does."
+      ]
+    },
+    "grade": {
+      "S": "Terminal master",
+      "A": "Seasoned operator",
+      "B": "Reliable engineer",
+      "C": "Warming up",
+      "D": "At the starting line"
+    },
+    "spark_label": "WPM during the race",
+    "spark_caption": "Speed over time",
+    "spark_best": " · dashed line is your previous best",
+    "lane_me": "Me",
+    "lane_best": "My best",
+    "lane_top": "#1",
+    "count": "{{n}}",
+    "go": "Start",
+    "hint": "Press Enter to start, Esc to stop during a race",
+    "ghost_note": "◆ A ghost races along at your best speed, {{wpm}} WPM.",
+    "sec_left": "sec left",
+    "acc": "% accuracy",
+    "combo": "clean streak",
+    "next": "Next",
+    "input_label": "Type the command",
+    "clean": "clean",
+    "new_best": "New personal best",
+    "prev_best": " (previous {{wpm}} WPM)",
+    "accuracy": "Accuracy",
+    "cmds_done": "Commands finished",
+    "best_combo": "Best clean streak",
+    "missed": "Most missed keys",
+    "again": "Race again",
+    "submitting": "Submitting",
+    "submitted": "Posted to ranking",
+    "submit": "Post to ranking",
+    "login_submit": "Log in to post to ranking",
+    "submit_ok": "Your record was saved.",
+    "submit_best": "Congratulations! New best record.",
+    "submit_saved": "Record saved. (It did not beat your previous best.)",
+    "submit_fail": "Could not reach the server. Please try again shortly.",
+    "top10": "Top 10",
+    "me_mark": " (me)",
+    "no_records": "No records yet. Finish a ranked race and set the first one.",
+    "my_recent": "My recent records",
+    "no_history": "Your ranked records will show up here.",
+    "local_best": "Best in this browser",
+    "daily": "Daily course",
+    "practice_cat": "Practice · {{cat}}",
+    "sound": "Key sounds"
+  },
+  "stock": {
+    "meta_title": "Mock Stock Exchange - TerminalNexus",
+    "meta_desc": "A mock stock exchange with virtual money: live prices, a 10-level order book, candle charts, limit and market orders, and a return ranking.",
+    "title": "📈 Mock Stock Exchange",
+    "market_open": "Market open · closes in",
+    "day_note": " (1 hour = 1 trading day; the close is the next base price)",
+    "confirm_reset": "Reset your account to the start (₩1,000,000 cash)? Holdings, open orders and trade history will all be deleted.",
+    "sum": {
+      "total": "Total assets",
+      "eval": "Unrealized P/L",
+      "realized": "Realized P/L",
+      "rate": "Return",
+      "cash": "Buying power"
+    },
+    "upper": "Limit up",
+    "lower": "Limit down",
+    "info": {
+      "open": "Open",
+      "high": "High",
+      "low": "Low",
+      "base": "Base",
+      "upper": "Upper limit",
+      "lower": "Lower limit",
+      "volume": "Volume",
+      "value": "Value traded",
+      "cap": "Market cap"
+    },
+    "list_title": "Stocks",
+    "watch": "★ Watchlist",
+    "watch_empty": "Tap ☆ next to a stock name to add it to your watchlist.",
+    "watch_label": "Watch {{name}}",
+    "volume_short": "Vol {{v}}",
+    "m1": "1 min",
+    "d1": "Daily",
+    "d1_title": "1 hour = 1 trading day",
+    "ticks": "Live trades",
+    "tick_head": [
+      "Time",
+      "Price",
+      "Change",
+      "Qty"
+    ],
+    "disclaimer": "A mock exchange with virtual money. It has nothing to do with real money or real stocks. Fee 0.015% · sell tax 0.18% · price limits ±30%",
+    "won": "₩{{v}}",
+    "shares": "{{v}} sh",
+    "order": {
+      "done": "Order placed",
+      "failed": "Order failed",
+      "network": "A network error occurred.",
+      "buy": "Buy",
+      "sell": "Sell",
+      "limit": "Limit",
+      "market": "Market",
+      "price": "Price",
+      "price_down": "One tick down",
+      "price_up": "One tick up",
+      "tick_hint": "Tick size ₩{{tick}} · {{low}} ~ {{high}}",
+      "market_hint_buy": "Fills in order from the best ask ₩{{p}}",
+      "market_hint_sell": "Fills in order from the best bid ₩{{p}}",
+      "qty": "Quantity",
+      "qty_down": "Decrease quantity",
+      "qty_up": "Increase quantity",
+      "max": "Max",
+      "cash": "Buying power",
+      "sellable": "Sellable",
+      "max_buy": "Max buy",
+      "avg_price": "Avg. price",
+      "est_avg": "Est. avg. price",
+      "levels": "({{n}} levels)",
+      "over10": "Beyond 10 levels",
+      "unfilled": "Expected unfilled",
+      "worse": "{{q}} sh at worse prices",
+      "waiting": "{{q}} sh waiting at ₩{{p}}",
+      "est_amount": "Est. order amount",
+      "amount": "Order amount",
+      "fee": "Fee",
+      "fee_tax": "Fee + tax",
+      "pay": "Total cost",
+      "receive": "Est. proceeds",
+      "busy": "Ordering…",
+      "market_prefix": "Market ",
+      "login": "Log in to trade"
+    },
+    "acct": {
+      "tabs": {
+        "holdings": "Holdings",
+        "pending": "Open orders",
+        "trades": "Trades",
+        "news": "News",
+        "rank": "Ranking"
+      },
+      "need_login": "Log in to see your account.",
+      "no_holdings": "No holdings.",
+      "h_head": [
+        "Stock",
+        "Qty",
+        "Avg. price",
+        "Price",
+        "Value",
+        "P/L",
+        "Return"
+      ],
+      "sellable": " (sellable {{n}})",
+      "no_pending": "No open orders.",
+      "p_head": [
+        "Time",
+        "Stock",
+        "Side",
+        "Price",
+        "Qty"
+      ],
+      "cancel": "Cancel",
+      "no_trades": "No trades yet.",
+      "t_head": [
+        "Time",
+        "Stock",
+        "Side",
+        "Price",
+        "Qty",
+        "Amount",
+        "Fee · tax",
+        "Realized P/L"
+      ],
+      "realized_sum": "Total realized P/L",
+      "reset": "Reset account",
+      "no_news": "No news yet.",
+      "news": {
+        "GOOD": "Good",
+        "BAD": "Bad",
+        "MARKET": "Market"
+      },
+      "no_rank": "No participants yet.",
+      "r_head": [
+        "Rank",
+        "Nickname",
+        "Total assets",
+        "Return"
+      ]
+    },
+    "book": {
+      "loading": "Loading order book…",
+      "pick": "Order at this price",
+      "mine": "Mine {{n}}",
+      "up": "U",
+      "down": "D",
+      "title": "Order book",
+      "head": [
+        "Ask qty",
+        "Price",
+        "Bid qty"
+      ],
+      "no_asks": "Limit up · no asks",
+      "no_bids": "Limit down · no bids",
+      "total": "Total"
+    }
+  },
+  "chatpage": {
+    "meta_title": "Chat - TerminalNexus | Live chat",
+    "meta_desc": "TerminalNexus live chat with an open room, an anonymous room and whispers.",
+    "system": "System",
+    "no_reply_target": "❌ No one to reply to. Send a whisper first.",
+    "user_not_found": "❌ User \"{{name}}\" not found.",
+    "joined": "{{name}} joined.",
+    "left": "{{name}} left.",
+    "whisper": "🔒 Whisper",
+    "whisper_to": "🔒 Whisper to {{name}}",
+    "title": "💬 Chat",
+    "connected": "● Connected",
+    "connecting": "○ Connecting...",
+    "tab_all": "Everyone",
+    "tab_anon": "Anonymous",
+    "loading_history": "Loading earlier messages...",
+    "whisper_chip": "💬 Whisper to {{name}}",
+    "whisper_ph": "Whisper to {{name}}...",
+    "input_ph": "Type a message... (Enter: send, Shift+Enter: new line)",
+    "send": "Send",
+    "anon_note": "Anonymous chat<br />Your identity is hidden",
+    "anon_count": "{{n}} in the room",
+    "online_count": "{{n}} online",
+    "whisper_btn": "Whisper"
+  },
+  "board": {
+    "meta_title": "Free Board - TerminalNexus | Developer community",
+    "meta_desc": "The TerminalNexus developer community board. Ask tech questions, share tips and find project partners.",
+    "title": "Free Board",
+    "write": "Write",
+    "search_type": "Search in",
+    "types": {
+      "tcw": "Title+content+author",
+      "tc": "Title+content",
+      "t": "Title only",
+      "c": "Content only",
+      "w": "Author only"
+    },
+    "keyword": "Keyword",
+    "keyword_ph": "Enter a keyword",
+    "search": "Search",
+    "reset": "Reset",
+    "head": [
+      "No.",
+      "Title",
+      "Author",
+      "Date",
+      "Views"
+    ],
+    "views_short": "Views ",
+    "no_result": "No results for '{{q}}'.",
+    "no_posts": "No posts yet.",
+    "login_to_vote": "You need to log in to vote. Log in now?",
+    "not_found": "Post not found.",
+    "read_title": "{{title}} - Free Board | TerminalNexus",
+    "views": "Views {{n}}",
+    "attachments": "Attachments",
+    "like": "Like {{n}}",
+    "dislike": "Dislike {{n}}",
+    "list": "List",
+    "edit": "Edit",
+    "delete": "Delete",
+    "comments": "💬 Comments",
+    "comment_count": "{{n}}",
+    "comment_login": "Log in to write a comment.",
+    "login": "Log in",
+    "replying": "↩ Replying to {{name}}",
+    "comment_ph": "Write a comment...",
+    "cancel": "Cancel",
+    "write_reply": "Reply",
+    "write_comment": "Comment",
+    "edited": "edited",
+    "deleted": "deleted",
+    "deleted_comment": "This comment was deleted.",
+    "save": "Save",
+    "reply": "Reply",
+    "comment_empty": "Please enter a comment.",
+    "comment_add_fail": "Could not post the comment.",
+    "comment_edit_fail": "Could not edit the comment.",
+    "comment_delete_fail": "Could not delete the comment.",
+    "confirm_delete": "Delete this for good?",
+    "delete_fail": "Could not delete.",
+    "load_fail": "Could not load the post.",
+    "error": "Something went wrong.",
+    "bad_youtube": "Not a valid YouTube URL.",
+    "video_fail": "Video upload failed: {{msg}}",
+    "file_fail": "File upload failed",
+    "need_title": "Please enter a title.",
+    "need_content": "Please enter some content.",
+    "save_fail_edit": "Edit failed ({{status}})",
+    "save_fail_new": "Post failed ({{status}})",
+    "error_msg": "Error: {{msg}}",
+    "network": "A network error occurred.",
+    "upload_fail": "Upload failed: {{msg}}",
+    "chip_edit": "✏️ Edit post",
+    "chip_new": "📝 New post",
+    "heading_edit": "Edit post",
+    "heading_new": "Write a post",
+    "field_title": "Title",
+    "old_files": "Current attachments",
+    "file": "File",
+    "my_video": "My video",
+    "attach": "Attach file",
+    "media_tip_title": "Editor media vs attachments",
+    "media_tip_video": "YouTube / my video",
+    "media_tip_video_desc": ": embedded in the post (playable)",
+    "media_tip_file": "Attach file",
+    "media_tip_file_desc": ": a separate downloadable file",
+    "submit_edit": "Save changes",
+    "submit_new": "Post",
+    "yt_title": "Embed a YouTube video",
+    "yt_label": "YouTube URL",
+    "insert": "Insert"
+  },
+  "donate": {
+    "status": {
+      "READY": "Pending",
+      "PAID": "Paid",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "pay": {
+      "card": "💳 Card",
+      "kakaopay": "💛 KakaoPay",
+      "tosspay": "💙 TossPay",
+      "naverpay": "💚 NaverPay",
+      "html5_inicis": "Credit/debit card"
+    },
+    "pay_plain": {
+      "card": "Credit/debit card",
+      "kakaopay": "KakaoPay",
+      "tosspay": "TossPay",
+      "naverpay": "NaverPay"
+    },
+    "won": "₩{{v}}",
+    "won_unit": "KRW",
+    "history_title": "💝 Supporters",
+    "history_sub": "The people helping build TerminalNexus",
+    "total": "Total donations",
+    "total_count": "{{n}} supporters so far 🎉",
+    "me_too": "💝 Support too",
+    "tab_all": "🌍 All donations",
+    "tab_mine": "🙋 My donations",
+    "loading": "Loading...",
+    "empty_all": "No donations yet. Be the first supporter!",
+    "empty": "No donations yet.",
+    "need_login": "Please log in to donate.",
+    "min": "Please choose at least ₩100.",
+    "max": "You can donate up to ₩1,000,000.",
+    "loading_module": "The payment module is loading. Please try again in a moment.",
+    "verify_error": "An error occurred while verifying on the server.",
+    "verify_fail": "Verification failed: {{msg}}",
+    "pay_fail": "Payment failed: {{msg}}",
+    "prepare_fail": "Something went wrong preparing the payment.",
+    "title": "Support TerminalNexus",
+    "sub": "Donations go to server costs and improving the site 🙏",
+    "amount_title": "💰 Amount",
+    "custom_ph": "Custom amount (KRW)",
+    "selected": "Selected:",
+    "method_title": "💳 Payment method",
+    "msg_title": "💬 Message (optional)",
+    "msg_ph": "Leave a message of support (optional)",
+    "paying": "Processing payment... 🔄",
+    "donate": "Donate ₩{{v}} 💝",
+    "choose": "Choose an amount",
+    "secure": "🔒 Payments are processed securely through PortOne (PG)",
+    "see_history": "📋 See supporters",
+    "done_title": "Thank you! 💝",
+    "done_sub": "We truly appreciate your support.",
+    "done_amount": "Amount",
+    "done_method": "Payment method",
+    "payment": "Payment",
+    "done_note": "🚀 Donations go to running the TerminalNexus server and building new features.",
+    "home": "Back to home",
+    "check_history": "See my donations"
+  },
+  "forge": {
+    "meta_title": "FORGE — Enhancement game | TerminalNexus",
+    "meta_desc": "FORGE, the TerminalNexus enhancement game. Upgrade your weapon and chase the top grade.",
+    "subtitle": "Sanctum of Enhancement",
+    "log": {
+      "no_gold": "Not enough gold!",
+      "no_stone": "Not enough stones!",
+      "maxed": "Already at the top level!",
+      "no_cube": "Not enough cubes!",
+      "auto_stop": "Out of resources, auto enhance stopped.",
+      "bought": "Bought {{emoji}} {{name}}.",
+      "success": "✅ +{{from}} → +{{to}} success! (chance {{rate}}%)",
+      "shield": "🛡️ Shield used! Level kept (+{{lv}}) (chance {{rate}}%)",
+      "keep": "❌ Failed. Level kept (+{{lv}}) (chance {{rate}}%)",
+      "drop": "💔 Failed. +{{from}} → +{{to}} dropped (chance {{rate}}%)",
+      "destroy": "💀 Destroyed! The +{{lv}} item broke and is gone.",
+      "reroll": "🔮 Potential rerolled! [{{grade}}]",
+      "sold": "💰 Sold {{name}} +{{lv}}! +{{gold}} gold",
+      "stones": "🔮 Bought {{n}} stones! (-{{gold}} gold)",
+      "attend": "📅 {{streak}}-day streak! Gold +{{gold}} / stones +{{stone}}",
+      "shield_buy": "🛡️ Bought a shield",
+      "booster_buy": "🧪 Bought a booster",
+      "cube_buy": "✨ Bought a mystic cube",
+      "reset": "🔄 Game reset. A fresh start!",
+      "kill": "⚔️ Defeated {{name}}! (+{{gold}}G){{effect}}"
+    },
+    "attend_msg": "🎁 Checked in! Gold +{{gold}} / stones +{{stone}} ({{streak}}-day streak)",
+    "ui": {
+      "prob_info": "Enhancement odds",
+      "p_success": "Success: {{v}}%",
+      "p_keep": "Keep: {{v}}%",
+      "p_drop": "Drop: {{v}}%",
+      "p_destroy": "Destroy: {{v}}%",
+      "cost": "Cost",
+      "blessing": "✨ Blessing stack (bonus chance)",
+      "guarantee": "⚡ Until guaranteed",
+      "times": "{{n}}",
+      "max_banner": "🏆 Max level reached!",
+      "shield_toggle": "🛡️ Use shield {{state}} — {{n}} left (prevents destruction)",
+      "booster_toggle": "🧪 Use booster {{state}} — {{n}} left (+5%)",
+      "potential": "[{{grade}}] Potential",
+      "unappraised": "Unappraised item",
+      "appraise": "Appraise / reroll",
+      "buy_cube_hint": "Buy a mystic cube in the shop to appraise it.",
+      "aim_now": "Now! Strike the anvil (click / Space)",
+      "aim_hint": "Hit dead center for a success bonus",
+      "precision_off": "Precision strike is off",
+      "precision": "🎯 Precision {{state}}",
+      "auto_stop": "■ Stop auto",
+      "auto": "♾ Auto enhance",
+      "prob_table": "📊 Odds table",
+      "enhancing": "Enhancing...",
+      "strike": "🔨 Strike!",
+      "heat": "🔨 Heat the anvil",
+      "start": "⚡ Enhance",
+      "shop_open": "🛒 Open shop",
+      "shop_close": "🛒 Close shop",
+      "shop_gear": "⚔️ Gear shop",
+      "gear_info": "Base ATK {{atk}} | sells for {{sell}}G",
+      "shop_stones": "🔮 Stone bundles",
+      "stone_pack": "{{n}} stones",
+      "per_stone": "{{g}} gold each",
+      "shop_special": "🛡️ Special items",
+      "shield_item": "Shield ({{n}})",
+      "shield_desc": "Prevents destruction once when an enhance fails",
+      "booster_item": "Booster ({{n}})",
+      "booster_desc": "+5% chance for one try",
+      "cube_item": "Mystic cube ({{n}})",
+      "cube_desc": "Grants or rerolls potential",
+      "sell_title": "💰 Sell",
+      "sell_price": "Sells for: {{g}} gold",
+      "sell": "Sell",
+      "stats": "📊 Stats",
+      "total_tries": "Total tries",
+      "success": "Successes",
+      "success_rate": "Success rate",
+      "best": "Best",
+      "log_title": "📜 Log",
+      "log_empty": "Start enhancing!",
+      "grade_guide": "🏅 Grades",
+      "attended": "✅ Checked in",
+      "attend": "📅 Daily check-in",
+      "bgm_off": "🔊 BGM off",
+      "bgm_on": "🔇 BGM on",
+      "hunt": "⚔️ Monster hunt",
+      "hof": "🏆 Hall of Fame",
+      "codex": "📖 Codex",
+      "reset": "🔄 Reset",
+      "achiev": "Achievement unlocked!",
+      "back_list": "← Back to list",
+      "rank": "#{{n}}",
+      "my_best": "My best",
+      "my_best_sub": "({{tries}} tries / {{rate}}% success)",
+      "hof_empty": "No records yet.",
+      "codex_title": "📖 Weapon codex",
+      "back": "← Back",
+      "grade_of": "{{grade}} grade",
+      "lv_done": "Enhanced to +{{lv}}",
+      "prob_title": "📊 Odds by level",
+      "prob_note": "A PERFECT precision strike adds +15%, and blessings and boosters add more. These are the base values.",
+      "th": [
+        "Level",
+        "Success",
+        "Keep",
+        "Drop",
+        "Destroy",
+        "Cost"
+      ],
+      "reset_title": "⚠️ Reset game",
+      "reset_body": "All gold, items, stones, check-ins, codex entries and more<br/><strong style=\"color:#ef4444\">will be deleted for good</strong>.",
+      "reset_ok": "🔄 Yes, delete everything and start over",
+      "cancel": "Cancel",
+      "ach": {
+        "first_enhance": [
+          "🔰 First enhance",
+          "Reach +1"
+        ],
+        "rare_reach": [
+          "💙 Rare grade",
+          "Reach +6"
+        ],
+        "epic_reach": [
+          "💜 Epic grade",
+          "Reach +11"
+        ],
+        "legend_reach": [
+          "🔥 Legendary grade",
+          "Reach +16"
+        ],
+        "myth_reach": [
+          "👑 Mythic",
+          "Reach +20"
+        ],
+        "first_destroy": [
+          "💀 First destruction",
+          "Lose an item"
+        ],
+        "veteran": [
+          "⚔️ Veteran",
+          "100 tries"
+        ],
+        "attend_7": [
+          "📅 7-day streak",
+          "Check in 7 days in a row"
+        ]
+      },
+      "wd_buy": "Buy an item",
+      "wd_destroyed": "Item destroyed",
+      "wd_buy_new": "Buy a new item",
+      "atk": "ATK",
+      "hunt_title": "⚔️ Monster hunting ground",
+      "my_power": "My power:",
+      "kill_reward": "Reward:",
+      "crit_chance": "💥 Crit chance",
+      "crit_dmg": "crit damage",
+      "armor": "🔴 Armor pierce",
+      "armor_note": "(included in power)",
+      "click_monster": "Click the monster to attack!",
+      "fx_both": "💥Crit+pierce",
+      "fx_crit": "💥Critical",
+      "fx_pen": "🔴Pierce",
+      "kill_both": " 💥Critical + armor pierce!",
+      "kill_crit": " 💥Critical!",
+      "kill_pen": " 🔴Armor pierce!"
+    }
+  },
+  "fruit": {
+    "meta_title": "Fruit Benefits AI - TerminalNexus | Fruit facts powered by Gemini AI",
+    "meta_desc": "Ask about the health benefits of fruit and get answers from a RAG system built on Gemini AI.",
+    "examples": [
+      "Which fruits are high in vitamin C?",
+      "Recommend fruit that helps digestion",
+      "What fruit is good after a workout?",
+      "Which fruits are good for your skin?",
+      "Which fruits help the immune system?"
+    ],
+    "need_question": "Please enter a question.",
+    "too_many": "Too many requests. Please try again in a moment.",
+    "error": "Something went wrong while getting the AI answer.",
+    "title": "🍎 Fruit Benefits AI",
+    "lead": "A RAG system built on Gemini AI that explains the benefits, nutrients and health facts of fruit.",
+    "ko_note": "The fruit database is in Korean, so answers may come back in Korean.",
+    "ask_label": "What would you like to know?",
+    "placeholder": "e.g. Which fruits are high in vitamin C?",
+    "thinking": "Thinking...",
+    "ask": "Ask",
+    "example_title": "Example questions",
+    "answer": "AI answer",
+    "question": "Question",
+    "refs": "📚 Fruit data used",
+    "benefits": "Benefits",
+    "nutrients": "Nutrients",
+    "rag_title": "🤖 What is RAG?",
+    "rag_p1": "RAG (Retrieval-Augmented Generation) means the language model (LLM) does not answer alone: it <strong>first looks up related facts in an external database</strong> and uses them to give <strong>more accurate, trustworthy answers</strong>.",
+    "rag_p2": "This system searches a fruit benefits database first, then Gemini AI writes a natural, easy-to-read answer from what it found."
+  },
+  "lyrics": {
+    "type": {
+      "lyric": "Fill the lyric",
+      "title": "Song title"
+    },
+    "type_desc": {
+      "lyric": "Fill in the blank in a lyric line",
+      "title": "Name the song from its highlight"
+    },
+    "grade": {
+      "S": "Perfect-pitch scanner",
+      "A": "Karaoke regular",
+      "B": "Master hummer",
+      "C": "I know this one…",
+      "D": "Give it another listen"
+    },
+    "load_fail": "Could not load the questions.",
+    "meta_title": "Lyrics Quiz | TerminalNexus",
+    "meta_desc": "Listen to a song highlight and pick the missing lyric from five choices. A free music quiz full of sound-alike choices.",
+    "title": "Lyrics Quiz",
+    "lead": "Listen to the highlight and pick the missing lyric or the song title from choices 1–5. Every choice sounds plausible, so listen closely.",
+    "ko_note": "The songs and lyrics are in Korean.",
+    "admin_link": "🎵 Add & manage songs",
+    "solo": "Solo",
+    "multi": "Multiplayer",
+    "what": "Quiz type",
+    "songs_n": "{{n}} songs",
+    "songs_min": " · needs {{n}}",
+    "questions_n": "{{n}} questions",
+    "count": "Questions",
+    "best": "Best",
+    "loading": "Loading…",
+    "start": "Start",
+    "need_songs": "The title quiz needs at least {{n}} different songs.",
+    "no_lyric": "No lyric questions yet.",
+    "go_add": "Add songs",
+    "soon": " It opens once questions are ready.",
+    "try_later": "Could not load the questions. Please try again later.",
+    "rule1": "When you start, the song plays from its highlight.",
+    "rule_title": "Listen and pick the <b>song title</b> from choices 1–5.",
+    "rule_lyric": "Pick the word that fills the <b>blank</b> in the lyric line from choices 1–5.",
+    "rule_keys": " Number keys 1–5 work too.",
+    "rule3": "{{sec}} seconds per question, up to {{n}} replays.",
+    "foot": "Audio plays from the official YouTube video. If you hear nothing, check your volume and silent mode.",
+    "q_no": "Question {{n}} / {{total}}",
+    "correct_n": "Correct {{n}}",
+    "sec": "{{n}}s",
+    "which_title": "What is this song called?",
+    "blank": "blank",
+    "replay": "Replay ({{n}})",
+    "playing": "♪ Playing",
+    "ended": "Clip ended",
+    "right": "Correct!",
+    "timeout": "Time up!",
+    "wrong": "So close!",
+    "see_result": "See results",
+    "next": "Next",
+    "total": "<b>{{score}}</b> of {{n}} correct",
+    "answer": "Answer",
+    "picked": "your pick",
+    "none": "none",
+    "again": "Play again",
+    "home": "Back to start",
+    "err": {
+      "room_full": "The room is full (max 8).",
+      "not_host": "Only the host can start.",
+      "already_playing": "A game is already running.",
+      "no_questions": "There are no questions yet.",
+      "not_answering": "You cannot pick right now.",
+      "too_early": "Wait for the song to play.",
+      "bad_choice": "That is not one of the choices.",
+      "not_in_room": "You are not in this room.",
+      "too_many_rooms": "Too many rooms. Please try again later.",
+      "room_not_found": "The room is gone.",
+      "unknown": "Something went wrong.",
+      "title_need5": "The title quiz needs at least 5 different songs.",
+      "connecting": "Still connecting. Please try again in a moment.",
+      "copy": "Could not copy the link."
+    },
+    "open_rooms": "{{n}} open rooms",
+    "no_rooms": "No open rooms yet. Create one and send the link to a friend.",
+    "host": "host {{name}}",
+    "people": "{{n}}/{{max}} players",
+    "n_questions": "{{n}} questions",
+    "st_playing": "playing",
+    "st_finished": "finished",
+    "st_waiting": "waiting",
+    "full": "Full",
+    "enter": "Join",
+    "create": "Create room",
+    "room_ph": "Room name (blank = your nickname)",
+    "need_songs_now": "The title quiz needs at least {{n}} songs to start (now {{now}}).",
+    "no_lyric_start": "There are no lyric questions yet, so it cannot start.",
+    "create_foot": "Up to 8 players. Everyone hears the same song at once, and faster answers score more (100 for correct + up to 50 speed bonus).",
+    "entering": "Joining the room…",
+    "nth": " · round {{n}}",
+    "copied": "Copied",
+    "copy_link": "Copy invite link",
+    "leave": "Leave",
+    "final": "Final ranking",
+    "n_correct": "{{n}} correct",
+    "points": "{{n}} pts",
+    "once_more": "Play again",
+    "wait_host": "Waiting for the host ({{name}}) to start.",
+    "room_foot": "Send a friend the link with \"Copy invite link\" so they can join this room. If you hear nothing, check your volume.",
+    "my_score": "My score {{n}}",
+    "ready": "Ready",
+    "reveal": "Answer",
+    "soon_play": "Song starting · {{n}}",
+    "waiting_others": "Picked. Waiting for others… ({{a}}/{{b}})",
+    "right_plus": "Correct! +{{n}}",
+    "next_in": "{{what}} in {{n}}s",
+    "players": "Players",
+    "host_badge": "Host",
+    "chat_empty": "Say hi in the chat.",
+    "chat_ph": "Chat",
+    "login_need": "Multiplayer needs a login to keep scores and rankings. Solo play works without one.",
+    "login_join": "Log in to join"
   }
 }

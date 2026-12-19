@@ -3,6 +3,7 @@
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { newGame as ckNew, legalMoves as ckMoves, BLACK as CK_BLACK } from '../src/pages/play/checkers/engine.js';
 import { SIZE, CELLS, BLACK, WHITE, toIdx, forbiddenReason, winLineAt } from '../src/pages/play/omok/engine.js';
+import { fivePoints } from '../src/pages/play/omok/puzzle.js';
 
 let pass = 0;
 let fail = 0;
@@ -15,7 +16,7 @@ const check = (ok, label) => {
 const VERDICT_RE = { three3: 'three3', four4: 'four4', overline: 'overline' };
 for (const g of RULE_GUIDES) {
   for (const b of g.body.filter((x) => x.omok)) {
-    const { rows, verdict, note } = b.omok;
+    const { rows, verdict, note, fives } = b.omok;
     const board = new Array(CELLS).fill(0);
     const ox = Math.floor((SIZE - rows[0].length) / 2);
     const oy = Math.floor((SIZE - rows.length) / 2);
@@ -29,6 +30,11 @@ for (const g of RULE_GUIDES) {
     const black = forbiddenReason(board, target, BLACK, 'renju');
     check(black === (verdict ? VERDICT_RE[verdict] : null), `${note}: 흑 렌주룰 결과 ${black}`);
     check(forbiddenReason(board, target, WHITE, 'renju') == null, `${note}: 백은 금수 없음`);
+    if (fives != null) {
+      const b3 = board.slice();
+      b3[target] = BLACK;
+      check(fivePoints(b3, BLACK, 'free').length === fives, `${note}: 5목 자리 ${fives}개`);
+    }
     if (verdict === 'overline') {
       const b2 = board.slice();
       b2[target] = WHITE;
@@ -51,6 +57,18 @@ console.log(odds.map((r) => r.join(' | ')).join('\n'));
 // 체커 가이드: 흑 첫 수 개수가 엔진과 같은지
 const ckGuide = RULE_GUIDES.find((g) => g.slug === 'checkers-guide');
 check(JSON.stringify(ckGuide.body).includes(`${ckMoves(ckNew().board, CK_BLACK).length}가지`), '체커 첫 수 개수');
+
+// 체스 체크메이트 패턴: 엔진으로 끝까지 두어 결과 확인
+{
+  const { CHESS_MATES } = await import('../src/content/rules.js');
+  const { replay } = await import('../src/pages/play/chess/engine.js');
+  for (const [name, fen, ucis, san, result] of CHESS_MATES) {
+    const g = replay(fen, ucis);
+    check(g.reason === (result === 'mate' ? 'checkmate' : 'stalemate'), `체스 ${name}: ${g.reason}`);
+    const last = g.moves[g.moves.length - 1].san;
+    check(san.includes(last.replace('#', '')), `체스 ${name}: 기보 ${last}`);
+  }
+}
 
 console.log(`\n${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

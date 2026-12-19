@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { createClipPlayer } from '../../../util/youtubePlayer';
@@ -13,21 +14,22 @@ const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
 const ANSWER_SEC = 20;      // 구간이 시작된 뒤 고를 수 있는 시간
 const MAX_REPLAY = 2;       // 다시 듣기 횟수
 const BEST_KEY = 'tn.lyrics.best';
-const TYPES = [['lyric', '빈칸 가사', '가사 한 줄의 빈칸 채우기'], ['title', '곡 제목', '하이라이트만 듣고 제목 맞히기']];
+const TYPES = ['lyric', 'title'];
 const bestKey = (type) => (type === 'title' ? `${BEST_KEY}.title` : BEST_KEY);
 
 const grade = (score, total) => {
   const r = total ? score / total : 0;
-  if (r === 1) return ['S', '귀가 정답 스캐너'];
-  if (r >= 0.8) return ['A', '노래방 단골'];
-  if (r >= 0.6) return ['B', '흥얼거림 장인'];
-  if (r >= 0.4) return ['C', '아는 노래인데…'];
-  return ['D', '다시 한 번 들어 볼까요'];
+  if (r === 1) return 'S';
+  if (r >= 0.8) return 'A';
+  if (r >= 0.6) return 'B';
+  if (r >= 0.4) return 'C';
+  return 'D';
 };
 
 const readBest = (type) => { try { return JSON.parse(localStorage.getItem(bestKey(type))) || null; } catch { return null; } };
 
 export default function LyricQuizPage() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ROLE_ADMIN';
   const [phase, setPhase] = useState('ready');   // ready | loading | play | done | empty | error
@@ -82,7 +84,7 @@ export default function LyricQuizPage() {
     setError('');
     try {
       const res = await fetch(`${API}/lyric-quiz/play?count=${count}&type=${type}`);
-      if (!res.ok) throw new Error('문제를 불러오지 못했어요.');
+      if (!res.ok) throw new Error(t('lyrics.load_fail'));
       const list = await res.json();
       if (!list.length) { setPhase('empty'); return; }
       if (!player.current) {
@@ -99,7 +101,7 @@ export default function LyricQuizPage() {
       setPhase('play');
       playRound(list[0]);
     } catch (e) {
-      setError(e.message || '문제를 불러오지 못했어요.');
+      setError(e.message || t('lyrics.load_fail'));
       setPhase('error');
     }
   };
@@ -179,27 +181,28 @@ export default function LyricQuizPage() {
     return () => window.removeEventListener('keydown', h);
   });
 
-  const [g, gText] = grade(score, history.length);
+  const g = grade(score, history.length);
+  const gText = t(`lyrics.grade.${g}`);
 
   return (
     <div className="lq-page">
       <Helmet>
-        <title>노래 가사 맞히기 | TerminalNexus</title>
-        <meta name="description" content="노래 하이라이트를 듣고 빈칸에 들어갈 가사를 1~5번 보기 중에서 골라 보세요. 소리가 비슷한 헷갈리는 보기 속에서 정답을 찾는 무료 음악 퀴즈입니다." />
+        <title>{t('lyrics.meta_title')}</title>
+        <meta name="description" content={t('lyrics.meta_desc')} />
         <link rel="canonical" href="https://tnhub.kr/play/lyrics" />
       </Helmet>
 
       <header className="lq-head">
         <div>
-          <h1>노래 가사 맞히기</h1>
-          <p>하이라이트를 듣고 빈칸 가사나 곡 제목을 1~5번 중에 고르세요. 보기는 모두 그럴듯해서 잘 들어야 해요.</p>
+          <h1>{t('lyrics.title')}</h1>
+          <p>{t('lyrics.lead')}{t('lyrics.ko_note') && <> {t('lyrics.ko_note')}</>}</p>
         </div>
-        {isAdmin && <Link className="lq-admin-link" to="/admin#lyrics">🎵 곡 넣기·관리</Link>}
+        {isAdmin && <Link className="lq-admin-link" to="/admin#lyrics">{t('lyrics.admin_link')}</Link>}
       </header>
 
       <div className="lq-tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={!online} className={`lq-tab ${!online ? 'is-on' : ''}`} onClick={() => switchMode(false)}>혼자 하기</button>
-        <button type="button" role="tab" aria-selected={online} className={`lq-tab ${online ? 'is-on' : ''}`} onClick={() => switchMode(true)}>여럿이 하기</button>
+        <button type="button" role="tab" aria-selected={!online} className={`lq-tab ${!online ? 'is-on' : ''}`} onClick={() => switchMode(false)}>{t('lyrics.solo')}</button>
+        <button type="button" role="tab" aria-selected={online} className={`lq-tab ${online ? 'is-on' : ''}`} onClick={() => switchMode(true)}>{t('lyrics.multi')}</button>
       </div>
 
       {online && <LyricQuizOnline stats={stats} />}
@@ -211,8 +214,9 @@ export default function LyricQuizPage() {
 
       {!online && (phase === 'ready' || phase === 'empty' || phase === 'error' || phase === 'loading') && (
         <section className="lq-card lq-intro">
-          <div className="lq-modes" role="radiogroup" aria-label="맞힐 것">
-            {TYPES.map(([k, label, desc]) => {
+          <div className="lq-modes" role="radiogroup" aria-label={t('lyrics.what')}>
+            {TYPES.map((k) => {
+              const label = t(`lyrics.type.${k}`); const desc = t(`lyrics.type_desc.${k}`);
               const n = !stats ? null : k === 'title' ? stats.songs : stats.lyricQuestions;
               const ok = !stats || (k === 'title' ? stats.songs >= stats.minSongsForTitle : stats.lyricQuestions > 0);
               return (
@@ -221,7 +225,7 @@ export default function LyricQuizPage() {
                   <strong>{label}</strong>
                   <span>{desc}</span>
                   <small className={ok ? '' : 'is-short'}>
-                    {n == null ? '…' : k === 'title' ? `등록된 곡 ${n}개${ok ? '' : ` · ${stats.minSongsForTitle}곡부터 가능`}` : `문제 ${n}개`}
+                    {n == null ? '…' : k === 'title' ? t('lyrics.songs_n', { n }) + (ok ? '' : t('lyrics.songs_min', { n: stats.minSongsForTitle })) : t('lyrics.questions_n', { n })}
                   </small>
                 </button>
               );
@@ -229,59 +233,57 @@ export default function LyricQuizPage() {
           </div>
 
           <div className="lq-setting">
-            <span>문제 수</span>
+            <span>{t('lyrics.count')}</span>
             <div className="lq-seg">
               {[5, 10, 20].map((n) => (
                 <button key={n} type="button" className={count === n ? 'is-on' : ''} aria-pressed={count === n} onClick={() => setCount(n)}>{n}</button>
               ))}
             </div>
-            {best && <span className="lq-best">최고 기록 <b>{best.score}/{best.total}</b></span>}
+            {best && <span className="lq-best">{t('lyrics.best')} <b>{best.score}/{best.total}</b></span>}
           </div>
 
           <button type="button" className="lq-start lq-start-big" onClick={start} disabled={phase === 'loading' || !ready}>
-            {phase === 'loading' ? '불러오는 중…' : '게임 시작'}
+            {phase === 'loading' ? t('lyrics.loading') : t('lyrics.start')}
           </button>
           {stats && !ready && (
             <p className="lq-msg">
-              {type === 'title' ? `곡 제목 맞히기는 서로 다른 곡이 ${stats.minSongsForTitle}곡 이상 있어야 해요.` : '아직 빈칸 가사 문제가 없어요.'}
-              {isAdmin ? <> <Link to="/admin#lyrics">곡 넣으러 가기</Link></> : ' 문제가 준비되면 열려요.'}
+              {type === 'title' ? t('lyrics.need_songs', { n: stats.minSongsForTitle }) : t('lyrics.no_lyric')}
+              {isAdmin ? <> <Link to="/admin#lyrics">{t('lyrics.go_add')}</Link></> : t('lyrics.soon')}
             </p>
           )}
-          {phase === 'empty' && ready && <p className="lq-msg">문제를 불러오지 못했어요. 잠시 뒤 다시 해 주세요.</p>}
+          {phase === 'empty' && ready && <p className="lq-msg">{t('lyrics.try_later')}</p>}
           {phase === 'error' && <p className="lq-msg is-bad">{error}</p>}
 
           <ol className="lq-rules">
-            <li>시작하면 노래가 하이라이트 구간부터 나와요.</li>
-            <li>{type === 'title'
-              ? <>노래를 듣고 <b>곡 제목</b>을 1~5번 중에 고르세요.</>
-              : <>가사 한 줄의 <b>빈칸</b>에 들어갈 말을 1~5번 중에 고르세요.</>} 키보드 숫자 1~5도 돼요.</li>
-            <li>문제마다 {ANSWER_SEC}초, 다시 듣기는 {MAX_REPLAY}번까지.</li>
+            <li>{t('lyrics.rule1')}</li>
+            <li><span dangerouslySetInnerHTML={{ __html: t(type === 'title' ? 'lyrics.rule_title' : 'lyrics.rule_lyric') }} />{t('lyrics.rule_keys')}</li>
+            <li>{t('lyrics.rule3', { sec: ANSWER_SEC, n: MAX_REPLAY })}</li>
           </ol>
-          <p className="lq-foot">소리는 공식 유튜브 영상으로 재생돼요. 소리가 안 나면 기기 음량과 무음 모드를 확인해 주세요.</p>
+          <p className="lq-foot">{t('lyrics.foot')}</p>
         </section>
       )}
 
       {!online && phase === 'play' && round && (
         <section className="lq-card lq-round">
           <div className="lq-top">
-            <span className="lq-no">문제 {idx + 1} / {rounds.length}</span>
-            <span className="lq-score">맞힌 수 {score}</span>
+            <span className="lq-no">{t('lyrics.q_no', { n: idx + 1, total: rounds.length })}</span>
+            <span className="lq-score">{t('lyrics.correct_n', { n: score })}</span>
             <span className={`lq-time ${left <= 5 && picked === null ? 'is-warn' : ''}`} aria-live="polite">
-              {picked === null ? `${left}초` : '—'}
+              {picked === null ? t('lyrics.sec', { n: left }) : '—'}
             </span>
           </div>
           <div className="lq-timebar"><i style={{ width: `${picked === null ? (left / ANSWER_SEC) * 100 : 0}%` }} /></div>
 
           {playType === 'title' ? (
             <p className="lq-lyric" aria-live="polite">
-              {result ? <mark className={result.correct ? 'is-ok' : 'is-bad'}>{result.answer}</mark> : '이 노래의 제목은?'}
+              {result ? <mark className={result.correct ? 'is-ok' : 'is-bad'}>{result.answer}</mark> : t('lyrics.which_title')}
             </p>
           ) : (
           <p className="lq-lyric" aria-live="polite">
             <span>{round.before}</span>
             {result
               ? <mark className={result.correct ? 'is-ok' : 'is-bad'}>{result.answer}</mark>
-              : <span className="lq-blank" aria-label="빈칸">{' '.repeat(Math.max(4, Math.max(...round.choices.map((c) => c.length)) * 2))}</span>}
+              : <span className="lq-blank" aria-label={t('lyrics.blank')}>{' '.repeat(Math.max(4, Math.max(...round.choices.map((c) => c.length)) * 2))}</span>}
             <span>{round.after}</span>
           </p>
           )}
@@ -302,18 +304,18 @@ export default function LyricQuizPage() {
           {!result && (
             <div className="lq-row">
               <button type="button" className="lq-btn" onClick={replay} disabled={replays <= 0 || picked !== null}>
-                다시 듣기 ({replays})
+                {t('lyrics.replay', { n: replays })}
               </button>
-              <span className="lq-hint">{playing ? '♪ 재생 중' : '구간이 끝났어요'}</span>
+              <span className="lq-hint">{playing ? t('lyrics.playing') : t('lyrics.ended')}</span>
             </div>
           )}
 
           {result && (
             <div className={`lq-reveal ${result.correct ? 'is-ok' : 'is-bad'}`}>
-              <strong>{result.correct ? '정답!' : picked === '' ? '시간 초과!' : '아쉬워요!'}</strong>
+              <strong>{result.correct ? t('lyrics.right') : picked === '' ? t('lyrics.timeout') : t('lyrics.wrong')}</strong>
               {result.title && <span className="lq-song">{result.title} · {result.artist}</span>}
               <button type="button" className="lq-start" onClick={next} ref={(b) => b?.focus({ preventScroll: true })}>
-                {idx + 1 >= rounds.length ? '결과 보기' : '다음 문제'} <small>Enter</small>
+                {idx + 1 >= rounds.length ? t('lyrics.see_result') : t('lyrics.next')} <small>Enter</small>
               </button>
             </div>
           )}
@@ -323,20 +325,20 @@ export default function LyricQuizPage() {
       {!online && phase === 'done' && (
         <section className="lq-card lq-done">
           <div className="lq-grade">{g}</div>
-          <p className="lq-total">{history.length}문제 중 <b>{score}</b>개 정답</p>
+          <p className="lq-total" dangerouslySetInnerHTML={{ __html: t('lyrics.total', { n: history.length, score }) }} />
           <p className="lq-gtext">{gText}</p>
           <ol className="lq-review">
             {history.map((h, i) => (
               <li key={i} className={h.correct ? 'is-ok' : 'is-bad'}>
                 <span className="lq-mark">{h.correct ? 'O' : 'X'}</span>
                 <span className="lq-rv-song">{h.title} · {h.artist}</span>
-                <span className="lq-rv-ans">정답 <b>{h.answer}</b>{!h.correct && <> · 고른 답 {h.picked || '없음'}</>}</span>
+                <span className="lq-rv-ans">{t('lyrics.answer')} <b>{h.answer}</b>{!h.correct && <> · {t('lyrics.picked')} {h.picked || t('lyrics.none')}</>}</span>
               </li>
             ))}
           </ol>
           <div className="lq-row">
-            <button type="button" className="lq-start" onClick={start}>다시 하기</button>
-            <button type="button" className="lq-btn" onClick={() => setPhase('ready')}>처음 화면</button>
+            <button type="button" className="lq-start" onClick={start}>{t('lyrics.again')}</button>
+            <button type="button" className="lq-btn" onClick={() => setPhase('ready')}>{t('lyrics.home')}</button>
           </div>
         </section>
       )}

@@ -1,5 +1,7 @@
 import React from 'react';
-import { CHO, HAN, KING, GUARD, PAWN, PIECE_CHAR, PIECE_NAME, typeOf, teamOf } from './engine.js';
+import { useTranslation } from 'react-i18next';
+import { CHO, HAN, KING, GUARD, PAWN, PIECE_CHAR, typeOf, teamOf } from './engine.js';
+import { PIECE_KEY } from './helpers.js';
 
 const O = 40;   // 판 여백
 const C = 60;   // 칸 간격
@@ -27,6 +29,7 @@ const radiusOf = (type) => (type === KING ? 27 : type === GUARD || type === PAWN
  * @param onSquare  칸 클릭 콜백(idx)
  */
 const JanggiBoard = ({ board, flipped = false, selected = null, targets = [], lastMove = null, checkSq = null, onSquare, disabled = false }) => {
+  const { t } = useTranslation();
   // 판 좌표(idx) → 화면 좌표
   const pos = (i) => {
     let x = i % 9;
@@ -40,7 +43,7 @@ const JanggiBoard = ({ board, flipped = false, selected = null, targets = [], la
   const targetSet = new Set(targets);
 
   return (
-    <svg className={`janggi-board${disabled ? ' is-disabled' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="장기판">
+    <svg className={`janggi-board${disabled ? ' is-disabled' : ''}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('janggi.board_label')}>
       <defs>
         <linearGradient id="jg-wood" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#f0d29b" />
@@ -78,7 +81,7 @@ const JanggiBoard = ({ board, flipped = false, selected = null, targets = [], la
         const isSel = selected === i;
         return (
           <g key={`p${i}`} className={`jg-piece${isSel ? ' is-selected' : ''}${targetSet.has(i) ? ' is-target' : ''}`}>
-            <title>{`${team === CHO ? '초' : '한'} ${PIECE_NAME[type]}`}</title>
+            <title>{`${t(team === CHO ? 'janggi.team.cho_short' : 'janggi.team.han_short')} ${t(`janggi.pieces.${type === PAWN && team === HAN ? 'pawn_han' : PIECE_KEY[type]}`)}`}</title>
             <polygon points={octagon(cx, cy + 2, r)} className="jg-piece-shadow" />
             <polygon points={octagon(cx, cy, r)} fill="#fdf7e8" stroke={TEAM_COLOR[team]} strokeWidth={isSel ? 4 : 2.5} />
             <text x={cx} y={cy + 1} fill={TEAM_COLOR[team]} fontSize={r * 1.12} textAnchor="middle" dominantBaseline="central">

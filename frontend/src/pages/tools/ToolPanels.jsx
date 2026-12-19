@@ -4,6 +4,10 @@ import {
   buildNginx, formatDuration, nextRuns, octalToPerms, parseCidr, parseCron, permsToOctal,
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
+import { searchPorts } from './portsData';
+import { dockerRunToCompose } from './composeLogic';
+import { buildSystemd, systemdCommands } from './systemdLogic';
+import { STATUS_CLASSES, searchStatus } from './httpStatusData';
 
 export const Copy = ({ text }) => {
   const { t } = useTranslation();
@@ -325,6 +329,188 @@ export const TransferTool = () => {
           </p>
         )}
       <p className="tl-note">{t('tools.transfer.note')}</p>
+    </>
+  );
+};
+
+/* ── 포트 번호 조회 ── */
+export const PortsTool = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'ko';
+  const [q, setQ] = useState('');
+  const [riskyOnly, setRiskyOnly] = useState(false);
+  const rows = searchPorts(q, lang).filter((p) => !riskyOnly || p[5]);
+  const one = /^\d+$/.test(q.trim()) ? Number(q.trim()) : null;
+  const risky = one != null && rows.length === 1 && rows[0][0] === one && rows[0][5];
+  const cmd = one != null && one > 0 && one < 65536
+    ? [
+      `sudo ss -tulnp 'sport = :${one}'        # ${t('tools.ports.cmd_listen')}`,
+      `sudo lsof -i :${one}                    # ${t('tools.ports.cmd_proc')}`,
+      `nc -zv example.com ${one}               # ${t('tools.ports.cmd_remote')}`,
+      ...(risky
+        ? [`ssh -L ${one}:127.0.0.1:${one} user@server   # ${t('tools.ports.cmd_tunnel')}`]
+        : [`sudo firewall-cmd --add-port=${one}/tcp --permanent && sudo firewall-cmd --reload   # RHEL`, `sudo ufw allow ${one}/tcp               # Ubuntu`]),
+    ].join('\n')
+    : '';
+
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field">
+          <span>{t('tools.ports.search')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tools.ports.placeholder')} inputMode="search" />
+        </label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={riskyOnly} onChange={(e) => setRiskyOnly(e.target.checked)} />{t('tools.ports.risky_only')}</label>
+      </div>
+      <p className="tl-note">{t('tools.ports.count', { count: rows.length })}</p>
+      {rows.length === 0
+        ? <p className="tl-error" role="status">{one != null && one > 65535 ? t('tools.ports.out_of_range') : t('tools.ports.none')}</p>
+        : (
+          <div className="tl-ports" role="table" aria-label={t('tools.ports.name')}>
+            <div className="tl-ports-row head" role="row">
+              {['port', 'proto', 'service', 'desc'].map((k) => <span key={k} role="columnheader">{t(`tools.ports.col_${k}`)}</span>)}
+            </div>
+            {rows.map((p) => (
+              <div key={p[0]} className={`tl-ports-row ${p[5] ? 'risky' : ''}`} role="row">
+                <span role="cell" className="num">{p[0]}</span>
+                <span role="cell">{p[1]}</span>
+                <span role="cell"><b>{p[2]}</b></span>
+                <span role="cell">{p[5] && <em title={t('tools.ports.risky')}>⚠ </em>}{lang === 'en' ? p[4] : p[3]}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      {cmd && (
+        <>
+          <div className="tl-code-head">
+            <p className="tl-sub">{t('tools.ports.check_title', { n: one })}</p>
+            <Copy text={cmd} />
+          </div>
+          <pre className="tl-pre">{cmd}</pre>
+        </>
+      )}
+      <p className="tl-note">{t('tools.ports.note')}</p>
+    </>
+  );
+};
+
+/* ── HTTP 상태 코드 ── */
+export const HttpStatusTool = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'ko';
+  const [q, setQ] = useState('');
+  const [cls, setCls] = useState('');
+  const rows = searchStatus(q, cls, lang);
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field">
+          <span>{t('tools.http.search')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tools.http.placeholder')} />
+        </label>
+      </div>
+      <div className="tl-seg-row" role="radiogroup" aria-label={t('tools.http.class')}>
+        {['', ...STATUS_CLASSES].map((c) => (
+          <button key={c || 'all'} type="button" role="radio" aria-checked={cls === c} className={`tl-copy ${cls === c ? 'is-on' : ''}`} onClick={() => setCls(c)}>
+            {c ? `${c}xx ${t(`tools.http.class_${c}`)}` : t('tools.http.all')}
+          </button>
+        ))}
+      </div>
+      {rows.length === 0
+        ? <p className="tl-error" role="status">{t('tools.http.none')}</p>
+        : (
+          <ul className="tl-http">
+            {rows.map((s) => (
+              <li key={s[0]} className={`c${String(s[0])[0]}`}>
+                <span className="code">{s[0]}</span>
+                <div>
+                  <b>{s[1]}</b>{s[4] && <small>{t('tools.http.nonstandard')}</small>}
+                  <p>{lang === 'en' ? s[3] : s[2]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      <p className="tl-note">{t('tools.http.note')}</p>
+    </>
+  );
+};
+
+/* ── systemd 서비스 파일 ── */
+export const SystemdTool = () => {
+  const { t } = useTranslation();
+  const [c, setC] = useState({
+    name: 'myapp', desc: 'My Spring Boot app', user: 'app', workdir: '/opt/myapp',
+    exec: '/usr/bin/java -Xmx512m -jar /opt/myapp/app.jar', envFile: '', env: 'SPRING_PROFILES_ACTIVE=prod',
+    restart: 'on-failure', hardening: true, memoryMax: '',
+  });
+  const set = (k) => (e) => setC((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const { unit, text, warnings } = buildSystemd(c);
+  const cmds = systemdCommands(unit);
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field"><span>{t('tools.systemd.unit_label')}</span><input value={c.name} onChange={set('name')} spellCheck="false" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.desc_label')}</span><input value={c.desc} onChange={set('desc')} /></label>
+        <label className="tl-field"><span>{t('tools.systemd.user')}</span><input value={c.user} onChange={set('user')} spellCheck="false" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.workdir')}</span><input value={c.workdir} onChange={set('workdir')} spellCheck="false" /></label>
+      </div>
+      <label className="tl-field"><span>{t('tools.systemd.exec')}</span><input value={c.exec} onChange={set('exec')} spellCheck="false" /></label>
+      <div className="tl-grid">
+        <label className="tl-field"><span>{t('tools.systemd.env')}</span><textarea rows={3} value={c.env} onChange={set('env')} spellCheck="false" placeholder="KEY=value" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.env_file')}</span><input value={c.envFile} onChange={set('envFile')} placeholder="/etc/myapp.env" spellCheck="false" /></label>
+        <label className="tl-field">
+          <span>{t('tools.systemd.restart')}</span>
+          <select value={c.restart} onChange={set('restart')}>
+            {['on-failure', 'always', 'no'].map((r) => <option key={r} value={r}>{t(`tools.systemd.restart_${r.replace('-', '_')}`)}</option>)}
+          </select>
+        </label>
+        <label className="tl-field"><span>{t('tools.systemd.memory')}</span><input value={c.memoryMax} onChange={set('memoryMax')} placeholder="512M" spellCheck="false" /></label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={c.hardening} onChange={set('hardening')} /> {t('tools.systemd.hardening')}</label>
+      </div>
+      {warnings.map((w) => <p key={w} className="tl-error" role="status">{t(`tools.systemd.w_${w}`)}</p>)}
+      <div className="tl-code-head"><h3 className="tl-sub">{`/etc/systemd/system/${unit}.service`}</h3><Copy text={text} /></div>
+      <pre className="tl-pre"><code>{text}</code></pre>
+      <div className="tl-code-head"><h3 className="tl-sub">{t('tools.systemd.apply')}</h3><Copy text={cmds} /></div>
+      <pre className="tl-pre"><code>{cmds}</code></pre>
+      <p className="tl-note">{t('tools.systemd.note')}</p>
+    </>
+  );
+};
+
+/* ── docker run → compose ── */
+const COMPOSE_SAMPLE = `docker run -d --name web \\
+  -p 8080:80 \\
+  -v /srv/html:/usr/share/nginx/html:ro \\
+  -v nginx-cache:/var/cache/nginx \\
+  -e TZ=Asia/Seoul \\
+  --restart unless-stopped \\
+  nginx:1.27`;
+
+export const ComposeTool = () => {
+  const { t } = useTranslation();
+  const [cmd, setCmd] = useState(COMPOSE_SAMPLE);
+  const r = useMemo(() => (cmd.trim() ? dockerRunToCompose(cmd) : null), [cmd]);
+  return (
+    <>
+      <label className="tl-field">
+        <span>{t('tools.compose.input')}</span>
+        <textarea rows={8} value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck="false" />
+      </label>
+      {r?.error && <p className="tl-error" role="alert">{t(`tools.compose.e_${r.error}`, { flag: r.detail })}</p>}
+      {r && !r.error && (
+        <>
+          {r.warnings.length > 0 && <p className="tl-error" role="status">{t('tools.compose.unknown', { flags: r.warnings.join(', ') })}</p>}
+          {r.notes.map((n) => <p key={n} className="tl-note">{t(`tools.compose.n_${n}`)}</p>)}
+          <div className="tl-code-head"><h3 className="tl-sub">compose.yaml</h3><Copy text={r.yaml} /></div>
+          <pre className="tl-pre"><code>{r.yaml}</code></pre>
+          <p className="tl-note">{t('tools.compose.run', { service: r.service })}</p>
+        </>
+      )}
     </>
   );
 };

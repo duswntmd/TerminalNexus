@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
     Box,
     Stack,
@@ -33,6 +34,7 @@ const CommentItem = ({
     handleCommentEdit,
     handleCommentDelete,
 }) => {
+    const { t } = useTranslation();
     const isDeleted = comment.isDeleted;
     // 수정일이 작성일보다 1초 넘게 늦을 때만 고친 댓글로 본다 (수정일이 없는 새 댓글 포함)
     const edited = !!comment.modDate && new Date(comment.modDate) - new Date(comment.regDate) > 1000;
@@ -88,11 +90,11 @@ const CommentItem = ({
                                 {new Date(comment.regDate).toLocaleString('ko-KR')}
                             </Typography>
                             {!isDeleted && edited && (
-                                <Chip label="수정됨" size="small" variant="outlined"
+                                <Chip label={t('board.edited')} size="small" variant="outlined"
                                     sx={{ height: 18, fontSize: '0.62rem', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-3)' }} />
                             )}
                             {isDeleted && (
-                                <Chip label="삭제됨" size="small"
+                                <Chip label={t('board.deleted')} size="small"
                                     sx={{ height: 18, fontSize: '0.62rem', bgcolor: 'rgba(255,255,255,0.04)', color: 'var(--tn-text-3)', border: '1px solid rgba(255,255,255,0.06)' }} />
                             )}
                         </Stack>
@@ -100,7 +102,7 @@ const CommentItem = ({
                         {/* 삭제된 댓글 */}
                         {isDeleted ? (
                             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.85rem', fontStyle: 'italic' }}>
-                                삭제된 댓글입니다.
+                                {t('board.deleted_comment')}
                             </Typography>
                         ) : (
                             <>
@@ -118,12 +120,12 @@ const CommentItem = ({
                                             <Button size="small" variant="contained"
                                                 onClick={() => handleCommentEdit(comment.id)}
                                                 sx={{ borderRadius: '8px', bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', textTransform: 'none', fontSize: '0.78rem', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>
-                                                저장
+                                                {t('board.save')}
                                             </Button>
                                             <Button size="small"
                                                 onClick={() => setEditMode({ active: false, commentId: null, text: '' })}
                                                 sx={{ borderRadius: '8px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.78rem' }}>
-                                                취소
+                                                {t('board.cancel')}
                                             </Button>
                                         </Stack>
                                     </>
@@ -139,20 +141,20 @@ const CommentItem = ({
                                             <Button size="small"
                                                 onClick={() => setReplyMode({ active: true, parentId: comment.id, parentNickname: comment.writerNickname })}
                                                 sx={{ borderRadius: '7px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.75rem', px: 1.2, py: 0.4, minWidth: 'auto', '&:hover': { color: 'var(--tn-tape)', bgcolor: 'rgba(242,194,48,0.06)' } }}>
-                                                답글
+                                                {t('board.reply')}
                                             </Button>
                                             {comment.canEdit && (
                                                 <Button size="small"
                                                     onClick={() => setEditMode({ active: true, commentId: comment.id, text: comment.comment })}
                                                     sx={{ borderRadius: '7px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.75rem', px: 1.2, py: 0.4, minWidth: 'auto', '&:hover': { color: '#a3a3a3', bgcolor: 'rgba(255,255,255,0.04)' } }}>
-                                                    수정
+                                                    {t('board.edit')}
                                                 </Button>
                                             )}
                                             {comment.canDelete && (
                                                 <Button size="small"
                                                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleCommentDelete(comment.id); }}
                                                     sx={{ borderRadius: '7px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.75rem', px: 1.2, py: 0.4, minWidth: 'auto', '&:hover': { color: '#f87171', bgcolor: 'rgba(239,68,68,0.06)' } }}>
-                                                    삭제
+                                                    {t('board.delete')}
                                                 </Button>
                                             )}
                                         </Stack>

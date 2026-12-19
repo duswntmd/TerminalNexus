@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
 import './ForgeExtras.css';
+import { useTranslation } from 'react-i18next';
+import { ft } from './forgeText';
 
 // ─── 몬스터 데이터 (총 13종) ───────────────────────────
 const MONSTERS = [
@@ -19,6 +21,7 @@ const MONSTERS = [
 ];
 
 export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen = 0, onReward, onClose, pushLog }) => {
+  const { t } = useTranslation();
   const [stage, setStage] = useState(0);
   const [hp, setHp] = useState(MONSTERS[0].hp);
   const [particles, setParticles] = useState([]);
@@ -51,9 +54,9 @@ export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen 
     // ── 파티클 레이블 결정 ─────────────────────────────────────
     const hasArmorPen = armorPen > 0;
     let label;
-    if (isCrit && hasArmorPen) label = '💥크리+관통';
-    else if (isCrit)           label = '💥크리티컬';
-    else if (hasArmorPen)      label = '🔴방어관통';
+    if (isCrit && hasArmorPen) label = t('forge.ui.fx_both');
+    else if (isCrit)           label = t('forge.ui.fx_crit');
+    else if (hasArmorPen)      label = t('forge.ui.fx_pen');
     else                       label = null;
 
     // ── 타격 파티클 이펙트 ────────────────────────────────────
@@ -73,10 +76,10 @@ export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen 
     if (newHp <= 0) {
       onReward(monster.reward);
       let effectText = '';
-      if (isCrit && hasArmorPen) effectText = ' 💥크리티컬 + 방어 관통!';
-      else if (isCrit)           effectText = ' 💥크리티컬!';
-      else if (hasArmorPen)      effectText = ' 🔴방어 관통!';
-      pushLog(`⚔️ ${monster.name} 처치! (+${monster.reward.toLocaleString()}G)${effectText}`, 'success');
+      if (isCrit && hasArmorPen) effectText = t('forge.ui.kill_both');
+      else if (isCrit)           effectText = t('forge.ui.kill_crit');
+      else if (hasArmorPen)      effectText = t('forge.ui.kill_pen');
+      pushLog(t('forge.log.kill', { name: ft(monster.name), gold: monster.reward.toLocaleString(), effect: effectText }), 'success');
 
       if (stage < MONSTERS.length - 1) {
         const nextStage = stage + 1;
@@ -109,7 +112,7 @@ export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen 
     <div className="forge-modal-overlay" onClick={onClose}>
       <div className="forge-modal forge-hunting-modal" onClick={e => e.stopPropagation()}>
         <div className="forge-modal-header">
-          <span>⚔️ 몬스터 사냥터</span>
+          <span>{t('forge.ui.hunt_title')}</span>
           <button className="forge-modal-close" onClick={onClose}>✕</button>
         </div>
 
@@ -146,7 +149,7 @@ export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen 
 
           <div className="hunting-monster" style={{ color: monster.color }}>
             <span className="hunting-monster-emoji">{monster.emoji}</span>
-            <div className="hunting-monster-name">{monster.name}</div>
+            <div className="hunting-monster-name">{ft(monster.name)}</div>
           </div>
 
           <div className="hunting-hp-bar">
@@ -156,25 +159,25 @@ export const HuntingGround = ({ totalAtk, critChance = 0, critDmg = 0, armorPen 
         </div>
 
         <div className="hunting-info">
-          <div>내 전투력: <strong style={{ color: '#4ade80' }}>{totalAtk.toLocaleString()}</strong></div>
-          <div>처치 보상: <strong style={{ color: '#fbbf24' }}>{monster.reward.toLocaleString()}G</strong></div>
+          <div>{t('forge.ui.my_power')} <strong style={{ color: '#4ade80' }}>{totalAtk.toLocaleString()}</strong></div>
+          <div>{t('forge.ui.kill_reward')} <strong style={{ color: '#fbbf24' }}>{monster.reward.toLocaleString()}G</strong></div>
           {/* 치명타 정보 */}
           {critChance > 0 && (
             <div style={{ color: '#fbbf24', fontSize: '0.78rem', marginTop: 4 }}>
-              💥 치명타 확률 <strong>{critChance}%</strong>
-              {critDmg > 0 && <> / 치명타 피해 <strong>+{critDmg}%</strong></>}
+              {t('forge.ui.crit_chance')} <strong>{critChance}%</strong>
+              {critDmg > 0 && <> / {t('forge.ui.crit_dmg')} <strong>+{critDmg}%</strong></>}
             </div>
           )}
           {/* 방어율 무시 정보 */}
           {armorPen > 0 && (
             <div style={{ color: '#fb923c', fontSize: '0.78rem', marginTop: 2 }}>
-              🔴 방어율 무시 <strong>+{armorPen}%</strong> <span style={{ color: '#6b7280' }}>(전투력에 반영됨)</span>
+              {t('forge.ui.armor')} <strong>+{armorPen}%</strong> <span style={{ color: '#6b7280' }}>{t('forge.ui.armor_note')}</span>
             </div>
           )}
         </div>
 
         <div style={{ textAlign: 'center', marginTop: '12px', fontSize: '0.8rem', color: '#71717a' }}>
-          몬스터를 클릭하여 공격하세요!
+          {t('forge.ui.click_monster')}
         </div>
       </div>
     </div>

@@ -3,15 +3,17 @@ import { Helmet } from 'react-helmet-async';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  N, BLACK, WHITE, EMPTY, coordOf, colorOf, isKing, isDark, legalMoves, countOf, newGame, playMove, replay, resignGame,
+  N, BLACK, WHITE, colorOf, legalMoves, countOf, newGame, playMove, replay, resignGame,
 } from './engine.js';
 import { playSound } from '../omok/sound.js';
+import Board from './Board.jsx';
+import { colorKey, partialView } from './view.js';
+import OnlineCheckers from './OnlineCheckers.jsx';
 import './Checkers.css';
 
-const MODES = ['ai', 'local'];
+const MODES = ['ai', 'local', 'online'];
 const LEVELS = ['easy', 'normal', 'hard'];
 const OPTS_KEY = 'tn.checkers.opts';
-const colorKey = (c) => (c === BLACK ? 'black' : 'white');
 
 const useOptions = () => {
   const [opts, setOpts] = useState(() => {
@@ -26,70 +28,12 @@ const useOptions = () => {
   return [opts, toggle];
 };
 
-/** 연속 잡기 중간 모습: 고른 말을 prefix 끝으로 옮기고, 지금까지 잡힌 말은 흐리게 */
-const partialView = (board, sel) => {
-  if (!sel || !sel.prefix.length) return { board, ghosts: new Set() };
-  const b = Int8Array.from(board);
-  const to = sel.prefix[sel.prefix.length - 1];
-  const p = b[sel.from];
-  b[sel.from] = EMPTY;
-  b[to] = p;
-  return { board: b, ghosts: new Set(sel.captured) };
-};
-
-const Board = ({ game, view, ghosts, flip, movable, pickable, targets, sel, onCell }) => {
-  const { t } = useTranslation();
-  const last = game.last;
-  const lastSquares = useMemo(() => new Set(last ? [last.from, ...last.path] : []), [last]);
-  const order = useMemo(() => {
-    const ids = Array.from({ length: N * N }, (_, i) => i);
-    return flip ? ids.reverse() : ids;
-  }, [flip]);
-  const files = flip ? 'hgfedcba' : 'abcdefgh';
-  const ranks = Array.from({ length: N }, (_, i) => (flip ? i + 1 : N - i));
-  const selAt = sel ? (sel.prefix.length ? sel.prefix[sel.prefix.length - 1] : sel.from) : null;
-  return (
-    <div className="ck-board" role="grid" aria-label={t('checkers.board_label')}>
-      <div className="ck-cols" aria-hidden="true">{files.split('').map((c) => <span key={c}>{c}</span>)}</div>
-      <div className="ck-rows" aria-hidden="true">{ranks.map((r) => <span key={r}>{r}</span>)}</div>
-      <div className="ck-grid">
-        {order.map((i) => {
-          const dark = isDark(i);
-          const p = view[i];
-          const col = colorOf(p);
-          const isTarget = targets.has(i);
-          const canPick = pickable.has(i);
-          const label = `${coordOf(i)} ${col ? `${t(`checkers.${colorKey(col)}`)}${isKing(p) ? ` ${t('checkers.king')}` : ''}` : isTarget ? t('checkers.can_move') : ''}`;
-          return (
-            <button
-              key={i}
-              type="button"
-              role="gridcell"
-              className={`ck-cell${dark ? ' dark' : ' light'}${isTarget ? ' is-target' : ''}${movable.has(i) ? ' is-movable' : ''}${selAt === i ? ' is-sel' : ''}${lastSquares.has(i) ? ' is-last' : ''}`}
-              aria-label={label}
-              disabled={!dark || (!isTarget && !canPick)}
-              onClick={() => onCell(i)}
-            >
-              {ghosts.has(i) && <span className={`ck-piece ${colorKey(colorOf(game.board[i]))} is-ghost`} />}
-              {col !== 0 && !ghosts.has(i) && (
-                <span key={`${i}-${game.moves.length}`} className={`ck-piece ${colorKey(col)}${isKing(p) ? ' king' : ''}${last && last.path[last.path.length - 1] === i ? ' is-new' : ''}`}>
-                  {isKing(p) && <span className="ck-crown" aria-hidden="true">♛</span>}
-                </span>
-              )}
-              {isTarget && <span className="ck-dot" />}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
 const CheckersPage = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const mode = MODES.includes(params.get('mode')) ? params.get('mode') : 'ai';
   const isAi = mode === 'ai';
+  const isOnline = mode === 'online';
   const [opts, toggle] = useOptions();
 
   const [phase, setPhase] = useState('setup');
@@ -265,7 +209,7 @@ const CheckersPage = () => {
     : t(`checkers.result.reason_${game.reason || 'captured'}`, { color: game.winner ? t(`checkers.${colorKey(3 - game.winner)}`) : '' });
 
   const optList = [['sound', opts.sound ? '🔊' : '🔇'], ['hints', '◌']];
-  if (!isAi) optList.push(['flip', '⇅']);
+  if (mode === 'local') optList.push(['flip', '⇅']);
 
   const choice = (active, onClick, title, desc, key) => (
     <button key={key} type="button" className={`ck-choice${active ? ' is-active' : ''}`} aria-pressed={active} onClick={onClick}>
@@ -301,7 +245,7 @@ const CheckersPage = () => {
           </div>
         </div>
 
-        {phase === 'setup' ? (
+        {isOnline ? <OnlineCheckers opts={opts} /> : phase === 'setup' ? (
           <div className="ck-setup-wrap">
             <div className="ck-setup">
               <h2>{t(isAi ? 'checkers.setup.ai_title' : 'checkers.setup.local_title')}</h2>
