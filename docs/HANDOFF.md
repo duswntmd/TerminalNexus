@@ -10,7 +10,7 @@
   - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`). 둘 다 정적 HTML에도 목록이 들어감
-  - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, 기존 글 2편 보강
+  - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
   - 강화 명예의 전당 상세에서 무기 접두어가 두 번 붙던 문제 수정
   - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨
@@ -62,7 +62,7 @@
 ## 남은 일
 
 - 영어 번역이 안 된 화면: 관리자, 학습·규칙 글 본문. 영어 모드에서는 안내 띠가 뜸 (`components/KoOnlyNotice.jsx`의 목록, 번역하면 목록에서 뺀다). 장기·타자·모의 주식·채팅·자유게시판·후원·강화·과일 AI·가사 맞히기는 12-19에 번역(과일 AI 답변은 자료가 한국어라 한국어로 올 수 있음)(강화의 무기·등급·옵션 이름은 저장 값이 한국어라 화면에서만 `forge/forgeText.js`로 바꿈)(주식 종목 이름·뉴스 제목은 서버 데이터라 한국어 그대로)
-- 학습 글 보강: 운영기 11편(12-12), 명령어 글 8편(12-13: find, tar, 프로세스, 포트, vim, Docker, Git 되돌리기, 사용자·sudo), 12-19에 diff·patch, 방화벽(firewalld·ufw), 502·503·504 원인 찾기 글 추가. 예전 기초 14편 중 12편은 12-13에 1,600~2,400자로 보강, 남은 2편(nginx HTTPS, SPA 사전 렌더링)도 12-19에 2,200자 넘게 보강
+- 학습 글 보강: 운영기 11편(12-12), 명령어 글 8편(12-13: find, tar, 프로세스, 포트, vim, Docker, Git 되돌리기, 사용자·sudo), 12-19에 diff·patch, 방화벽(firewalld·ufw), 502·503·504 원인 찾기, Docker Compose 입문 글 추가. 예전 기초 14편 중 12편은 12-13에 1,600~2,400자로 보강, 남은 2편(nginx HTTPS, SPA 사전 렌더링)도 12-19에 2,200자 넘게 보강
 - 애드센스 재검토 요청: 색인된 페이지가 늘어난 뒤
 - 네이버 서치어드바이저에 sitemap·RSS 제출 (사용자가 직접)
 - 푸터에 공개된 운영자 표기·이메일을 어떻게 할지 결정 (사용자 결정 대기)
