@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { ChmodTool, CronTool, NginxTool, PortsTool, RaidTool, SubnetTool, TransferTool } from './ToolPanels';
+import { ChmodTool, CronTool, HttpStatusTool, NginxTool, PortsTool, RaidTool, SubnetTool, TransferTool } from './ToolPanels';
 import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RandomTool, RegexTool, TimestampTool } from './DevToolPanels';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
@@ -20,6 +20,7 @@ const TOOLS = [
   { id: 'random', group: 'dev', glyph: '***', Panel: RandomTool },
   { id: 'subnet', group: 'infra', glyph: '/24', Panel: SubnetTool },
   { id: 'ports', group: 'infra', glyph: ':22', Panel: PortsTool },
+  { id: 'http', group: 'infra', glyph: '502', Panel: HttpStatusTool },
   { id: 'raid', group: 'infra', glyph: 'R5', Panel: RaidTool },
   { id: 'cron', group: 'infra', glyph: '* *', Panel: CronTool },
   { id: 'chmod', group: 'infra', glyph: '755', Panel: ChmodTool },

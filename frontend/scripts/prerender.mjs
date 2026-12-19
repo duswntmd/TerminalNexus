@@ -11,6 +11,7 @@ import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
 import { PAGE_DETAILS, DESC_OVERRIDES, TOOL_DESC_SUFFIX } from './pageDetails.mjs';
 import { PORTS } from '../src/pages/tools/portsData.js';
+import { HTTP_STATUS } from '../src/pages/tools/httpStatusData.js';
 
 const SITE = 'https://tnhub.kr';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +19,7 @@ const DIST = path.join(ROOT, 'dist');
 const ko = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/ko.json'), 'utf8'));
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 
-const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'raid', 'cron', 'chmod', 'nginx', 'transfer'];
+const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'raid', 'cron', 'chmod', 'nginx', 'transfer'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
@@ -73,6 +74,7 @@ for (const id of TOOL_IDS) {
     desc: tool.desc,
     body: `<p>${link('/tools', ko.tools.title)}</p><h1>${esc(tool.name)}</h1><p>${esc(tool.desc)}</p>
 ${id === 'ports' ? `<table><thead><tr><th>포트</th><th>프로토콜</th><th>서비스</th><th>설명</th></tr></thead><tbody>${PORTS.map((p) => `<tr><td>${p[0]}</td><td>${p[1]}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`).join('')}</tbody></table>` : ''}
+${id === 'http' ? `<dl>${HTTP_STATUS.map((x) => `<dt>${x[0]} ${esc(x[1])}</dt><dd>${esc(x[2])}</dd>`).join('')}</dl>` : ''}
 ${(tool.guide || []).map((g) => `<h2>${esc(g.q)}</h2><p>${esc(g.a)}</p>`).join('')}
 ${related.length ? `<h2>관련 글</h2>${links(related.map((a) => [`/learn/${a.slug}`, a.title]))}` : ''}
 <h2>${esc(ko.tools.others)}</h2>${links(TOOL_IDS.filter((x) => x !== id).map((x) => [`/tools/${x}`, ko.tools[x].name]))}`,

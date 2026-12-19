@@ -5,6 +5,7 @@ import {
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
 import { searchPorts } from './portsData';
+import { STATUS_CLASSES, searchStatus } from './httpStatusData';
 
 export const Copy = ({ text }) => {
   const { t } = useTranslation();
@@ -389,6 +390,48 @@ export const PortsTool = () => {
         </>
       )}
       <p className="tl-note">{t('tools.ports.note')}</p>
+    </>
+  );
+};
+
+/* ── HTTP 상태 코드 ── */
+export const HttpStatusTool = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'ko';
+  const [q, setQ] = useState('');
+  const [cls, setCls] = useState('');
+  const rows = searchStatus(q, cls, lang);
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field">
+          <span>{t('tools.http.search')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tools.http.placeholder')} />
+        </label>
+      </div>
+      <div className="tl-seg-row" role="radiogroup" aria-label={t('tools.http.class')}>
+        {['', ...STATUS_CLASSES].map((c) => (
+          <button key={c || 'all'} type="button" role="radio" aria-checked={cls === c} className={`tl-copy ${cls === c ? 'is-on' : ''}`} onClick={() => setCls(c)}>
+            {c ? `${c}xx ${t(`tools.http.class_${c}`)}` : t('tools.http.all')}
+          </button>
+        ))}
+      </div>
+      {rows.length === 0
+        ? <p className="tl-error" role="status">{t('tools.http.none')}</p>
+        : (
+          <ul className="tl-http">
+            {rows.map((s) => (
+              <li key={s[0]} className={`c${String(s[0])[0]}`}>
+                <span className="code">{s[0]}</span>
+                <div>
+                  <b>{s[1]}</b>{s[4] && <small>{t('tools.http.nonstandard')}</small>}
+                  <p>{lang === 'en' ? s[3] : s[2]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      <p className="tl-note">{t('tools.http.note')}</p>
     </>
   );
 };

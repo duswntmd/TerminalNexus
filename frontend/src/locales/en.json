@@ -1166,6 +1166,40 @@
       "count_one": "{{count}} port",
       "count_other": "{{count}} ports",
       "cmd_tunnel": "do not open the firewall, tunnel over SSH"
+    },
+    "http": {
+      "name": "HTTP status code lookup",
+      "desc": "Look up HTTP status codes like 200, 301, 403, 502 and 504: what they mean, common causes, and where to check in nginx and Spring.",
+      "search": "Code or name",
+      "placeholder": "e.g. 502, 4xx, timeout",
+      "class": "Class",
+      "all": "All",
+      "class_1": "Info",
+      "class_2": "Success",
+      "class_3": "Redirect",
+      "class_4": "Client error",
+      "class_5": "Server error",
+      "none": "No matching code.",
+      "nonstandard": "non-standard",
+      "note": "Names follow RFC 9110. 4xx means the request needs fixing; 5xx means look at the server or the backend behind it.",
+      "guide": [
+        {
+          "q": "How do 502 and 504 differ?",
+          "a": "Both mean a proxy such as nginx did not get a proper answer from the backend. 502 is a refused connection or broken reply (app down, wrong port); 504 is a connection that did not answer in time. For 502 check the app process and port first; for 504 check slow queries and proxy_read_timeout."
+        },
+        {
+          "q": "When is it 401 and when 403?",
+          "a": "401 means \"I do not know who you are\", so log in or send a token. 403 means \"I know who you are, but you are not allowed\". A 403 while logged in points to role or permission settings; a 403 while logged out may just mean the server uses 403 instead of 401."
+        },
+        {
+          "q": "Should I use 301 or 302?",
+          "a": "Use 301 (or 308 to keep the method) when a URL has moved for good, and 302 (or 307) for a temporary detour. Browsers cache 301 for a long time, so a wrong 301 is hard to undo; use it only when sure."
+        },
+        {
+          "q": "How do I check a status code?",
+          "a": "curl -I URL shows only the headers, and curl -s -o /dev/null -w \"%{http_code}\" URL prints just the code. Add -L to follow redirects. On the server, counting the status column of the nginx access.log with awk shows when errors started rising."
+        }
+      ]
     }
   },
   "cert": {
