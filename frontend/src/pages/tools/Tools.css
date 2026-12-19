@@ -127,3 +127,14 @@
 .tl-diff-row.del .sign { color: var(--tn-red); }
 .tl-diff-row.add mark { background: rgba(61, 220, 132, 0.35); color: inherit; border-radius: 2px; }
 .tl-diff-row.del mark { background: rgba(255, 98, 87, 0.35); color: inherit; border-radius: 2px; }
+
+/* 비밀번호·UUID 생성 */
+.tl-seg-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+.tl-seg-row .tl-copy.is-on { border-color: var(--tn-tape); color: var(--tn-tape); }
+.tl-inline { gap: 0.5rem; }
+.tl-inline select { min-height: 32px; border-radius: var(--tn-radius); border: 1px solid var(--tn-line); background: var(--tn-bg-deep); color: var(--tn-text); padding: 0 0.5rem; }
+.tl-strength { font-size: 0.9rem; color: var(--tn-text-2); margin: 0.25rem 0 0; }
+.tl-strength.weak b { color: var(--tn-red); }
+.tl-strength.fair b { color: var(--tn-tape); }
+.tl-strength.strong b, .tl-strength.very_strong b { color: var(--tn-led); }
+.tl-field input[type='range'] { min-height: 32px; padding: 0; accent-color: var(--tn-tape); }

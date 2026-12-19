@@ -1087,6 +1087,49 @@
           "a": "diff -u old new gives the same result. Add -w to ignore whitespace and -i to ignore case. Use diff -ru for whole directories."
         }
       ]
+    },
+    "random": {
+      "name": "Password & UUID generator",
+      "desc": "Generate secure random passwords, UUID v4 values and hex secret keys right in your browser.",
+      "mode": "Generate",
+      "mode_password": "Password",
+      "mode_uuid": "UUID v4",
+      "mode_hex": "Hex key",
+      "length": "Length {{n}}",
+      "set_lower": "Lowercase",
+      "set_upper": "Uppercase",
+      "set_digit": "Digits",
+      "set_symbol": "Symbols",
+      "no_ambiguous": "Skip look-alike characters (I l 1 O 0 o)",
+      "bytes": "Size",
+      "bytes_opt": "{{b}} bytes ({{c}} chars)",
+      "count": "Count",
+      "again": "Regenerate",
+      "need_set": "Choose at least one character set.",
+      "entropy": "about {{n}} bits",
+      "st_weak": "Weak",
+      "st_fair": "Fair",
+      "st_strong": "Strong",
+      "st_very_strong": "Very strong",
+      "note": "Generated with the browser's crypto.getRandomValues and never sent to a server. Nothing is kept once you close this page.",
+      "guide": [
+        {
+          "q": "How long is safe?",
+          "a": "Sixteen characters mixing upper and lower case, digits and symbols give about 100 bits, which is impractical to crack even offline against a leaked hash. Using a different password for every service and keeping them in a password manager matters more than length."
+        },
+        {
+          "q": "What is entropy (bits)?",
+          "a": "It expresses the number of guesses needed as a power of two: 75 bits means 2^75 possibilities. The math only holds for randomly generated passwords; human-made word combinations have far less real entropy."
+        },
+        {
+          "q": "When should I use UUID v4?",
+          "a": "For identifiers that must not collide: database keys, file names, request trace IDs. With 122 random bits collisions are practically impossible, but it is not meant to replace passwords or auth tokens. Use a hex key for secrets."
+        },
+        {
+          "q": "How do I generate these on a server?",
+          "a": "openssl rand -hex 32 gives a hex key, openssl rand -base64 24 a password, and uuidgen or cat /proc/sys/kernel/random/uuid a UUID."
+        }
+      ]
     }
   },
   "cert": {

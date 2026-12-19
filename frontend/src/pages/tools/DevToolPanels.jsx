@@ -6,6 +6,7 @@ import {
   hashAll, matchHash, parseTimestamp, regexSegments, timestampInfo,
 } from './devToolsLogic';
 import { diffLines, toUnified } from './diffLogic';
+import { entropyBits, makeHex, makePassword, makeUuid, strengthOf } from './randomLogic';
 
 const REGEX_TIMEOUT_MS = 1500;
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
@@ -432,6 +433,82 @@ export const DiffTool = () => {
         </>
       )}
       <p className="tl-note">{t('tools.diff.note')}</p>
+    </>
+  );
+};
+
+/* ── 비밀번호·UUID 생성 ── */
+const PW_SETS = ['lower', 'upper', 'digit', 'symbol'];
+const genList = (o) => Array.from({ length: o.count }, () => (
+  o.mode === 'uuid' ? makeUuid()
+    : o.mode === 'hex' ? makeHex(o.bytes)
+      : makePassword(o.length, o.sets, { noAmbiguous: o.noAmbiguous })
+)).filter(Boolean);
+
+export const RandomTool = () => {
+  const { t } = useTranslation();
+  const [opt, setOpt] = useState({ mode: 'password', length: 20, sets: PW_SETS, noAmbiguous: true, count: 5, bytes: 32 });
+  const [list, setList] = useState(() => genList(opt));
+  const update = (patch) => { const next = { ...opt, ...patch }; setOpt(next); setList(genList(next)); };
+  const toggleSet = (k) => update({ sets: opt.sets.includes(k) ? opt.sets.filter((x) => x !== k) : PW_SETS.filter((x) => x === k || opt.sets.includes(x)) });
+  const bits = opt.mode === 'password' ? entropyBits(opt.length, opt.sets, { noAmbiguous: opt.noAmbiguous }) : opt.mode === 'hex' ? opt.bytes * 8 : 122;
+  const strength = strengthOf(bits);
+
+  return (
+    <>
+      <div className="tl-seg-row" role="radiogroup" aria-label={t('tools.random.mode')}>
+        {['password', 'uuid', 'hex'].map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={opt.mode === m} className={`tl-copy ${opt.mode === m ? 'is-on' : ''}`} onClick={() => update({ mode: m })}>
+            {t(`tools.random.mode_${m}`)}
+          </button>
+        ))}
+      </div>
+      {opt.mode === 'password' && (
+        <>
+          <div className="tl-grid">
+            <label className="tl-field">
+              <span>{t('tools.random.length', { n: opt.length })}</span>
+              <input type="range" min={8} max={64} value={opt.length} onChange={(e) => update({ length: Number(e.target.value) })} />
+            </label>
+          </div>
+          <div className="tl-checks">
+            {PW_SETS.map((k) => (
+              <label key={k}><input type="checkbox" checked={opt.sets.includes(k)} onChange={() => toggleSet(k)} />{t(`tools.random.set_${k}`)}</label>
+            ))}
+            <label><input type="checkbox" checked={opt.noAmbiguous} onChange={(e) => update({ noAmbiguous: e.target.checked })} />{t('tools.random.no_ambiguous')}</label>
+          </div>
+        </>
+      )}
+      {opt.mode === 'hex' && (
+        <div className="tl-grid">
+          <label className="tl-field">
+            <span>{t('tools.random.bytes')}</span>
+            <select value={opt.bytes} onChange={(e) => update({ bytes: Number(e.target.value) })}>
+              {[16, 32, 64].map((b) => <option key={b} value={b}>{t('tools.random.bytes_opt', { b, c: b * 2 })}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
+      <div className="tl-checks">
+        <label className="tl-inline">
+          {t('tools.random.count')}
+          <select value={opt.count} onChange={(e) => update({ count: Number(e.target.value) })}>
+            {[1, 5, 10, 20].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <button type="button" className="tl-copy" onClick={() => setList(genList(opt))}>{t('tools.random.again')}</button>
+      </div>
+      {opt.mode === 'password' && !list.length
+        ? <p className="tl-error" role="alert">{t('tools.random.need_set')}</p>
+        : (
+          <>
+            <p className={`tl-strength ${strength}`}>
+              {t('tools.random.entropy', { n: bits })} · <b>{t(`tools.random.st_${strength}`)}</b>
+            </p>
+            <Output text={list.join('\n')} wrap={false} />
+          </>
+        )}
+      <p className="tl-note">{t('tools.random.note')}</p>
     </>
   );
 };

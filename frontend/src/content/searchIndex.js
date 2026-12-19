@@ -4,7 +4,7 @@ import { ALL_NAV } from '../nav.js';
 import { ARTICLES } from './articles.js';
 import { RULE_GUIDES } from './rules.js';
 
-export const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'subnet', 'raid', 'cron', 'chmod', 'nginx', 'transfer'];
+export const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'raid', 'cron', 'chmod', 'nginx', 'transfer'];
 
 const blockText = (b) => {
   if (b.h) return b.h;
