@@ -92,6 +92,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 cd frontend
 node scripts/omok-test.mjs --fixture ../src/test/resources/omok
 node scripts/reversi-test.mjs --quick --fixture ../src/test/resources/reversi
+node scripts/checkers-fixture.mjs > ../src/test/resources/checkers/games.json
 ```
 
 ## 로컬 검증 요령

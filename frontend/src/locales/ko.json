@@ -2552,10 +2552,11 @@
   "checkers": {
     "title": "체커",
     "meta_title": "체커 - TerminalNexus | 무료 AI·2인 체커 보드게임",
-    "meta_desc": "8×8 판에서 상대 말을 대각선으로 뛰어넘어 잡는 체커(드래프트)를 AI 3단계 또는 한 기기 2인 대국으로 무료로 즐기세요. 잡기 의무, 연속 잡기, 왕 승급까지 규칙대로.",
+    "meta_desc": "8×8 판에서 상대 말을 대각선으로 뛰어넘어 잡는 체커(드래프트)를 AI 3단계, 한 기기 2인 대국, 온라인 대국으로 무료로 즐기세요. 잡기 의무, 연속 잡기, 왕 승급까지 규칙대로.",
     "modes": {
       "ai": "AI 대국",
-      "local": "2인 대국"
+      "local": "2인 대국",
+      "online": "온라인 대국"
     },
     "opts": {
       "sound": "효과음",
@@ -2656,7 +2657,65 @@
         "승패",
         "상대 말을 모두 잡거나, 상대가 움직일 수 없게 만들면 이깁니다. 80수 동안 잡지도 말을 전진하지도 않으면 무승부입니다."
       ]
-    ]
+    ],
+    "online": {
+      "loading": "불러오는 중…",
+      "entering": "방에 들어가는 중…",
+      "login_needed": "온라인 대국은 로그인한 뒤 이용할 수 있어요.",
+      "login": "로그인하기",
+      "rooms": "대국 방 {{count}}개",
+      "no_rooms": "열린 방이 없어요. 새 방을 만들어 보세요.",
+      "empty_seat": "빈자리",
+      "enter": "입장",
+      "watch": "관전",
+      "seconds": "한 수 {{count}}초",
+      "status": {
+        "WAITING": "대기 중",
+        "PLAYING": "대국 중",
+        "FINISHED": "끝남"
+      },
+      "create_title": "새 방 만들기",
+      "title_ph": "방 제목 (비우면 내 닉네임)",
+      "turn_time": "한 수 제한 시간",
+      "create": "방 만들기",
+      "ready_host": "상대가 들어왔어요. 대국 시작을 누르세요",
+      "waiting_host": "방장이 시작하기를 기다리는 중",
+      "waiting_opponent": "상대를 기다리는 중",
+      "opp_turn": "상대 차례예요",
+      "reason": {
+        "resign": "{{color}} 기권",
+        "timeout": "{{color}} 시간 초과",
+        "leave": "{{color}}이(가) 나갔어요"
+      },
+      "rematch": "재대국",
+      "rematch_waiting": "상대를 기다리는 중",
+      "rematch_accept": "재대국 수락",
+      "rematch_offered": "상대가 재대국을 원해요 (흑백을 바꿔 둡니다)",
+      "leave": "나가기",
+      "confirm_leave": "대국 중에 나가면 기권패예요. 나갈까요?",
+      "chat": "채팅",
+      "chat_empty": "아직 채팅이 없어요",
+      "chat_ph": "메시지 입력",
+      "send": "보내기",
+      "closed": {
+        "host_closed": "방장이 방을 닫았어요",
+        "host_left": "방장이 나가 방이 닫혔어요"
+      },
+      "error": {
+        "generic": "처리하지 못했어요",
+        "connecting": "서버에 연결하는 중이에요. 잠시 뒤 다시 해 보세요",
+        "room_not_found": "방을 찾을 수 없어요",
+        "not_your_turn": "내 차례가 아니에요",
+        "illegal_move": "그렇게 둘 수 없어요",
+        "not_playing": "대국 중이 아니에요",
+        "not_player": "대국자가 아니에요",
+        "host_only": "방장만 시작할 수 있어요",
+        "not_waiting": "이미 시작했어요",
+        "need_opponent": "상대가 들어와야 시작할 수 있어요",
+        "not_finished": "대국이 아직 끝나지 않았어요",
+        "too_many_rooms": "방이 너무 많아요. 잠시 뒤에 만들어 주세요"
+      }
+    }
   },
   "search": {
     "title": "사이트 검색",

@@ -4,7 +4,8 @@
 
 ## 지금 상태 (2026-12-13)
 
-- 운영: `main` `e2c98bf` (2026-12-13 배포). `dev`와 같음
+- 운영: `main` `e2c98bf` (2026-12-13 배포)
+- `dev`에만 있음(배포 전): 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨
 - 12-13 배포 뒤 확인함: 새 글·수정일·sitemap 153개, `/api/health` UP, CSP 헤더, 게시판 목록. 사람이 볼 것: 게시판 이미지·영상 첨부 표시, 영어 선택 상태에서 새로고침, Jenkins 빌드의 Health Check 단계 통과
 - 사용자가 서버에서 할 일: DB 백업 설치, 외부 감시 가입·설정 ([OPERATIONS.md](OPERATIONS.md))
@@ -21,7 +22,6 @@
 
 | 후보 | 메모 |
 |---|---|
-| 체커 온라인 대국 | 리버시 온라인(`domain/reversi`, `OnlineReversi.jsx`)과 같은 구조로 만들 수 있음 |
 | 오목 묘수풀이 추가 | `node scripts/omok-puzzles-gen.mjs 260`으로 AI 자가대국에서 뽑음, 검증은 `omok-test.mjs` |
 | 입문 글 추가 | `frontend/src/content/rules.js`에 항목 추가, 숫자는 `rules-test.mjs`로 엔진과 대조 |
 | 영어 번역 | 아래 "남은 일" 참고 |

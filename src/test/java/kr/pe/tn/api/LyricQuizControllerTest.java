@@ -130,7 +130,8 @@ class LyricQuizControllerTest {
     void adminApiNeedsAdmin() throws Exception {
         mvc.perform(get("/api/admin/lyric-quiz")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/lyric-quiz/video").param("url", "abcdefghijk")).andExpect(status().isUnauthorized());
-        // 여럿이 하기 방도 로그인 필요
+        // 여럿이 하기 방도 로그인 필요 (온라인 체커도 같이 확인)
+        mvc.perform(get("/api/checkers/rooms")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/lyric-quiz/rooms")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/lyric-quiz/room").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/lyric-quiz").contentType(MediaType.APPLICATION_JSON).content("{}"))
