@@ -3,6 +3,7 @@
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { newGame as ckNew, legalMoves as ckMoves, BLACK as CK_BLACK } from '../src/pages/play/checkers/engine.js';
 import { SIZE, CELLS, BLACK, WHITE, toIdx, forbiddenReason, winLineAt } from '../src/pages/play/omok/engine.js';
+import { fivePoints } from '../src/pages/play/omok/puzzle.js';
 
 let pass = 0;
 let fail = 0;
@@ -15,7 +16,7 @@ const check = (ok, label) => {
 const VERDICT_RE = { three3: 'three3', four4: 'four4', overline: 'overline' };
 for (const g of RULE_GUIDES) {
   for (const b of g.body.filter((x) => x.omok)) {
-    const { rows, verdict, note } = b.omok;
+    const { rows, verdict, note, fives } = b.omok;
     const board = new Array(CELLS).fill(0);
     const ox = Math.floor((SIZE - rows[0].length) / 2);
     const oy = Math.floor((SIZE - rows.length) / 2);
@@ -29,6 +30,11 @@ for (const g of RULE_GUIDES) {
     const black = forbiddenReason(board, target, BLACK, 'renju');
     check(black === (verdict ? VERDICT_RE[verdict] : null), `${note}: 흑 렌주룰 결과 ${black}`);
     check(forbiddenReason(board, target, WHITE, 'renju') == null, `${note}: 백은 금수 없음`);
+    if (fives != null) {
+      const b3 = board.slice();
+      b3[target] = BLACK;
+      check(fivePoints(b3, BLACK, 'free').length === fives, `${note}: 5목 자리 ${fives}개`);
+    }
     if (verdict === 'overline') {
       const b2 = board.slice();
       b2[target] = WHITE;
