@@ -655,7 +655,7 @@
     }
   },
   "tools": {
-    "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·cron 계산기",
+    "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",
     "meta_desc": "JSON 정리, Base64, JWT 해석, 타임스탬프, 정규식, 해시, 서브넷, RAID, cron, chmod, nginx 설정 도구를 무료로 사용하세요.",
     "title": "개발·인프라 도구 모음",
     "subtitle": "개발과 서버 작업에 자주 쓰는 도구를 한곳에 모았어요. 입력값은 서버로 보내지 않고 브라우저에서만 처리합니다.",

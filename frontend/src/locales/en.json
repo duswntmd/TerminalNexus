@@ -660,7 +660,7 @@
     }
   },
   "tools": {
-    "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, cron",
+    "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
     "meta_desc": "Free JSON, Base64, JWT, timestamp, regex, hash, subnet, RAID, cron, chmod and nginx tools.",
     "title": "Developer and infra tools",
     "subtitle": "Everyday tools for development and server work. Everything runs in your browser and nothing is sent to a server.",
