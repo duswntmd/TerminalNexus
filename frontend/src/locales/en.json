@@ -2920,5 +2920,71 @@
       "login_needed": "Log in to play online.",
       "login": "Log in"
     }
+  },
+  "typeracer": {
+    "title": "Command Grand Prix",
+    "sub": "A 60-second typing race with real-world commands",
+    "modes_label": "Game mode",
+    "modes": {
+      "ranked": [
+        "Ranked",
+        "Race 60 seconds with commands from every topic. You can post your record to the ranking."
+      ],
+      "daily": [
+        "Daily course",
+        "Everyone races the same order today. Your best is kept in this browser."
+      ],
+      "practice": [
+        "Practice",
+        "Pick a topic to practice. Each finished command shows what it does."
+      ]
+    },
+    "grade": {
+      "S": "Terminal master",
+      "A": "Seasoned operator",
+      "B": "Reliable engineer",
+      "C": "Warming up",
+      "D": "At the starting line"
+    },
+    "spark_label": "WPM during the race",
+    "spark_caption": "Speed over time",
+    "spark_best": " · dashed line is your previous best",
+    "lane_me": "Me",
+    "lane_best": "My best",
+    "lane_top": "#1",
+    "count": "{{n}}",
+    "go": "Start",
+    "hint": "Press Enter to start, Esc to stop during a race",
+    "ghost_note": "◆ A ghost races along at your best speed, {{wpm}} WPM.",
+    "sec_left": "sec left",
+    "acc": "% accuracy",
+    "combo": "clean streak",
+    "next": "Next",
+    "input_label": "Type the command",
+    "clean": "clean",
+    "new_best": "New personal best",
+    "prev_best": " (previous {{wpm}} WPM)",
+    "accuracy": "Accuracy",
+    "cmds_done": "Commands finished",
+    "best_combo": "Best clean streak",
+    "missed": "Most missed keys",
+    "again": "Race again",
+    "submitting": "Submitting",
+    "submitted": "Posted to ranking",
+    "submit": "Post to ranking",
+    "login_submit": "Log in to post to ranking",
+    "submit_ok": "Your record was saved.",
+    "submit_best": "Congratulations! New best record.",
+    "submit_saved": "Record saved. (It did not beat your previous best.)",
+    "submit_fail": "Could not reach the server. Please try again shortly.",
+    "top10": "Top 10",
+    "me_mark": " (me)",
+    "no_records": "No records yet. Finish a ranked race and set the first one.",
+    "my_recent": "My recent records",
+    "no_history": "Your ranked records will show up here.",
+    "local_best": "Best in this browser",
+    "daily": "Daily course",
+    "practice_cat": "Practice · {{cat}}",
+    "sound": "Key sounds"
   }
 }
