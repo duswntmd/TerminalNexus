@@ -244,6 +244,20 @@
             "login": false
           },
           {
+            "icon": "⚫",
+            "name": "Reversi",
+            "desc": "Flip discs to own more of the board. Play the AI, a friend on one screen, or someone online in real time.",
+            "path": "/play/reversi",
+            "login": false
+          },
+          {
+            "icon": "🔴",
+            "name": "Checkers",
+            "desc": "Move diagonally and jump over pieces to capture them. Play the AI, two players on one screen, or online.",
+            "path": "/play/checkers",
+            "login": false
+          },
+          {
             "icon": "🤖",
             "name": "ARC Raiders Info",
             "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
@@ -295,74 +309,6 @@
             "name": "Weather",
             "desc": "See hourly and weekly weather for your location right on the home page.",
             "path": "/",
-            "login": false
-          }
-        ]
-      },
-      {
-        "name": "Play",
-        "items": [
-          {
-            "icon": "📈",
-            "name": "Stock Simulator",
-            "desc": "Trade virtual stocks with live-moving prices using virtual money. Order book, charts and a profit ranking.",
-            "path": "/play/stock",
-            "login": false
-          },
-          {
-            "icon": "♟️",
-            "name": "Janggi",
-            "desc": "Play Korean chess against the AI, with a friend on one screen, or online in real time.",
-            "path": "/play/janggi",
-            "login": false
-          },
-          {
-            "icon": "⚒️",
-            "name": "Forge",
-            "desc": "Upgrade your weapon to the highest level — it might break. Records go to the hall of fame.",
-            "path": "/forge",
-            "login": true
-          },
-          {
-            "icon": "⌨️",
-            "name": "TypeRacer",
-            "desc": "Type Linux and Git commands fast and accurately. Top 10 leaderboard.",
-            "path": "/play/typeracer",
-            "login": false
-          },
-          {
-            "icon": "🎵",
-            "name": "Lyrics Quiz",
-            "desc": "Listen to a song highlight and pick the missing lyric from five sound-alike choices.",
-            "path": "/play/lyrics",
-            "login": false
-          },
-          {
-            "icon": "📟",
-            "name": "Hacker Mode",
-            "desc": "Mash any key and code pours out like a movie hacker's terminal.",
-            "path": "/play/hackermode",
-            "login": false
-          },
-          {
-            "icon": "🔐",
-            "name": "Terminal Hack",
-            "desc": "Find the password among candidates hidden in a memory dump, using letter-match hints.",
-            "path": "/play/terminalhack",
-            "login": false
-          },
-          {
-            "icon": "🐧",
-            "name": "Linux Lab",
-            "desc": "Try a Rocky Linux 9.6 shell in your browser. Practice dnf, systemctl and firewall-cmd like the real thing.",
-            "path": "/play/linux",
-            "login": false
-          },
-          {
-            "icon": "🤖",
-            "name": "ARC Raiders Info",
-            "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
-            "path": "/games/arc-raiders",
             "login": false
           }
         ]

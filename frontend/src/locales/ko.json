@@ -244,6 +244,20 @@
             "login": false
           },
           {
+            "icon": "⚫",
+            "name": "리버시",
+            "desc": "돌을 뒤집어 더 많은 칸을 차지하면 이겨요. AI와 두거나 한 화면에서 친구와, 또는 온라인으로 실시간 대국해요.",
+            "path": "/play/reversi",
+            "login": false
+          },
+          {
+            "icon": "🔴",
+            "name": "체커",
+            "desc": "대각선으로 움직여 상대 말을 뛰어넘어 잡는 보드게임. AI, 한 화면 2인, 온라인 대국을 지원해요.",
+            "path": "/play/checkers",
+            "login": false
+          },
+          {
             "icon": "🤖",
             "name": "ARC Raiders 정보",
             "desc": "탈출형 슈터 ARC Raiders의 무기 26종, 재료 38종, 퀘스트 50개, 워크숍 업그레이드, 상인, 적(ARC) 약점과 맵·업데이트를 검색하고 서로 연결해 볼 수 있는 비공식 정보. 항목마다 출처와 확인일을 표시했어요.",
@@ -295,74 +309,6 @@
             "name": "날씨",
             "desc": "메인 화면에서 현재 위치의 시간별·주간 날씨를 바로 볼 수 있어요.",
             "path": "/",
-            "login": false
-          }
-        ]
-      },
-      {
-        "name": "플레이",
-        "items": [
-          {
-            "icon": "📈",
-            "name": "모의 주식",
-            "desc": "가상 머니로 실시간 시세가 움직이는 가상 종목을 사고팔아요. 호가창·차트·수익률 랭킹까지.",
-            "path": "/play/stock",
-            "login": false
-          },
-          {
-            "icon": "♟️",
-            "name": "장기",
-            "desc": "AI와 대국하거나, 한 화면에서 친구와 두거나, 온라인으로 다른 사람과 실시간 대국해요.",
-            "path": "/play/janggi",
-            "login": false
-          },
-          {
-            "icon": "⚒️",
-            "name": "강화",
-            "desc": "무기를 강화해 최고 단계에 도전하세요. 실패하면 파괴될 수도 있어요. 명예의 전당에 기록이 남아요.",
-            "path": "/forge",
-            "login": true
-          },
-          {
-            "icon": "⌨️",
-            "name": "타자 게임",
-            "desc": "리눅스·Git 명령어를 빠르고 정확하게 입력해 타수를 겨뤄요. Top 10 리더보드 제공.",
-            "path": "/play/typeracer",
-            "login": false
-          },
-          {
-            "icon": "🎵",
-            "name": "노래 가사 맞히기",
-            "desc": "노래 하이라이트를 듣고 빈칸에 들어갈 가사를 1~5번 중에 골라요. 소리가 비슷한 헷갈리는 보기가 섞여 있어요.",
-            "path": "/play/lyrics",
-            "login": false
-          },
-          {
-            "icon": "📟",
-            "name": "해커 모드",
-            "desc": "아무 키나 두드리면 영화 속 해커처럼 코드가 쏟아지는 연출용 터미널이에요.",
-            "path": "/play/hackermode",
-            "login": false
-          },
-          {
-            "icon": "🔐",
-            "name": "터미널 해킹",
-            "desc": "글자 더미 속 암호 후보 중 정답을 찾는 추리 게임. 일치하는 글자 수를 힌트로 맞혀요.",
-            "path": "/play/terminalhack",
-            "login": false
-          },
-          {
-            "icon": "🐧",
-            "name": "리눅스 실습",
-            "desc": "Rocky Linux 9.6 셸을 브라우저에서 체험해요. dnf·systemctl·firewall-cmd까지 실제처럼 연습할 수 있어요.",
-            "path": "/play/linux",
-            "login": false
-          },
-          {
-            "icon": "🤖",
-            "name": "ARC Raiders 정보",
-            "desc": "탈출형 슈터 ARC Raiders의 무기 26종, 재료 38종, 퀘스트 50개, 워크숍 업그레이드, 상인, 적(ARC) 약점과 맵·업데이트를 검색하고 서로 연결해 볼 수 있는 비공식 정보. 항목마다 출처와 확인일을 표시했어요.",
-            "path": "/games/arc-raiders",
             "login": false
           }
         ]
