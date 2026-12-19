@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
+import { ft } from './forgeText';
 import { useAuth } from '../../context/AuthContext';
 import { fetchWithAccess } from '../../util/fetchUtil';
 import WeaponDisplay from './WeaponDisplay';
@@ -7,7 +10,7 @@ import WeaponSVG from './WeaponSVG';
 import {
   loadSave, writeSave, canAttendToday, markAttendance,
   ACHIEVEMENTS, checkNewAchievements,
-  getGrade as utilGetGrade, getGradeColor, getWeaponDisplayName
+  getGrade as utilGetGrade, getGradeColor, getWeaponDisplayName, stripWeaponPrefix
 } from './forgeUtils';
 import './ForgePage.css';
 
@@ -79,6 +82,9 @@ const BLESSING_BONUS = 3;
 // ─────────────────────────────────────────────
 // 유틸
 // ─────────────────────────────────────────────
+// 기록 문구는 일어난 때의 언어로 남긴다
+const L = (k, o) => i18n.t(`forge.log.${k}`, o);
+
 const getGrade = (level) => GRADES.find(g => level >= g.min && level <= g.max) || GRADES[0];
 const getConfig = (level) => ENHANCE_CONFIG[Math.min(level, 19)];
 const calcAtk = (baseAtk, level) => Math.floor(baseAtk * (1 + level * 0.18));
@@ -108,6 +114,7 @@ const getProbabilities = (cfg, effectiveRate) => {
 // 컴포넌트
 // ─────────────────────────────────────────────
 const ForgePage = () => {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const username = user?.username || null;
 
@@ -240,9 +247,9 @@ const ForgePage = () => {
     setStone(s => s + reward.stone);
     setMaxStreak(prev => Math.max(prev, reward.streak));
     setAttendDone(true);
-    setAttendMsg(`🎁 출석 완료! 골드 +${reward.gold.toLocaleString()} / 강화석 +${reward.stone} (${reward.streak}일 연속)`);
+    setAttendMsg(i18n.t('forge.attend_msg', { gold: reward.gold.toLocaleString(), stone: reward.stone, streak: reward.streak }));
     setTimeout(() => setAttendMsg(null), 4000);
-    pushLog(`📅 ${reward.streak}일 연속 출석! 골드 +${reward.gold.toLocaleString()} / 강화석 +${reward.stone}`, 'buy');
+    pushLog(L('attend', { streak: reward.streak, gold: reward.gold.toLocaleString(), stone: reward.stone }), 'buy');
   }, [username, attendDone, pushLog]);
 
   // ── 명예의 전당 열기 ────────────────────────────────────
@@ -283,23 +290,23 @@ const ForgePage = () => {
 
   // 아이템 구매
   const buyItem = (item) => {
-    if (gold < item.price) { pushLog('골드가 부족합니다!', 'error'); return; }
+    if (gold < item.price) { pushLog(L('no_gold'), 'error'); return; }
     setGold(g => g - item.price);
     setEquip({ ...item, level: 0, destroyed: false });
     setBlessingStack(0);
     setGuaranteeCount(0);
     setResult(null);
     setShowShop(false);
-    pushLog(`${item.emoji} ${item.name}을(를) 구매했습니다.`, 'buy');
+    pushLog(L('bought', { emoji: item.emoji, name: ft(item.name) }), 'buy');
   };
 
   // 강화 버튼: 정밀 타격이 켜져 있으면 조준부터
   const onEnhanceClick = () => {
     if (!equip || equip.destroyed || enhancing || aiming) return;
     const cfg = getConfig(equip.level);
-    if (gold < cfg.gold)  { pushLog('골드가 부족합니다!', 'error'); return; }
-    if (stone < cfg.stone){ pushLog('강화석이 부족합니다!', 'error'); return; }
-    if (equip.level >= 20){ pushLog('이미 최고 단계입니다!', 'error'); return; }
+    if (gold < cfg.gold)  { pushLog(L('no_gold'), 'error'); return; }
+    if (stone < cfg.stone){ pushLog(L('no_stone'), 'error'); return; }
+    if (equip.level >= 20){ pushLog(L('maxed'), 'error'); return; }
     if (precision) startStrike();
     else doEnhance(0);
   };
@@ -337,9 +344,9 @@ const ForgePage = () => {
   const doEnhance = (extraBonus = 0) => {
     if (!equip || equip.destroyed || enhancing) return;
     const cfg = getConfig(equip.level);
-    if (gold < cfg.gold)  { pushLog('골드가 부족합니다!', 'error'); return; }
-    if (stone < cfg.stone){ pushLog('강화석이 부족합니다!', 'error'); return; }
-    if (equip.level >= 20){ pushLog('이미 최고 단계입니다!', 'error'); return; }
+    if (gold < cfg.gold)  { pushLog(L('no_gold'), 'error'); return; }
+    if (stone < cfg.stone){ pushLog(L('no_stone'), 'error'); return; }
+    if (equip.level >= 20){ pushLog(L('maxed'), 'error'); return; }
 
     setGold(g  => g  - cfg.gold);
     setStone(s => s  - cfg.stone);
@@ -378,7 +385,7 @@ const ForgePage = () => {
         });
         setResult('success');
         spawnParticles('success');
-        pushLog(`✅ +${equip.level} → +${newLevel} 강화 성공! (확률 ${effectiveRate}%)`, 'success');
+        pushLog(L('success', { from: equip.level, to: newLevel, rate: effectiveRate }), 'success');
         checkAchievements({ maxLevel: newLevel, totalTries: totalTries + 1, totalSuccess: totalSuccess + 1, totalDestroy, maxStreak });
       } else {
         setGuaranteeCount(g => g + 1);
@@ -389,32 +396,32 @@ const ForgePage = () => {
           setUseShield(false);
           setBlessingStack(b => b + 1);
           setResult('fail');
-          pushLog(`🛡️ 보호권 발동! 단계 유지 (+${equip.level}) (확률 ${effectiveRate}%)`, 'shield');
+          pushLog(L('shield', { lv: equip.level, rate: effectiveRate }), 'shield');
         } else if (cfg.fail === 'none') {
           setBlessingStack(b => b + 1);
           setResult('fail');
-          pushLog(`❌ 강화 실패. 단계 유지 (+${equip.level}) (확률 ${effectiveRate}%)`, 'fail');
+          pushLog(L('keep', { lv: equip.level, rate: effectiveRate }), 'fail');
         } else if (cfg.fail === 'down1') {
           const newLevel = Math.max(0, equip.level - 1);
           setEquip(e => ({ ...e, level: newLevel }));
           setBlessingStack(b => b + 1);
           setResult('down');
           spawnParticles('down');
-          pushLog(`💔 강화 실패. +${equip.level} → +${newLevel} 하락 (확률 ${effectiveRate}%)`, 'fail');
+          pushLog(L('drop', { from: equip.level, to: newLevel, rate: effectiveRate }), 'fail');
         } else if (cfg.fail === 'down2') {
           const newLevel = Math.max(0, equip.level - 2);
           setEquip(e => ({ ...e, level: newLevel }));
           setBlessingStack(b => b + 1);
           setResult('down');
           spawnParticles('down');
-          pushLog(`💔 강화 실패. +${equip.level} → +${newLevel} 하락 (확률 ${effectiveRate}%)`, 'fail');
+          pushLog(L('drop', { from: equip.level, to: newLevel, rate: effectiveRate }), 'fail');
         } else if (cfg.fail === 'destroy') {
           setEquip(e => ({ ...e, destroyed: true }));
           setBlessingStack(0);
           setTotalDestroy(d => d + 1);
           setResult('destroy');
           spawnParticles('destroy');
-          pushLog(`💀 아이템 파괴! +${equip.level} 강화가 실패하여 사라졌습니다.`, 'destroy');
+          pushLog(L('destroy', { lv: equip.level }), 'destroy');
           checkAchievements({ maxLevel, totalTries: totalTries + 1, totalSuccess, totalDestroy: totalDestroy + 1, maxStreak });
         }
       }
@@ -429,7 +436,7 @@ const ForgePage = () => {
     if (enhancing || aiming) return;
     if (!equip || equip.destroyed || equip.level >= 20) { setAuto(false); return; }
     const cfg = getConfig(equip.level);
-    if (gold < cfg.gold || stone < cfg.stone) { setAuto(false); pushLog('자원이 부족해 자동 강화를 멈춥니다.', 'error'); return; }
+    if (gold < cfg.gold || stone < cfg.stone) { setAuto(false); pushLog(L('auto_stop'), 'error'); return; }
     const t = setTimeout(() => { if (autoRef.current) doEnhance(0); }, 450);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -448,11 +455,11 @@ const ForgePage = () => {
   const cfg = equip && !equip.destroyed ? getConfig(equip.level) : null;
 
   const handleAppraise = () => {
-    if (cube < 1) { pushLog('큐브가 부족합니다!', 'error'); return; }
+    if (cube < 1) { pushLog(L('no_cube'), 'error'); return; }
     setCube(c => c - 1);
     const p = rollPotentials(equip.potentialGrade ? getPotentialGradeIndex(equip.potentialGrade) : 0);
     setEquip(e => ({ ...e, potentialGrade: p.grade, potentialOptions: p.options, potentialAtkBonus: p.atkBonus }));
-    pushLog(`🔮 잠재 능력 재설정! [${p.grade}]`, 'success');
+    pushLog(L('reroll', { grade: ft(p.grade) }), 'success');
   };
 
   // 아이템 판매
@@ -460,23 +467,23 @@ const ForgePage = () => {
     if (!equip || equip.destroyed) return;
     const sv = getSellValue(equip, equip.level);
     setGold(g => g + sv);
-    pushLog(`💰 ${equip.name} +${equip.level} 판매! +${sv.toLocaleString()} 골드`, 'buy');
+    pushLog(L('sold', { name: ft(equip.name), lv: equip.level, gold: sv.toLocaleString() }), 'buy');
     setEquip(null); setResult(null); setBlessingStack(0); setGuaranteeCount(0);
   };
 
   // 강화석 팝 구매
   const buyStones = (pack) => {
-    if (gold < pack.price) { pushLog('골드가 부족합니다!', 'error'); return; }
+    if (gold < pack.price) { pushLog(L('no_gold'), 'error'); return; }
     setGold(g => g - pack.price);
     setStone(s => s + pack.count);
-    pushLog(`🔮 강화석 ${pack.count}개 구매! (-${pack.price.toLocaleString()}골드)`, 'buy');
+    pushLog(L('stones', { n: pack.count, gold: pack.price.toLocaleString() }), 'buy');
   };
 
   return (
     <>
       <Helmet>
-        <title>FORGE — 강화 게임 | TerminalNexus</title>
-        <meta name="description" content="TerminalNexus 강화 게임 FORGE. 아이템을 강화하고 최고 등급에 도전하세요." />
+        <title>{t('forge.meta_title')}</title>
+        <meta name="description" content={t('forge.meta_desc')} />
       </Helmet>
       
       {/* 
@@ -500,7 +507,7 @@ const ForgePage = () => {
           <div className="forge-title-wrap">
             <span className="forge-logo">⚒️</span>
             <h1 className="forge-title">FORGE</h1>
-            <span className="forge-subtitle">강화의 성소</span>
+            <span className="forge-subtitle">{t('forge.subtitle')}</span>
           </div>
         </div>
 
@@ -520,35 +527,35 @@ const ForgePage = () => {
               return (
                 <div className="forge-info-box">
                   <div className="forge-info-row">
-                    <span>강화 확률 정보</span>
+                    <span>{t('forge.ui.prob_info')}</span>
                   </div>
                   <div className="forge-prob-grid">
-                    <div style={{color: '#4ade80'}}>성공: {probs.success}%</div>
-                    {probs.maintain > 0 && <div style={{color: '#9ca3af'}}>유지: {probs.maintain}%</div>}
-                    {probs.drop > 0 && <div style={{color: '#fbbf24'}}>하락: {probs.drop}%</div>}
-                    {probs.destroy > 0 && <div style={{color: '#ef4444'}}>파괴: {probs.destroy}%</div>}
+                    <div style={{color: '#4ade80'}}>{t('forge.ui.p_success', { v: probs.success })}</div>
+                    {probs.maintain > 0 && <div style={{color: '#9ca3af'}}>{t('forge.ui.p_keep', { v: probs.maintain })}</div>}
+                    {probs.drop > 0 && <div style={{color: '#fbbf24'}}>{t('forge.ui.p_drop', { v: probs.drop })}</div>}
+                    {probs.destroy > 0 && <div style={{color: '#ef4444'}}>{t('forge.ui.p_destroy', { v: probs.destroy })}</div>}
                   </div>
                   <div className="forge-info-row" style={{marginTop:'8px', borderTop:'1px solid #3f3f46', paddingTop:'8px'}}>
-                    <span>비용</span>
+                    <span>{t('forge.ui.cost')}</span>
                     <span>🪙 {cfg.gold.toLocaleString()} / 🔮 {cfg.stone}</span>
                   </div>
                   {blessingStack > 0 && (
                     <div className="forge-info-row">
-                      <span>✨ 축복 스택 (추가 성공률)</span>
+                      <span>{t('forge.ui.blessing')}</span>
                       <span style={{ color: '#c084fc' }}>+{blessingStack * BLESSING_BONUS}%</span>
                     </div>
                   )}
                   {guaranteeCount > 0 && (
                     <div className="forge-info-row">
-                      <span>⚡ 보장까지</span>
-                      <span style={{ color: '#fb923c' }}>{Math.max(0, 30 - guaranteeCount)}회</span>
+                      <span>{t('forge.ui.guarantee')}</span>
+                      <span style={{ color: '#fb923c' }}>{t('forge.ui.times', { n: Math.max(0, 30 - guaranteeCount) })}</span>
                     </div>
                   )}
                 </div>
               );
             })()}
             {equip?.level === 20 && (
-              <div className="forge-max-banner">🏆 최고 단계 달성!</div>
+              <div className="forge-max-banner">{t('forge.ui.max_banner')}</div>
             )}
 
             {/* 보호권 토글 */}
@@ -557,7 +564,7 @@ const ForgePage = () => {
                 className={`forge-shield-btn ${useShield ? 'active' : ''}`}
                 onClick={() => setUseShield(v => !v)}
               >
-                🛡️ 보호권 사용 {useShield ? '(ON)' : '(OFF)'}  — 남은 {shield}개 (파괴 방지)
+                {t('forge.ui.shield_toggle', { state: useShield ? '(ON)' : '(OFF)', n: shield })}
               </button>
             )}
 
@@ -568,7 +575,7 @@ const ForgePage = () => {
                 style={useBooster ? {borderColor:'#4ade80', color:'#4ade80'} : {}}
                 onClick={() => setUseBooster(v => !v)}
               >
-                🧪 강화 보조제 사용 {useBooster ? '(ON)' : '(OFF)'} — 남은 {booster}개 (+5%)
+                {t('forge.ui.booster_toggle', { state: useBooster ? '(ON)' : '(OFF)', n: booster })}
               </button>
             )}
 
@@ -577,21 +584,21 @@ const ForgePage = () => {
               <div className="forge-potential-box">
                 <div className="forge-potential-header">
                   <span style={{color: equip.potentialGrade ? POTENTIAL_GRADES[getPotentialGradeIndex(equip.potentialGrade)]?.color : '#a1a1aa'}}>
-                    {equip.potentialGrade ? `[${equip.potentialGrade}] 잠재 능력` : '감정되지 않은 아이템'}
+                    {equip.potentialGrade ? t('forge.ui.potential', { grade: ft(equip.potentialGrade) }) : t('forge.ui.unappraised')}
                   </span>
                   {cube > 0 && (
                     <button className="forge-attend-btn" style={{padding:'2px 8px', fontSize:'0.7rem'}} onClick={handleAppraise}>
-                      감정/재설정
+                      {t('forge.ui.appraise')}
                     </button>
                   )}
                 </div>
                 {equip.potentialOptions && (
                   <div className="forge-potential-list">
-                    {equip.potentialOptions.map((opt, i) => <div key={i} className="forge-potential-item">{opt}</div>)}
+                    {equip.potentialOptions.map((opt, i) => <div key={i} className="forge-potential-item">{ft(opt)}</div>)}
                   </div>
                 )}
                 {!equip.potentialOptions && cube === 0 && (
-                  <div style={{fontSize:'0.7rem', color:'#71717a'}}>상점에서 신비한 큐브를 구매해 감정하세요.</div>
+                  <div style={{fontSize:'0.7rem', color:'#71717a'}}>{t('forge.ui.buy_cube_hint')}</div>
                 )}
               </div>
             )}
@@ -606,10 +613,10 @@ const ForgePage = () => {
                   <span className="forge-strike-marker" style={{ left: `${marker}%` }} />
                 </div>
                 <div className="forge-strike-cap">
-                  {aiming ? '지금! 모루를 내리쳐요 (클릭 / Space)'
+                  {aiming ? t('forge.ui.aim_now')
                     : lastStrike ? <span className={`forge-strike-res ${lastStrike.label.toLowerCase()}`}>{lastStrike.label}{lastStrike.bonus > 0 ? ` +${lastStrike.bonus}%` : ''}</span>
-                    : precision ? '한가운데를 노려 성공률 보너스를 얻으세요'
-                    : '정밀 타격이 꺼져 있어요'}
+                    : precision ? t('forge.ui.aim_hint')
+                    : t('forge.ui.precision_off')}
                 </div>
               </div>
             )}
@@ -617,9 +624,9 @@ const ForgePage = () => {
             {/* 강화 옵션 토글 */}
             {equip && !equip.destroyed && equip.level < 20 && (
               <div className="forge-opt-row">
-                <button className={`forge-opt ${precision ? 'on' : ''}`} onClick={() => setPrecision(v => !v)} disabled={auto}>🎯 정밀 타격 {precision ? 'ON' : 'OFF'}</button>
-                <button className={`forge-opt ${auto ? 'on' : ''}`} onClick={() => setAuto(v => !v)} disabled={aiming}>{auto ? '■ 자동 멈춤' : '♾ 자동 강화'}</button>
-                <button className="forge-opt" onClick={() => setShowProbTable(true)}>📊 확률표</button>
+                <button className={`forge-opt ${precision ? 'on' : ''}`} onClick={() => setPrecision(v => !v)} disabled={auto}>{t('forge.ui.precision', { state: precision ? 'ON' : 'OFF' })}</button>
+                <button className={`forge-opt ${auto ? 'on' : ''}`} onClick={() => setAuto(v => !v)} disabled={aiming}>{auto ? t('forge.ui.auto_stop') : t('forge.ui.auto')}</button>
+                <button className="forge-opt" onClick={() => setShowProbTable(true)}>{t('forge.ui.prob_table')}</button>
               </div>
             )}
 
@@ -633,13 +640,13 @@ const ForgePage = () => {
               {enhancing ? (
                 <span className="forge-btn-inner">
                   <span className="forge-spinner" />
-                  강화 중...
+                  {t('forge.ui.enhancing')}
                 </span>
               ) : aiming ? (
-                <span className="forge-btn-inner">🔨 내리치기!</span>
+                <span className="forge-btn-inner">{t('forge.ui.strike')}</span>
               ) : (
                 <span className="forge-btn-inner">
-                  {precision ? '🔨 모루 달구기' : '⚡ 강화 시작'}
+                  {precision ? t('forge.ui.heat') : t('forge.ui.start')}
                   {equip && !equip.destroyed && <span className="forge-next-level">+{equip?.level} → +{(equip?.level ?? 0) + 1}</span>}
                 </span>
               )}
@@ -647,21 +654,21 @@ const ForgePage = () => {
 
             {/* 상점 버튼 */}
             <button className="forge-shop-btn" onClick={() => setShowShop(v => !v)}>
-              🛒 상점 {showShop ? '닫기' : '열기'}
+              {showShop ? t('forge.ui.shop_close') : t('forge.ui.shop_open')}
             </button>
 
             {/* 상점 패널 */}
             {showShop && (
               <div className="forge-shop">
-                <div className="forge-shop-title">⚔️ 장비 상점</div>
+                <div className="forge-shop-title">{t('forge.ui.shop_gear')}</div>
                 {ITEMS.map(item => (
                   <div key={item.id} className="forge-shop-item">
                     <span className="forge-shop-emoji">
                       <WeaponSVG level={0} itemId={item.id} />
                     </span>
                     <div className="forge-shop-info">
-                      <span className="forge-shop-name">{item.name}</span>
-                      <span className="forge-shop-atk">기본 공격력 {item.baseAtk} | 판매가 {item.sell.toLocaleString()}G</span>
+                      <span className="forge-shop-name">{ft(item.name)}</span>
+                      <span className="forge-shop-atk">{t('forge.ui.gear_info', { atk: item.baseAtk, sell: item.sell.toLocaleString() })}</span>
                     </div>
                     <button className="forge-shop-buy" onClick={() => buyItem(item)} disabled={gold < item.price}>
                       🪙 {item.price.toLocaleString()}
@@ -669,13 +676,13 @@ const ForgePage = () => {
                   </div>
                 ))}
                 <div className="forge-shop-divider" />
-                <div className="forge-shop-title">🔮 강화석 대량구매</div>
+                <div className="forge-shop-title">{t('forge.ui.shop_stones')}</div>
                 {STONE_PACKS.map(pack => (
                   <div key={pack.id} className="forge-shop-item">
                     <span className="forge-shop-emoji">🔮</span>
                     <div className="forge-shop-info">
-                      <span className="forge-shop-name">{pack.name}</span>
-                      <span className="forge-shop-atk">개당 {Math.round(pack.price/pack.count)}골드</span>
+                      <span className="forge-shop-name">{t('forge.ui.stone_pack', { n: pack.count })}</span>
+                      <span className="forge-shop-atk">{t('forge.ui.per_stone', { g: Math.round(pack.price/pack.count) })}</span>
                     </div>
                     <button className="forge-shop-buy" onClick={() => buyStones(pack)} disabled={gold < pack.price}>
                       🪙 {pack.price.toLocaleString()}
@@ -684,51 +691,51 @@ const ForgePage = () => {
                 ))}
                 <div className="forge-shop-divider" />
                 <div className="forge-shop-divider" />
-                <div className="forge-shop-title">🛡️ 특수 아이템</div>
+                <div className="forge-shop-title">{t('forge.ui.shop_special')}</div>
                 <div className="forge-shop-item">
                   <span className="forge-shop-emoji">🛡️</span>
                   <div className="forge-shop-info">
-                    <span className="forge-shop-name">보호권 ({shield}개)</span>
-                    <span className="forge-shop-atk">강화 실패 시 아이템 파괴 1회 방지</span>
+                    <span className="forge-shop-name">{t('forge.ui.shield_item', { n: shield })}</span>
+                    <span className="forge-shop-atk">{t('forge.ui.shield_desc')}</span>
                   </div>
-                  <button className="forge-shop-buy" onClick={() => { if (gold >= 3000) { setGold(g => g-3000); setShield(s => s+1); pushLog('🛡️ 보호권 구매', 'buy'); }}} disabled={gold < 3000}>
+                  <button className="forge-shop-buy" onClick={() => { if (gold >= 3000) { setGold(g => g-3000); setShield(s => s+1); pushLog(L('shield_buy'), 'buy'); }}} disabled={gold < 3000}>
                     🪙 3,000
                   </button>
                 </div>
                 <div className="forge-shop-item">
                   <span className="forge-shop-emoji">🧪</span>
                   <div className="forge-shop-info">
-                    <span className="forge-shop-name">강화 보조제 ({booster}개)</span>
-                    <span className="forge-shop-atk">1회 확률 5% 증가</span>
+                    <span className="forge-shop-name">{t('forge.ui.booster_item', { n: booster })}</span>
+                    <span className="forge-shop-atk">{t('forge.ui.booster_desc')}</span>
                   </div>
-                  <button className="forge-shop-buy" onClick={() => { if (gold >= 1500) { setGold(g => g-1500); setBooster(b => b+1); pushLog('🧪 강화 보조제 구매', 'buy'); }}} disabled={gold < 1500}>
+                  <button className="forge-shop-buy" onClick={() => { if (gold >= 1500) { setGold(g => g-1500); setBooster(b => b+1); pushLog(L('booster_buy'), 'buy'); }}} disabled={gold < 1500}>
                     🪙 1,500
                   </button>
                 </div>
                 <div className="forge-shop-item">
                   <span className="forge-shop-emoji">✨</span>
                   <div className="forge-shop-info">
-                    <span className="forge-shop-name">신비한 큐브 ({cube}개)</span>
-                    <span className="forge-shop-atk">잠재 능력 부여 및 재설정</span>
+                    <span className="forge-shop-name">{t('forge.ui.cube_item', { n: cube })}</span>
+                    <span className="forge-shop-atk">{t('forge.ui.cube_desc')}</span>
                   </div>
-                  <button className="forge-shop-buy" onClick={() => { if (gold >= 2500) { setGold(g => g-2500); setCube(c => c+1); pushLog('✨ 신비한 큐브 구매', 'buy'); }}} disabled={gold < 2500}>
+                  <button className="forge-shop-buy" onClick={() => { if (gold >= 2500) { setGold(g => g-2500); setCube(c => c+1); pushLog(L('cube_buy'), 'buy'); }}} disabled={gold < 2500}>
                     🪙 2,500
                   </button>
                 </div>
                 {equip && !equip.destroyed && (
                   <>
                     <div className="forge-shop-divider" />
-                    <div className="forge-shop-title">💰 판매</div>
+                    <div className="forge-shop-title">{t('forge.ui.sell_title')}</div>
                     <div className="forge-shop-item forge-sell-item">
                       <span className="forge-shop-emoji">
                         <WeaponSVG level={equip.level} itemId={equip.id} />
                       </span>
                       <div className="forge-shop-info">
-                        <span className="forge-shop-name">{equip.name} +{equip.level}</span>
-                        <span className="forge-shop-atk" style={{color:'#4ade80'}}>판매가: {getSellValue(equip, equip.level).toLocaleString()} 골드</span>
+                        <span className="forge-shop-name">{ft(equip.name)} +{equip.level}</span>
+                        <span className="forge-shop-atk" style={{color:'#4ade80'}}>{t('forge.ui.sell_price', { g: getSellValue(equip, equip.level).toLocaleString() })}</span>
                       </div>
                       <button className="forge-shop-buy forge-sell-btn" onClick={sellItem}>
-                        판매
+                        {t('forge.ui.sell')}
                       </button>
                     </div>
                   </>
@@ -741,30 +748,30 @@ const ForgePage = () => {
           <div className="forge-right">
             {/* 통계 */}
             <div className="forge-stats">
-              <div className="forge-stats-title">📊 통계</div>
+              <div className="forge-stats-title">{t('forge.ui.stats')}</div>
               <div className="forge-stat-row">
-                <span>총 시도</span><span>{totalTries}회</span>
+                <span>{t('forge.ui.total_tries')}</span><span>{t('forge.ui.times', { n: totalTries })}</span>
               </div>
               <div className="forge-stat-row">
-                <span>성공</span>
-                <span style={{ color: '#4ade80' }}>{totalSuccess}회</span>
+                <span>{t('forge.ui.success')}</span>
+                <span style={{ color: '#4ade80' }}>{t('forge.ui.times', { n: totalSuccess })}</span>
               </div>
               <div className="forge-stat-row">
-                <span>성공률</span>
+                <span>{t('forge.ui.success_rate')}</span>
                 <span>{totalTries > 0 ? ((totalSuccess / totalTries) * 100).toFixed(1) : 0}%</span>
               </div>
               <div className="forge-stat-row">
-                <span>최고 달성</span>
+                <span>{t('forge.ui.best')}</span>
                 <span style={{ color: getGrade(maxLevel).color }}>+{maxLevel}</span>
               </div>
             </div>
 
             {/* 로그 */}
             <div className="forge-log-wrap">
-              <div className="forge-log-title">📜 강화 기록</div>
+              <div className="forge-log-title">{t('forge.ui.log_title')}</div>
               <div className="forge-log" ref={logRef}>
                 {log.length === 0 && (
-                  <div className="forge-log-empty">강화를 시작하세요!</div>
+                  <div className="forge-log-empty">{t('forge.ui.log_empty')}</div>
                 )}
                 {log.map(entry => (
                   <div key={entry.id} className={`forge-log-row forge-log-${entry.type}`}>
@@ -776,10 +783,10 @@ const ForgePage = () => {
 
             {/* 등급 안내 */}
             <div className="forge-grade-guide">
-              <div className="forge-log-title">🏅 등급 안내</div>
+              <div className="forge-log-title">{t('forge.ui.grade_guide')}</div>
               {GRADES.map(g => (
                 <div key={g.name} className="forge-grade-row">
-                  <span style={{ color: g.color }}>● {g.name}</span>
+                  <span style={{ color: g.color }}>● {ft(g.name)}</span>
                   <span style={{ color: '#6b7280' }}>+{g.min}{g.max > g.min ? `~+${g.max}` : ''}</span>
                 </div>
               ))}
@@ -792,15 +799,15 @@ const ForgePage = () => {
             <div className="forge-currency"><span className="forge-currency-icon">🔮</span><span className="forge-currency-val">{stone}</span></div>
             <div className="forge-currency"><span className="forge-currency-icon">🛡️</span><span className="forge-currency-val">{shield}</span></div>
             <button className={`forge-attend-btn ${attendDone ? 'done' : 'pulse'}`} onClick={handleAttendance} disabled={attendDone}>
-              {attendDone ? '✅ 출석완료' : '📅 출석체크'}
+              {attendDone ? t('forge.ui.attended') : t('forge.ui.attend')}
             </button>
             <button className="forge-hof-btn" onClick={() => setBgmOn(v => !v)}>
-              {bgmOn ? '🔊 BGM 끄기' : '🔇 BGM 켜기'}
+              {bgmOn ? t('forge.ui.bgm_off') : t('forge.ui.bgm_on')}
             </button>
-            <button className="forge-hof-btn" style={{borderColor:'rgba(74,222,128,0.3)',color:'#4ade80'}} onClick={() => setShowHunting(true)}>⚔️ 몬스터 사냥</button>
-            <button className="forge-hof-btn" onClick={openHOF}>🏆 명예의 전당</button>
-            <button className="forge-hof-btn" style={{borderColor:'rgba(192,132,252,0.3)',color:'#c084fc'}} onClick={() => setShowCodex(true)}>📖 도감</button>
-            <button className="forge-hof-btn" style={{borderColor:'rgba(239,68,68,0.3)',color:'#f87171'}} onClick={() => setShowReset(true)}>🔄 초기화</button>
+            <button className="forge-hof-btn" style={{borderColor:'rgba(74,222,128,0.3)',color:'#4ade80'}} onClick={() => setShowHunting(true)}>{t('forge.ui.hunt')}</button>
+            <button className="forge-hof-btn" onClick={openHOF}>{t('forge.ui.hof')}</button>
+            <button className="forge-hof-btn" style={{borderColor:'rgba(192,132,252,0.3)',color:'#c084fc'}} onClick={() => setShowCodex(true)}>{t('forge.ui.codex')}</button>
+            <button className="forge-hof-btn" style={{borderColor:'rgba(239,68,68,0.3)',color:'#f87171'}} onClick={() => setShowReset(true)}>{t('forge.ui.reset')}</button>
           </div>
         </div>
       </div>
@@ -811,9 +818,9 @@ const ForgePage = () => {
         <div className="forge-achiev-popup">
           <div className="forge-achiev-icon">{newAchiev.label.split(' ')[0]}</div>
           <div>
-            <div className="forge-achiev-title">업적 달성!</div>
-            <div className="forge-achiev-name">{newAchiev.label}</div>
-            <div className="forge-achiev-desc">{newAchiev.desc}</div>
+            <div className="forge-achiev-title">{t('forge.ui.achiev')}</div>
+            <div className="forge-achiev-name">{t(`forge.ui.ach.${newAchiev.id}.0`, { defaultValue: newAchiev.label })}</div>
+            <div className="forge-achiev-desc">{t(`forge.ui.ach.${newAchiev.id}.1`, { defaultValue: newAchiev.desc })}</div>
           </div>
         </div>
       )}
@@ -822,7 +829,7 @@ const ForgePage = () => {
         <div className="forge-modal-overlay" onClick={() => setShowHOF(false)}>
           <div className="forge-modal" onClick={e => e.stopPropagation()}>
             <div className="forge-modal-header">
-              <span>🏆 명예의 전당</span>
+              <span>{t('forge.ui.hof')}</span>
               <button className="forge-modal-close" onClick={() => setShowHOF(false)}>✕</button>
             </div>
 
@@ -830,7 +837,7 @@ const ForgePage = () => {
             {hofDetail !== null && (() => {
               const r = hofData[hofDetail];
               // db에 이미 접두사가 붙은 이름이 저장되어 있으므로 그대로 사용
-              const wName = r.weaponName;
+              const wName = ft(r.weaponName);
               const wGrade = getGrade(r.maxLevel);
               // 임시 가짜 equip 객체를 만들어 WeaponDisplay에 넘김
               let detectedId = 2;
@@ -841,7 +848,7 @@ const ForgePage = () => {
 
               const fakeEquip = { 
                 id: detectedId, 
-                name: r.weaponName, 
+                name: stripWeaponPrefix(r.weaponName, r.maxLevel), 
                 emoji: '⚔️', 
                 baseAtk: 10, 
                 level: r.maxLevel, 
@@ -852,21 +859,21 @@ const ForgePage = () => {
               };
               return (
                 <div className="forge-codex-detail" style={{borderColor: wGrade.color + '44', marginBottom:'16px'}}>
-                  <div className="forge-codex-detail-close" onClick={() => setHofDetail(null)}>← 목록으로</div>
+                  <div className="forge-codex-detail-close" onClick={() => setHofDetail(null)}>{t('forge.ui.back_list')}</div>
                   <WeaponDisplay equip={fakeEquip} enhancing={false} result={null} />
                   <div className="forge-codex-detail-info">
-                    <div style={{color: wGrade.color, fontWeight:700, fontSize:'1.1rem'}}>{hofDetail === 0 ? '🥇 1위' : hofDetail === 1 ? '🥈 2위' : hofDetail === 2 ? '🥉 3위' : `#${hofDetail+1}위`} - {r.nickname}</div>
+                    <div style={{color: wGrade.color, fontWeight:700, fontSize:'1.1rem'}}>{['🥇 ', '🥈 ', '🥉 '][hofDetail] || ''}{t('forge.ui.rank', { n: hofDetail + 1 })} - {r.nickname}</div>
                     <div style={{color:'#f4f4f5', fontSize:'0.9rem'}}>{wName} (+{r.maxLevel})</div>
                   </div>
                   {fakeEquip.potentialGrade && fakeEquip.potentialOptions && (
                     <div className="forge-potential-box" style={{margin:'12px 16px', background:'rgba(0,0,0,0.4)', borderRadius:'6px', padding:'8px'}}>
                       <div className="forge-potential-header" style={{borderBottom:'1px solid #3f3f46', paddingBottom:'4px', marginBottom:'6px'}}>
                         <span style={{color: POTENTIAL_GRADES[getPotentialGradeIndex(fakeEquip.potentialGrade)]?.color || '#a1a1aa'}}>
-                          [{fakeEquip.potentialGrade}] 잠재 능력
+                          {t('forge.ui.potential', { grade: ft(fakeEquip.potentialGrade) })}
                         </span>
                       </div>
                       <div className="forge-potential-list" style={{fontSize:'0.8rem', color:'#e4e4e7'}}>
-                        {fakeEquip.potentialOptions.map((opt, i) => <div key={i}>{opt}</div>)}
+                        {fakeEquip.potentialOptions.map((opt, i) => <div key={i}>{ft(opt)}</div>)}
                       </div>
                     </div>
                   )}
@@ -877,19 +884,19 @@ const ForgePage = () => {
             {!hofDetail && (
               <>
                 <div className="forge-hof-my">
-                  <span>내 최고기록</span>
+                  <span>{t('forge.ui.my_best')}</span>
                   <strong style={{ color: '#f59e0b' }}>+{maxLevel}</strong>
                   <span style={{ color: '#6b7280', fontSize: '0.8rem' }}>
-                    ({totalTries}회 시도 / 성공률 {totalTries > 0 ? Math.round(totalSuccess / totalTries * 100) : 0}%)
+                    {t('forge.ui.my_best_sub', { tries: totalTries, rate: totalTries > 0 ? Math.round(totalSuccess / totalTries * 100) : 0 })}
                   </span>
                 </div>
                 <div className="forge-hof-list">
-                  {hofData.length === 0 && <div className="forge-hof-empty">아직 기록이 없습니다.</div>}
+                  {hofData.length === 0 && <div className="forge-hof-empty">{t('forge.ui.hof_empty')}</div>}
                   {hofData.map((r, i) => (
                     <div key={r.id} className={`forge-hof-row ${i < 3 ? 'rank-top' : ''}`} onClick={() => setHofDetail(i)} style={{cursor:'pointer'}}>
                       <span className="forge-hof-rank">{i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`}</span>
                       <span className="forge-hof-nick">{r.nickname}</span>
-                      <span className="forge-hof-weapon" style={{ color: getGradeColor(r.grade) }}>{r.weaponName}</span>
+                      <span className="forge-hof-weapon" style={{ color: getGradeColor(r.grade) }}>{ft(r.weaponName)}</span>
                       <span className="forge-hof-level" style={{ color: getGradeColor(r.grade) }}>+{r.maxLevel}</span>
                     </div>
                   ))}
@@ -905,7 +912,7 @@ const ForgePage = () => {
         <div className="forge-modal-overlay" onClick={() => { setShowCodex(false); setCodexDetail(null); }}>
           <div className="forge-modal forge-codex-modal" onClick={e => e.stopPropagation()}>
             <div className="forge-modal-header">
-              <span>📖 무기 도감 <span style={{color:'#6b7280',fontSize:'0.75rem'}}>{Object.keys(unlockedLevels).length} / 21</span></span>
+              <span>{t('forge.ui.codex_title')} <span style={{color:'#6b7280',fontSize:'0.75rem'}}>{Object.keys(unlockedLevels).length} / 21</span></span>
               <button className="forge-modal-close" onClick={() => { setShowCodex(false); setCodexDetail(null); }}>✕</button>
             </div>
 
@@ -916,7 +923,7 @@ const ForgePage = () => {
               const gradeColor = getGradeColor(gradeName);
               const unlockedInfo = unlockedLevels[lv];
               const baseName = unlockedInfo?.name || '미확인 무기';
-              const wName = getWeaponDisplayName(baseName, lv);
+              const wName = ft(getWeaponDisplayName(baseName, lv));
               const fakeEquip = { 
                 id: unlockedInfo?.id || 1, 
                 name: baseName, 
@@ -927,12 +934,12 @@ const ForgePage = () => {
               };
               return (
                 <div className="forge-codex-detail" style={{borderColor: gradeColor + '44'}}>
-                  <div className="forge-codex-detail-close" onClick={() => setCodexDetail(null)}>← 돌아가기</div>
+                  <div className="forge-codex-detail-close" onClick={() => setCodexDetail(null)}>{t('forge.ui.back')}</div>
                   <WeaponDisplay equip={fakeEquip} enhancing={false} result={null} />
                   <div className="forge-codex-detail-info">
-                    <div style={{color: gradeColor, fontWeight:700, fontSize:'1rem'}}>{gradeName} 등급</div>
+                    <div style={{color: gradeColor, fontWeight:700, fontSize:'1rem'}}>{t('forge.ui.grade_of', { grade: ft(gradeName) })}</div>
                     <div style={{color:'#f4f4f5', fontSize:'0.9rem'}}>{wName}</div>
-                    <div style={{color:'#71717a', fontSize:'0.78rem'}}>+{lv} 단계 강화 완료</div>
+                    <div style={{color:'#71717a', fontSize:'0.78rem'}}>{t('forge.ui.lv_done', { lv })}</div>
                   </div>
                 </div>
               );
@@ -945,7 +952,7 @@ const ForgePage = () => {
                 const gradeName = utilGetGrade(lv);
                 const gradeColor = getGradeColor(gradeName);
                 const wName = unlocked
-                  ? getWeaponDisplayName(unlockedInfo.name, lv)
+                  ? ft(getWeaponDisplayName(unlockedInfo.name, lv))
                   : '???';
                 return (
                   <div key={lv}
@@ -960,7 +967,7 @@ const ForgePage = () => {
                     </div>
                     <div className="forge-codex-level" style={unlocked ? { color: gradeColor } : {}}>+{lv}</div>
                     <div className="forge-codex-name">{wName}</div>
-                    {unlocked && <div className="forge-codex-grade" style={{ color: gradeColor }}>{gradeName}</div>}
+                    {unlocked && <div className="forge-codex-grade" style={{ color: gradeColor }}>{ft(gradeName)}</div>}
                   </div>
                 );
               })}
@@ -974,12 +981,12 @@ const ForgePage = () => {
         <div className="forge-modal-overlay" onClick={() => setShowProbTable(false)}>
           <div className="forge-modal forge-prob-modal" onClick={e => e.stopPropagation()}>
             <div className="forge-modal-header">
-              <span>📊 단계별 강화 확률</span>
+              <span>{t('forge.ui.prob_title')}</span>
               <button className="forge-modal-close" onClick={() => setShowProbTable(false)}>✕</button>
             </div>
-            <p className="forge-prob-note">정밀 타격 PERFECT는 +15%, 축복·보조제는 성공률을 추가로 올려줘요. 아래는 기본값이에요.</p>
+            <p className="forge-prob-note">{t('forge.ui.prob_note')}</p>
             <div className="forge-prob-table" role="table">
-              <div className="forge-prob-th" role="row"><span>단계</span><span>성공</span><span>유지</span><span>하락</span><span>파괴</span><span>비용</span></div>
+              <div className="forge-prob-th" role="row">{t('forge.ui.th', { returnObjects: true }).map((h) => <span key={h}>{h}</span>)}</div>
               {ENHANCE_CONFIG.map((c) => (
                 <div key={c.level} role="row" className={`forge-prob-tr ${equip && equip.level === c.level ? 'cur' : ''}`}>
                   <span>+{c.level}→{c.level + 1}</span>
@@ -999,13 +1006,10 @@ const ForgePage = () => {
         <div className="forge-modal-overlay" onClick={() => setShowReset(false)}>
           <div className="forge-modal forge-reset-modal" onClick={e => e.stopPropagation()}>
             <div className="forge-modal-header" style={{color:'#ef4444'}}>
-              <span>⚠️ 게임 초기화</span>
+              <span>{t('forge.ui.reset_title')}</span>
               <button className="forge-modal-close" onClick={() => setShowReset(false)}>✕</button>
             </div>
-            <div style={{color:'#a1a1aa', fontSize:'0.9rem', lineHeight:1.6}}>
-              모든 골드, 아이템, 강화석, 출석 기록, 도감 등<br/>
-              <strong style={{color:'#ef4444'}}>모든 데이터가 영원히 삭제</strong>됩니다.
-            </div>
+            <div style={{color:'#a1a1aa', fontSize:'0.9rem', lineHeight:1.6}} dangerouslySetInnerHTML={{ __html: t('forge.ui.reset_body') }} />
             <button className="forge-reset-confirm-btn" onClick={() => {
               if (username) {
                 localStorage.removeItem(`forge_save_${username}`);
@@ -1017,12 +1021,12 @@ const ForgePage = () => {
               setTotalDestroy(0); setMaxStreak(0); setAchievements([]); setUnlockedLevels([0]);
               setBlessingStack(0); setGuaranteeCount(0); setLog([]); setResult(null);
               setShowReset(false);
-              pushLog('🔄 게임이 초기화되었습니다. 새로운 시작!', 'buy');
+              pushLog(L('reset'), 'buy');
             }}>
-              🔄 예, 모든 기록을 삭제하고 다시 시작합니다
+              {t('forge.ui.reset_ok')}
             </button>
             <button className="forge-reset-cancel-btn" onClick={() => setShowReset(false)}>
-              취소
+              {t('forge.ui.cancel')}
             </button>
           </div>
         </div>

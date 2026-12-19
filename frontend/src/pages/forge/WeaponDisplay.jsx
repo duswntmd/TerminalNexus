@@ -1,20 +1,23 @@
 import WeaponSVG from './WeaponSVG';
 import './WeaponDisplay.css';
+import { useTranslation } from 'react-i18next';
 import { getGrade, getGradeColor, getWeaponDisplayName } from './forgeUtils';
+import { ft } from './forgeText';
 
 const WeaponDisplay = ({ equip, enhancing, result }) => {
+  const { t } = useTranslation();
   if (!equip) return (
     <div className="wd-empty">
       <div className="wd-empty-icon">⚒️</div>
-      <div className="wd-empty-text">아이템을 구매하세요</div>
+      <div className="wd-empty-text">{t('forge.ui.wd_buy')}</div>
     </div>
   );
 
   if (equip.destroyed) return (
     <div className="wd-destroyed">
       <div className="wd-destroyed-icon">💀</div>
-      <div className="wd-destroyed-text">아이템 파괴</div>
-      <div className="wd-destroyed-sub">새 아이템을 구매하세요</div>
+      <div className="wd-destroyed-text">{t('forge.ui.wd_destroyed')}</div>
+      <div className="wd-destroyed-sub">{t('forge.ui.wd_buy_new')}</div>
     </div>
   );
 
@@ -24,7 +27,7 @@ const WeaponDisplay = ({ equip, enhancing, result }) => {
 
   return (
     <div className={`wd-wrap wd-${grade} ${result || ''} ${enhancing ? 'enhancing' : ''}`}>
-      <div className="wd-grade-badge" style={{ color }}>{grade}</div>
+      <div className="wd-grade-badge" style={{ color }}>{ft(grade)}</div>
 
       {/* 레벨별 SVG 무기 */}
       <div className="wd-weapon-art">
@@ -40,12 +43,12 @@ const WeaponDisplay = ({ equip, enhancing, result }) => {
       </div>
 
       <div className="wd-name" style={{ color }}>
-        {dispName}
+        {ft(dispName)}
         <span className="wd-level-badge" style={{ background: color }}>+{equip.level}</span>
       </div>
 
       <div className="wd-atk">
-        공격력 <strong>{Math.floor(equip.baseAtk * (1 + equip.level * 0.18)) + (equip.potentialAtkBonus || 0)}</strong>
+        {t('forge.ui.atk')} <strong>{Math.floor(equip.baseAtk * (1 + equip.level * 0.18)) + (equip.potentialAtkBonus || 0)}</strong>
         {equip.potentialAtkBonus > 0 && <span style={{color:'#4ade80', fontSize:'0.8rem', marginLeft:'4px'}}>(+{equip.potentialAtkBonus}%)</span>}
       </div>
 
