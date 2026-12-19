@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import {
     Container,
@@ -51,6 +52,7 @@ const darkInputSx = {
 };
 
 function FreeBoardRead() {
+    const { t } = useTranslation();
     const { id } = useParams();
     const navigate = useNavigate();
     const { isLoggedIn } = useAuth();
@@ -58,7 +60,7 @@ function FreeBoardRead() {
     // 로그인하지 않았으면 좋아요·싫어요 대신 로그인 안내
     const needLogin = (fn) => () => {
         if (isLoggedIn) fn();
-        else if (window.confirm('로그인한 뒤 누를 수 있어요. 로그인할까요?')) navigate(loginPath);
+        else if (window.confirm(t('board.login_to_vote'))) navigate(loginPath);
     };
 
     const [previewOpen, setPreviewOpen] = useState(false);
@@ -98,7 +100,7 @@ function FreeBoardRead() {
         return (
             <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Box sx={{ p: 3, borderRadius: '14px', bgcolor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171' }}>
-                    게시글을 찾을 수 없습니다.
+                    {t('board.not_found')}
                 </Box>
             </Box>
         );
@@ -110,7 +112,7 @@ function FreeBoardRead() {
     return (
         <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', pt: { xs: 10, md: 12 }, pb: 10 }}>
             <Helmet>
-                <title>{`${post.title} - 자유게시판 | TerminalNexus`}</title>
+                <title>{t('board.read_title', { title: post.title })}</title>
                 <meta name="description" content={plain.slice(0, 150) || post.title} />
                 <link rel="canonical" href={`https://tnhub.kr/freeboard/${post.id}`} />
             </Helmet>
@@ -157,7 +159,7 @@ function FreeBoardRead() {
                         />
                         <Chip
                             icon={<VisibilityIcon sx={{ fontSize: '0.9rem !important', color: '#71717a !important' }} />}
-                            label={`조회 ${post.viewCount}`}
+                            label={t('board.views', { n: post.viewCount })}
                             size="small"
                             sx={{ bgcolor: 'rgba(255,255,255,0.04)', color: 'var(--tn-text-3)', border: '1px solid rgba(255,255,255,0.07)' }}
                         />
@@ -207,7 +209,7 @@ function FreeBoardRead() {
                     {post.fileDTOs && post.fileDTOs.length > 0 && (
                         <Box sx={{ mb: 4, p: 2.5, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
                             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', mb: 1.5 }}>
-                                첨부파일
+                                {t('board.attachments')}
                             </Typography>
                             <Stack spacing={1}>
                                 {post.fileDTOs.map((file, index) => {
@@ -264,7 +266,7 @@ function FreeBoardRead() {
                                 : { borderColor: 'rgba(255,255,255,0.12)', color: 'var(--tn-text-2)', borderRadius: '10px', textTransform: 'none', '&:hover': { borderColor: 'var(--tn-tape)', color: 'var(--tn-tape)', bgcolor: 'rgba(242,194,48,0.06)' } }
                             }
                         >
-                            좋아요 {post.likeCount}
+                            {t('board.like', { n: post.likeCount })}
                         </Button>
                         <Button
                             variant={post.isDisliked ? "contained" : "outlined"}
@@ -275,7 +277,7 @@ function FreeBoardRead() {
                                 : { borderColor: 'rgba(255,255,255,0.12)', color: 'var(--tn-text-2)', borderRadius: '10px', textTransform: 'none', '&:hover': { borderColor: '#ef4444', color: '#ef4444', bgcolor: 'rgba(239,68,68,0.06)' } }
                             }
                         >
-                            싫어요 {post.dislikeCount}
+                            {t('board.dislike', { n: post.dislikeCount })}
                         </Button>
                     </Stack>
 
@@ -288,21 +290,21 @@ function FreeBoardRead() {
                             onClick={() => navigate('/freeboard')}
                             sx={{ borderRadius: '10px', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-2)', textTransform: 'none', '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.03)' } }}
                         >
-                            목록
+                            {t('board.list')}
                         </Button>
                         {post.canEdit && (
                             <Button variant="outlined" startIcon={<EditIcon />}
                                 onClick={() => navigate(`/freeboard/edit/${id}`)}
                                 sx={{ borderRadius: '10px', borderColor: 'rgba(242,194,48,0.3)', color: 'var(--tn-tape)', textTransform: 'none', '&:hover': { bgcolor: 'rgba(242,194,48,0.06)', borderColor: 'var(--tn-tape)' } }}
                             >
-                                수정
+                                {t('board.edit')}
                             </Button>
                         )}
                         {post.canDelete && (
                             <Button variant="outlined" startIcon={<DeleteIcon />} onClick={onDelete}
                                 sx={{ borderRadius: '10px', borderColor: 'rgba(239,68,68,0.25)', color: '#f87171', textTransform: 'none', '&:hover': { bgcolor: 'rgba(239,68,68,0.06)', borderColor: '#ef4444' } }}
                             >
-                                삭제
+                                {t('board.delete')}
                             </Button>
                         )}
                     </Stack>
@@ -311,16 +313,16 @@ function FreeBoardRead() {
                 {/* ── 댓글 섹션 ── */}
                 <Box>
                     <Typography sx={{ color: '#f4f4f5', fontWeight: 700, fontSize: '1rem', mb: 3 }}>
-                        💬 댓글 <span style={{ color: 'var(--tn-text-3)', fontWeight: 400 }}>{totalComments}개</span>
+                        {t('board.comments')} <span style={{ color: 'var(--tn-text-3)', fontWeight: 400 }}>{t('board.comment_count', { n: totalComments })}</span>
                     </Typography>
 
                     {/* 댓글 작성 폼 (로그인 필요) */}
                     {!isLoggedIn ? (
                         <Box sx={{ p: 3, mb: 4, borderRadius: '16px', border: '1px solid rgba(255,255,255,0.07)', bgcolor: 'rgba(255,255,255,0.02)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
-                            <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.9rem' }}>댓글은 로그인한 뒤 쓸 수 있어요.</Typography>
+                            <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.9rem' }}>{t('board.comment_login')}</Typography>
                             <Button component={Link} to={loginPath} variant="contained"
                                 sx={{ borderRadius: '10px', bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', fontWeight: 600, textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>
-                                로그인
+                                {t('board.login')}
                             </Button>
                         </Box>
                     ) : (
@@ -328,7 +330,7 @@ function FreeBoardRead() {
                         {replyMode.active && (
                             <Box sx={{ mb: 2 }}>
                                 <Chip
-                                    label={`↩ ${replyMode.parentNickname}님에게 답글 작성 중`}
+                                    label={t('board.replying', { name: replyMode.parentNickname })}
                                     onDelete={() => setReplyMode({ active: false, parentId: null })}
                                     size="small"
                                     sx={{ bgcolor: 'rgba(242,194,48,0.08)', color: 'var(--tn-tape)', border: '1px solid rgba(242,194,48,0.2)', '& .MuiChip-deleteIcon': { color: 'var(--tn-tape)' } }}
@@ -337,7 +339,7 @@ function FreeBoardRead() {
                         )}
                         <TextField
                             fullWidth multiline minRows={3}
-                            placeholder="댓글을 입력하세요..."
+                            placeholder={t('board.comment_ph')}
                             value={commentText}
                             onChange={(e) => setCommentText(e.target.value)}
                             inputProps={{ maxLength: 1000 }}
@@ -349,12 +351,12 @@ function FreeBoardRead() {
                             {replyMode.active && (
                                 <Button onClick={() => setReplyMode({ active: false, parentId: null })}
                                     sx={{ borderRadius: '10px', color: 'var(--tn-text-3)', textTransform: 'none' }}>
-                                    취소
+                                    {t('board.cancel')}
                                 </Button>
                             )}
                             <Button variant="contained" onClick={handleCommentSubmit}
                                 sx={{ borderRadius: '10px', bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', fontWeight: 600, textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>
-                                {replyMode.active ? '답글 작성' : '댓글 작성'}
+                                {t(replyMode.active ? 'board.write_reply' : 'board.write_comment')}
                             </Button>
                         </Stack>
                     </Box>

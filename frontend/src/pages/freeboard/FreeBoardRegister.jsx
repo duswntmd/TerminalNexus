@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../i18n';
 import { fetchWithAccess } from '../../util/fetchUtil';
 import {
     Container,
@@ -34,6 +36,7 @@ import colorSyntax from '@toast-ui/editor-plugin-color-syntax';
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
 
 const FreeBoardRegister = () => {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const { id } = useParams();
     const isEditMode = !!id;
@@ -64,12 +67,12 @@ const FreeBoardRegister = () => {
                             setExistingFiles(data.fileDTOs.filter(f => f.type !== 'YOUTUBE'));
                         }
                     } else {
-                        alert("게시글을 불러올 수 없습니다.");
+                        alert(i18n.t('board.load_fail'));
                         navigate('/freeboard');
                     }
                 } catch (e) {
                     console.error('게시글 로드 오류:', e);
-                    alert("오류가 발생했습니다.");
+                    alert(i18n.t('board.error'));
                     navigate('/freeboard');
                 }
             };
@@ -87,7 +90,7 @@ const FreeBoardRegister = () => {
         } else if (youtubeLinkInput.includes('youtu.be/')) {
             videoId = youtubeLinkInput.split('youtu.be/')[1];
         }
-        if (!videoId) { alert("올바른 YouTube 주소가 아닙니다."); return; }
+        if (!videoId) { alert(t('board.bad_youtube')); return; }
         const shortcode = `\n![youtube_video](https://img.youtube.com/vi/${videoId}/0.jpg)\n`;
         const editorInstance = editorRef.current?.getInstance();
         if (editorInstance) editorInstance.setMarkdown(editorInstance.getMarkdown() + shortcode);
@@ -116,7 +119,7 @@ const FreeBoardRegister = () => {
             } else throw new Error("No response data");
         } catch (err) {
             console.error(err);
-            alert("동영상 업로드 실패: " + err.message);
+            alert(t('board.video_fail', { msg: err.message }));
         } finally {
             if (videoInputRef.current) videoInputRef.current.value = '';
             setIsLoading(false);
@@ -136,7 +139,7 @@ const FreeBoardRegister = () => {
             setFileDTOs(prev => [...prev, ...result]);
         } catch (err) {
             console.error(err);
-            alert("파일 업로드 실패");
+            alert(t('board.file_fail'));
         } finally {
             setIsLoading(false);
         }
@@ -149,9 +152,9 @@ const FreeBoardRegister = () => {
     };
 
     const handleSubmit = async () => {
-        if (!title.trim()) { alert("제목을 입력해주세요."); return; }
+        if (!title.trim()) { alert(t('board.need_title')); return; }
         const content = editorRef.current.getInstance().getMarkdown();
-        if (!content.trim()) { alert("내용을 입력해주세요."); return; }
+        if (!content.trim()) { alert(t('board.need_content')); return; }
 
         const validDeletedFileIds = deletedFileIds.filter(id => id && id.trim() !== '');
         const payload = {
@@ -171,12 +174,12 @@ const FreeBoardRegister = () => {
                 navigate(isEditMode ? `/freeboard/${id}` : '/freeboard');
             } else {
                 const errData = await res.json().catch(() => ({}));
-                const errMsg = errData.message || errData.error || `${isEditMode ? '수정' : '등록'} 실패 (${res.status})`;
-                alert(`오류: ${errMsg}`);
+                const errMsg = errData.message || errData.error || t(isEditMode ? 'board.save_fail_edit' : 'board.save_fail_new', { status: res.status });
+                alert(t('board.error_msg', { msg: errMsg }));
             }
         } catch (e) {
             console.error("Network Error:", e);
-            alert("네트워크 오류가 발생했습니다.");
+            alert(t('board.network'));
         } finally {
             setIsLoading(false);
         }
@@ -192,12 +195,12 @@ const FreeBoardRegister = () => {
                 {/* 헤더 */}
                 <Box mb={5}>
                     <Chip
-                        label={isEditMode ? '✏️ 게시글 수정' : '📝 새 글 작성'}
+                        label={t(isEditMode ? 'board.chip_edit' : 'board.chip_new')}
                         sx={{ mb: 2, bgcolor: 'rgba(242,194,48,0.08)', color: 'var(--tn-tape)', border: '1px solid rgba(242,194,48,0.2)', fontWeight: 700, fontSize: '0.76rem' }}
                     />
                     <Typography variant="h3" fontWeight={800}
                         sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
-                        {isEditMode ? '게시글 수정' : '게시글 작성'}
+                        {t(isEditMode ? 'board.heading_edit' : 'board.heading_new')}
                     </Typography>
                 </Box>
 
@@ -206,7 +209,7 @@ const FreeBoardRegister = () => {
                     <Box component="form" noValidate autoComplete="off">
                         {/* 제목 */}
                         <TextField
-                            label="제목" fullWidth margin="normal" variant="outlined"
+                            label={t('board.field_title')} fullWidth margin="normal" variant="outlined"
                             value={title} onChange={(e) => setTitle(e.target.value)} required
                             sx={{
                                 mb: 4,
@@ -225,7 +228,7 @@ const FreeBoardRegister = () => {
                         {isEditMode && existingFiles.length > 0 && (
                             <Box sx={{ mb: 4, p: 2.5, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
                                 <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', mb: 1.5 }}>
-                                    기존 첨부파일
+                                    {t('board.old_files')}
                                 </Typography>
                                 <List dense>
                                     {existingFiles.map((file, index) => (
@@ -246,7 +249,7 @@ const FreeBoardRegister = () => {
                                             sx={{ borderRadius: '8px', mb: 0.5, '&:hover': { bgcolor: 'rgba(255,255,255,0.03)' } }}>
                                             <ListItemText
                                                 primary={`📎 ${file.fileName}`}
-                                                secondary={`${file.type || '파일'}`}
+                                                secondary={file.type || t('board.file')}
                                                 primaryTypographyProps={{ fontSize: '0.85rem', color: '#c4c4c8' }}
                                                 secondaryTypographyProps={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}
                                             />
@@ -267,11 +270,11 @@ const FreeBoardRegister = () => {
                                 <Button variant="outlined" size="small" startIcon={<MovieIcon />}
                                     onClick={() => videoInputRef.current.click()}
                                     sx={{ borderRadius: '8px', borderColor: 'rgba(52,211,153,0.3)', color: '#34d399', textTransform: 'none', fontSize: '0.8rem', fontWeight: 600, '&:hover': { bgcolor: 'rgba(52,211,153,0.06)', borderColor: '#34d399' } }}>
-                                    내 동영상
+                                    {t('board.my_video')}
                                 </Button>
                                 <Button component="label" variant="outlined" size="small" startIcon={<CloudUploadIcon />}
                                     sx={{ borderRadius: '8px', borderColor: 'rgba(242,194,48,0.3)', color: 'var(--tn-tape)', textTransform: 'none', fontSize: '0.8rem', fontWeight: 600, '&:hover': { bgcolor: 'rgba(242,194,48,0.06)', borderColor: 'var(--tn-tape)' } }}>
-                                    파일 첨부
+                                    {t('board.attach')}
                                     <input type="file" multiple hidden onChange={handleFileChange} />
                                 </Button>
                             </Stack>
@@ -298,13 +301,13 @@ const FreeBoardRegister = () => {
 
                             <Stack direction="column" spacing={0.3}>
                                 <Typography sx={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}>
-                                    💡 <strong style={{ color: 'var(--tn-text-3)' }}>에디터 미디어 vs 파일 첨부</strong>
+                                    💡 <strong style={{ color: 'var(--tn-text-3)' }}>{t('board.media_tip_title')}</strong>
                                 </Typography>
                                 <Typography sx={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}>
-                                    • <strong style={{ color: 'var(--tn-text-3)' }}>YouTube/내 동영상</strong>: 본문에 직접 삽입 (재생 가능)
+                                    • <strong style={{ color: 'var(--tn-text-3)' }}>{t('board.media_tip_video')}</strong>{t('board.media_tip_video_desc')}
                                 </Typography>
                                 <Typography sx={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}>
-                                    • <strong style={{ color: 'var(--tn-text-3)' }}>파일 첨부</strong>: 다운로드 가능한 별도 첨부파일
+                                    • <strong style={{ color: 'var(--tn-text-3)' }}>{t('board.media_tip_file')}</strong>{t('board.media_tip_file_desc')}
                                 </Typography>
                             </Stack>
                         </Box>
@@ -372,7 +375,7 @@ const FreeBoardRegister = () => {
                                             }
                                         } catch (e) {
                                             console.error("Upload Error:", e);
-                                            alert("업로드 실패: " + e.message);
+                                            alert(t('board.upload_fail', { msg: e.message }));
                                         } finally {
                                             setIsLoading(false);
                                         }
@@ -387,11 +390,11 @@ const FreeBoardRegister = () => {
                         <Stack direction="row" spacing={1.5} justifyContent="flex-end">
                             <Button variant="outlined" startIcon={<CancelIcon />} onClick={() => navigate('/freeboard')}
                                 sx={{ borderRadius: '10px', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-2)', textTransform: 'none', '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.03)' } }}>
-                                취소
+                                {t('board.cancel')}
                             </Button>
                             <Button variant="contained" startIcon={<SaveIcon />} onClick={handleSubmit}
                                 sx={{ borderRadius: '10px', bgcolor: 'var(--tn-tape)', color: 'var(--tn-tape-ink)', fontWeight: 700, textTransform: 'none', boxShadow: '0 0 20px rgba(242,194,48,0.2)', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>
-                                {isEditMode ? '수정 완료' : '등록'}
+                                {t(isEditMode ? 'board.submit_edit' : 'board.submit_new')}
                             </Button>
                         </Stack>
                     </Box>
@@ -402,9 +405,9 @@ const FreeBoardRegister = () => {
             <Dialog open={openYoutubeDialog} onClose={() => setOpenYoutubeDialog(false)}
                 PaperProps={{ sx: { bgcolor: '#111116', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', color: '#f4f4f5' } }}>
                 <Box sx={{ px: 3, pt: 3, pb: 1 }}>
-                    <Typography fontWeight={700} fontSize="1.05rem" mb={2}>YouTube 동영상 삽입</Typography>
+                    <Typography fontWeight={700} fontSize="1.05rem" mb={2}>{t('board.yt_title')}</Typography>
                     <TextField
-                        autoFocus fullWidth label="YouTube 주소 (URL)" type="url" variant="outlined"
+                        autoFocus fullWidth label={t('board.yt_label')} type="url" variant="outlined"
                         value={youtubeLinkInput} onChange={(e) => setYoutubeLinkInput(e.target.value)}
                         placeholder="https://www.youtube.com/watch?v=..."
                         sx={{
@@ -422,9 +425,9 @@ const FreeBoardRegister = () => {
                 </Box>
                 <Stack direction="row" spacing={1} justifyContent="flex-end" px={3} pb={3}>
                     <Button onClick={() => setOpenYoutubeDialog(false)}
-                        sx={{ borderRadius: '9px', color: 'var(--tn-text-3)', textTransform: 'none' }}>취소</Button>
+                        sx={{ borderRadius: '9px', color: 'var(--tn-text-3)', textTransform: 'none' }}>{t('board.cancel')}</Button>
                     <Button onClick={handleInsertYoutube} variant="contained"
-                        sx={{ borderRadius: '9px', bgcolor: 'var(--tn-tape)', textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>삽입</Button>
+                        sx={{ borderRadius: '9px', bgcolor: 'var(--tn-tape)', textTransform: 'none', '&:hover': { bgcolor: 'var(--tn-tape)' } }}>{t('board.insert')}</Button>
                 </Stack>
             </Dialog>
         </Box>
