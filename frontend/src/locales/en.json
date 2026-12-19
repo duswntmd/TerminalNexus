@@ -2741,5 +2741,184 @@
   "common": {
     "ko_only": "This page is only available in Korean for now.",
     "ko_only_switch": "Switch to Korean"
+  },
+  "janggi": {
+    "meta_title": "Janggi (Korean chess) - TerminalNexus | AI and online",
+    "meta_desc": "Play janggi, Korean chess, against an AI, with a friend on one screen, or online in real time. Choose your setup; check, checkmate and bikjang rules included.",
+    "title": "Janggi",
+    "modes": {
+      "ai": "vs AI",
+      "local": "2 players",
+      "online": "Online"
+    },
+    "rules_title": "Janggi rules in brief",
+    "rules": [
+      [
+        "General · Guard",
+        "One step along the lines inside the palace"
+      ],
+      [
+        "Chariot",
+        "Any distance in a straight line, also diagonally inside the palace"
+      ],
+      [
+        "Cannon",
+        "Must jump over exactly one piece (cannot jump over or capture cannons)"
+      ],
+      [
+        "Horse",
+        "One step straight + one step diagonal (blocked if the path is occupied)"
+      ],
+      [
+        "Elephant",
+        "One step straight + two steps diagonal (blocked if the path is occupied)"
+      ],
+      [
+        "Soldier",
+        "One step forward or sideways, also diagonally forward inside the enemy palace"
+      ]
+    ],
+    "rule_check": "Your general can be captured. You must escape; if you cannot, it is <b>checkmate</b> and you lose.",
+    "rule_bikjang": "The two generals face each other with nothing between them. If not broken, the game is decided on points.",
+    "rule_score": "Chariot 13 · Cannon 7 · Horse 5 · Elephant 3 · Guard 3 · Soldier 2 (Han gets 1.5 bonus). Reaching 200 moves is also decided on points.",
+    "term_check": "Check",
+    "term_bikjang": "Bikjang",
+    "term_score": "Points",
+    "guide_link": "Janggi beginner guide: moves, setups and bikjang (Korean)",
+    "team": {
+      "cho": "Cho (楚)",
+      "han": "Han (漢)",
+      "cho_short": "Cho",
+      "han_short": "Han"
+    },
+    "pieces": {
+      "king": "General",
+      "guard": "Guard",
+      "rook": "Chariot",
+      "cannon": "Cannon",
+      "knight": "Horse",
+      "elephant": "Elephant",
+      "pawn": "Soldier",
+      "pawn_han": "Soldier"
+    },
+    "formations": {
+      "N_E_N_E": [
+        "H-E-H-E",
+        "Won-ang-ma"
+      ],
+      "E_N_E_N": [
+        "E-H-E-H",
+        "Gwi-ma"
+      ],
+      "N_E_E_N": [
+        "H-E-E-H",
+        "Yang-gwi-ma"
+      ],
+      "E_N_N_E": [
+        "E-H-H-E",
+        "Yang-gwi-sang"
+      ]
+    },
+    "levels": {
+      "easy": "Easy",
+      "normal": "Normal",
+      "hard": "Hard"
+    },
+    "board_label": "Janggi board",
+    "captured": "Captured pieces",
+    "points": "{{n}} pts",
+    "moves_title": "Moves ({{n}})",
+    "no_moves": "No moves yet.",
+    "move_pass": "{{side}} pass",
+    "move": "{{side}} {{piece}} {{from}} → {{to}}",
+    "took": " (takes {{piece}})",
+    "banner": {
+      "check": "Check!",
+      "uncheck": "Counter-check!",
+      "bikjang": "Bikjang!",
+      "pass": "Pass"
+    },
+    "confirm_resign": "Resign this game?",
+    "setup": {
+      "ai_title": "Play against the AI",
+      "local_title": "Two players on one screen",
+      "my_side": "My side",
+      "first": "Moves first",
+      "second_bonus": "Moves second · 1.5 bonus",
+      "bonus": "1.5 bonus",
+      "level": "AI level",
+      "formation_of": "{{team}} setup",
+      "my_formation": "My setup",
+      "my_formation_of": "My setup ({{team}})"
+    },
+    "me": "Me",
+    "ai_name": "AI ({{level}})",
+    "status": {
+      "thinking": "AI is thinking…",
+      "my_turn": "<strong>Your turn</strong>",
+      "ai_turn": "AI's turn",
+      "turn": "<strong>{{team}}</strong> to move",
+      "bikjang": "Bikjang! If not broken, the game is decided on points.",
+      "my_turn_plain": "Your turn",
+      "opp_turn": "Opponent's turn",
+      "watching": "Watching · {{team}} to move",
+      "ready_host": "Your opponent is here. Start the game.",
+      "waiting_host": "Waiting for the host to start…",
+      "waiting_opp": "Waiting for an opponent… (you can share the room link)"
+    },
+    "result": {
+      "win": "You win!",
+      "lose": "You lose",
+      "team_wins": "{{team}} wins",
+      "score": "Cho {{cho}} / Han {{han}} pts"
+    },
+    "reason": {
+      "resign": "Win by resignation",
+      "leave": "Opponent left · win",
+      "double_pass": "Both passed · decided on points",
+      "bikjang": "Bikjang · decided on points",
+      "checkmate": "Checkmate",
+      "max_plies": "{{n}} moves reached · decided on points"
+    },
+    "actions": {
+      "start": "Start game",
+      "undo": "Undo",
+      "pass": "Pass",
+      "pass_title": "You can pass a turn when not in check",
+      "resign": "Resign",
+      "flip": "Flip board",
+      "sound_off": "Sound off",
+      "sound_on": "Sound on",
+      "new_game": "New game",
+      "rematch": "Rematch (swap sides)",
+      "leave": "Leave"
+    },
+    "online": {
+      "status": {
+        "WAITING": "Waiting",
+        "PLAYING": "Playing",
+        "FINISHED": "Finished"
+      },
+      "rooms": "Rooms ({{n}})",
+      "no_rooms": "No open rooms. Create one on the right.",
+      "empty_seat": "Empty seat",
+      "room_line": "Cho {{cho}} · Han {{han}} · {{status}}",
+      "enter": "Join",
+      "watch": "Watch",
+      "create_title": "Create a room",
+      "title_ph": "Room title (optional)",
+      "create": "Create room",
+      "room_not_found": "Room not found.",
+      "connecting": "Connecting to the server. Try again in a moment.",
+      "entering": "Entering the room…",
+      "confirm_leave": "Leaving during a game counts as a loss. Leave?",
+      "chat": "Chat",
+      "chat_empty": "Say hello.",
+      "chat_ph": "Type a message",
+      "send": "Send",
+      "loading": "Loading…",
+      "login_needed": "Log in to play online.",
+      "login": "Log in"
+    }
   }
 }

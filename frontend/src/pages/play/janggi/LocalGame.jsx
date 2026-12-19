@@ -6,12 +6,14 @@ import {
 import { LEVELS } from './ai.js';
 import { playSound } from './sound.js';
 import { PlayerCard, FormationPicker, MoveList } from './parts.jsx';
-import { useNotations, capturedBy, TEAM_LABEL } from './helpers.js';
+import { useTranslation } from 'react-i18next';
+import { useNotations, capturedBy, teamLabel, reasonText } from './helpers.js';
 
 /**
  * AI 대국(mode="ai") / 한 화면 2인 대국(mode="local")
  */
 const LocalGame = ({ mode }) => {
+  const { t } = useTranslation();
   const isAi = mode === 'ai';
 
   // 설정
@@ -69,19 +71,19 @@ const LocalGame = ({ mode }) => {
     }
     if (inCheck(next.board, next.turn)) {
       playSound('check', sound);
-      showBanner('장군!');
+      showBanner(t('janggi.banner.check'));
     } else if (prev && inCheck(prev.board, prev.turn) && last[0] !== PASS) {
-      showBanner('멍군!', 'info');
+      showBanner(t('janggi.banner.uncheck'), 'info');
       playSound('move', sound);
     } else if (next.bikjang) {
-      showBanner('빅장!', 'info');
+      showBanner(t('janggi.banner.bikjang'), 'info');
       playSound('check', sound);
     } else if (last[0] === PASS) {
-      showBanner('한수쉼', 'info');
+      showBanner(t('janggi.banner.pass'), 'info');
     } else {
       playSound(last[2] ? 'capture' : 'move', sound);
     }
-  }, [isAi, playerTeam, sound]);
+  }, [isAi, playerTeam, sound, t]);
 
   // AI 차례면 워커에 계산 요청
   useEffect(() => {
@@ -146,11 +148,11 @@ const LocalGame = ({ mode }) => {
 
   const pass = () => commit(playMove(game, PASS, PASS), game);
   const doResign = () => {
-    if (!window.confirm('기권하시겠습니까?')) return;
+    if (!window.confirm(t('janggi.confirm_resign'))) return;
     commit(resign(game, isAi ? playerTeam : game.turn), game);
   };
 
-  const notations = useNotations(game?.choFormation, game?.hanFormation, game?.moves || []);
+  const notations = useNotations(game?.choFormation, game?.hanFormation, game?.moves || [], t);
   const captured = useMemo(
     () => (game ? capturedBy(game.choFormation, game.hanFormation, game.moves) : { [CHO]: [], [HAN]: [] }),
     [game],
@@ -160,26 +162,26 @@ const LocalGame = ({ mode }) => {
   if (phase === 'setup') {
     return (
       <div className="jg-panel jg-setup" style={{ maxWidth: 640, margin: '0 auto' }}>
-        <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{isAi ? 'AI와 대국' : '한 화면에서 둘이 대국'}</h2>
+        <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{t(isAi ? 'janggi.setup.ai_title' : 'janggi.setup.local_title')}</h2>
         {isAi && (
           <>
             <div>
-              <div className="jg-field-label">내 진영</div>
+              <div className="jg-field-label">{t('janggi.setup.my_side')}</div>
               <div className="jg-choices">
                 <button type="button" className={`jg-choice${playerTeam === CHO ? ' is-active' : ''}`} onClick={() => setPlayerTeam(CHO)}>
-                  초(楚) <small>먼저 둠</small>
+                  {teamLabel(t, CHO)} <small>{t('janggi.setup.first')}</small>
                 </button>
                 <button type="button" className={`jg-choice${playerTeam === HAN ? ' is-active' : ''}`} onClick={() => setPlayerTeam(HAN)}>
-                  한(漢) <small>나중에 둠 · 덤 1.5점</small>
+                  {teamLabel(t, HAN)} <small>{t('janggi.setup.second_bonus')}</small>
                 </button>
               </div>
             </div>
             <div>
-              <div className="jg-field-label">AI 난이도</div>
+              <div className="jg-field-label">{t('janggi.setup.level')}</div>
               <div className="jg-choices">
-                {Object.entries(LEVELS).map(([key, lv]) => (
+                {Object.keys(LEVELS).map((key) => (
                   <button key={key} type="button" className={`jg-choice${level === key ? ' is-active' : ''}`} onClick={() => setLevel(key)}>
-                    {lv.label}
+                    {t(`janggi.levels.${key}`)}
                   </button>
                 ))}
               </div>
@@ -187,14 +189,14 @@ const LocalGame = ({ mode }) => {
           </>
         )}
         <div>
-          <div className="jg-field-label">초(楚) 상차림</div>
+          <div className="jg-field-label">{t('janggi.setup.formation_of', { team: teamLabel(t, CHO) })}</div>
           <FormationPicker value={choFormation} onChange={setChoFormation} />
         </div>
         <div>
-          <div className="jg-field-label">한(漢) 상차림</div>
+          <div className="jg-field-label">{t('janggi.setup.formation_of', { team: teamLabel(t, HAN) })}</div>
           <FormationPicker value={hanFormation} onChange={setHanFormation} />
         </div>
-        <button type="button" className="jg-btn primary" onClick={startGame}>대국 시작</button>
+        <button type="button" className="jg-btn primary" onClick={startGame}>{t('janggi.actions.start')}</button>
       </div>
     );
   }
@@ -203,14 +205,14 @@ const LocalGame = ({ mode }) => {
   const s = scores(game.board);
   const checkSq = game.status === 'PLAYING' && inCheck(game.board, game.turn) ? findKing(game.board, game.turn) : null;
   const lastMove = game.moves[game.moves.length - 1];
-  const nameOf = (team) => (isAi ? (team === playerTeam ? '나' : `AI (${LEVELS[level].label})`) : TEAM_LABEL[team]);
-  const winnerLabel = game.winner === 'CHO' ? TEAM_LABEL[CHO] : TEAM_LABEL[HAN];
+  const nameOf = (team) => (isAi ? (team === playerTeam ? t('janggi.me') : t('janggi.ai_name', { level: t(`janggi.levels.${level}`) })) : teamLabel(t, team));
+  const winnerLabel = teamLabel(t, game.winner === 'CHO' ? CHO : HAN);
 
   let status;
   if (game.status === 'FINISHED') status = null;
-  else if (thinking) status = <>AI가 수를 생각하는 중…</>;
-  else if (isAi) status = game.turn === playerTeam ? <><strong>내 차례</strong>입니다</> : <>AI 차례</>;
-  else status = <><strong>{TEAM_LABEL[game.turn]}</strong> 차례</>;
+  else if (thinking) status = t('janggi.status.thinking');
+  else if (isAi) status = game.turn === playerTeam ? <span dangerouslySetInnerHTML={{ __html: t('janggi.status.my_turn') }} /> : t('janggi.status.ai_turn');
+  else status = <span dangerouslySetInnerHTML={{ __html: t('janggi.status.turn', { team: teamLabel(t, game.turn) }) }} />;
 
   const topTeam = flipped ? CHO : HAN;
   const bottomTeam = flipped ? HAN : CHO;
@@ -218,7 +220,7 @@ const LocalGame = ({ mode }) => {
     <PlayerCard
       team={team}
       name={nameOf(team)}
-      sub={TEAM_LABEL[team]}
+      sub={teamLabel(t, team)}
       isTurn={game.status === 'PLAYING' && game.turn === team}
       score={team === CHO ? s.cho : s.han}
       captured={captured[team]}
@@ -249,27 +251,27 @@ const LocalGame = ({ mode }) => {
         <div className="jg-panel">
           {game.status === 'FINISHED' ? (
             <div className="jg-result">
-              <strong>{isAi ? (game.winner === (playerTeam === CHO ? 'CHO' : 'HAN') ? '승리!' : '패배') : `${winnerLabel} 승리`}</strong>
-              {game.reason} · 초 {s.cho}점 / 한 {s.han}점
+              <strong>{isAi ? t(game.winner === (playerTeam === CHO ? 'CHO' : 'HAN') ? 'janggi.result.win' : 'janggi.result.lose') : t('janggi.result.team_wins', { team: winnerLabel })}</strong>
+              {reasonText(t, game.reason)} · {t('janggi.result.score', { cho: s.cho, han: s.han })}
             </div>
           ) : (
-            <p className="jg-status">{status}{game.bikjang && <><br />빅장! 풀지 않으면 점수로 판정합니다.</>}</p>
+            <p className="jg-status">{status}{game.bikjang && <><br />{t('janggi.status.bikjang')}</>}</p>
           )}
           <div className="jg-actions" style={{ marginTop: 12 }}>
-            <button type="button" className="jg-btn" onClick={undo} disabled={history.length < 2 || (isAi && thinking)}>무르기</button>
+            <button type="button" className="jg-btn" onClick={undo} disabled={history.length < 2 || (isAi && thinking)}>{t('janggi.actions.undo')}</button>
             <button
               type="button"
               className="jg-btn"
               onClick={pass}
               disabled={!myTurn || inCheck(game.board, game.turn)}
-              title="장군 상태가 아니면 한 수를 쉴 수 있습니다"
+              title={t('janggi.actions.pass_title')}
             >
-              한수쉼
+              {t('janggi.actions.pass')}
             </button>
-            <button type="button" className="jg-btn danger" onClick={doResign} disabled={game.status !== 'PLAYING'}>기권</button>
-            <button type="button" className="jg-btn" onClick={() => setFlip((f) => !f)}>판 돌리기</button>
-            <button type="button" className="jg-btn" onClick={() => setSound((v) => !v)}>{sound ? '소리 끄기' : '소리 켜기'}</button>
-            <button type="button" className="jg-btn primary" onClick={() => setPhase('setup')}>새 대국</button>
+            <button type="button" className="jg-btn danger" onClick={doResign} disabled={game.status !== 'PLAYING'}>{t('janggi.actions.resign')}</button>
+            <button type="button" className="jg-btn" onClick={() => setFlip((f) => !f)}>{t('janggi.actions.flip')}</button>
+            <button type="button" className="jg-btn" onClick={() => setSound((v) => !v)}>{t(sound ? 'janggi.actions.sound_off' : 'janggi.actions.sound_on')}</button>
+            <button type="button" className="jg-btn primary" onClick={() => setPhase('setup')}>{t('janggi.actions.new_game')}</button>
           </div>
         </div>
         <MoveList notations={notations} />

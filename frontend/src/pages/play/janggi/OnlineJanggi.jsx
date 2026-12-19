@@ -7,7 +7,8 @@ import {
 } from './engine.js';
 import { playSound } from './sound.js';
 import { PlayerCard, FormationPicker, MoveList } from './parts.jsx';
-import { useNotations, capturedBy, TEAM_LABEL } from './helpers.js';
+import { useTranslation } from 'react-i18next';
+import { useNotations, capturedBy, teamLabel, reasonText } from './helpers.js';
 import { useAuth } from '../../../context/AuthContext';
 import { fetchWithAccessRaw } from '../../../util/fetchUtil';
 
@@ -15,6 +16,7 @@ const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//
 
 /* ── 로비 ── */
 const Lobby = ({ onEnter }) => {
+  const { t } = useTranslation();
   const [rooms, setRooms] = useState([]);
   const [title, setTitle] = useState('');
   const [side, setSide] = useState('CHO');
@@ -44,14 +46,12 @@ const Lobby = ({ onEnter }) => {
     if (res.ok) onEnter((await res.json()).roomId);
   };
 
-  const statusLabel = { WAITING: '대기 중', PLAYING: '대국 중', FINISHED: '종료' };
-
   return (
     <div className="jg-layout">
       <div className="jg-panel">
-        <h3 className="jg-section-title">대국 방 ({rooms.length})</h3>
+        <h3 className="jg-section-title">{t('janggi.online.rooms', { n: rooms.length })}</h3>
         {rooms.length === 0 ? (
-          <p className="jg-empty">열린 방이 없습니다. 오른쪽에서 방을 만들어 보세요.</p>
+          <p className="jg-empty">{t('janggi.online.no_rooms')}</p>
         ) : (
           <div className="jg-room-list">
             {rooms.map((r) => (
@@ -59,11 +59,11 @@ const Lobby = ({ onEnter }) => {
                 <div style={{ minWidth: 0 }}>
                   <div className="jg-room-title">{r.title}</div>
                   <div className="jg-room-meta">
-                    초 {r.cho || '빈자리'} · 한 {r.han || '빈자리'} · {statusLabel[r.status]}
+                    {t('janggi.online.room_line', { cho: r.cho || t('janggi.online.empty_seat'), han: r.han || t('janggi.online.empty_seat'), status: t(`janggi.online.status.${r.status}`) })}
                   </div>
                 </div>
                 <button type="button" className="jg-btn" onClick={() => onEnter(r.roomId)}>
-                  {r.status === 'WAITING' && r.playerCount < 2 ? '입장' : '관전'}
+                  {t(r.status === 'WAITING' && r.playerCount < 2 ? 'janggi.online.enter' : 'janggi.online.watch')}
                 </button>
               </div>
             ))}
@@ -72,20 +72,20 @@ const Lobby = ({ onEnter }) => {
       </div>
 
       <form className="jg-panel jg-setup" onSubmit={create}>
-        <h3 className="jg-section-title" style={{ margin: 0 }}>방 만들기</h3>
-        <input className="jg-input" placeholder="방 제목 (선택)" value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
+        <h3 className="jg-section-title" style={{ margin: 0 }}>{t('janggi.online.create_title')}</h3>
+        <input className="jg-input" placeholder={t('janggi.online.title_ph')} value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} />
         <div>
-          <div className="jg-field-label">내 진영</div>
+          <div className="jg-field-label">{t('janggi.setup.my_side')}</div>
           <div className="jg-choices">
-            <button type="button" className={`jg-choice${side === 'CHO' ? ' is-active' : ''}`} onClick={() => setSide('CHO')}>초(楚) <small>먼저 둠</small></button>
-            <button type="button" className={`jg-choice${side === 'HAN' ? ' is-active' : ''}`} onClick={() => setSide('HAN')}>한(漢) <small>덤 1.5점</small></button>
+            <button type="button" className={`jg-choice${side === 'CHO' ? ' is-active' : ''}`} onClick={() => setSide('CHO')}>{teamLabel(t, CHO)} <small>{t('janggi.setup.first')}</small></button>
+            <button type="button" className={`jg-choice${side === 'HAN' ? ' is-active' : ''}`} onClick={() => setSide('HAN')}>{teamLabel(t, HAN)} <small>{t('janggi.setup.bonus')}</small></button>
           </div>
         </div>
         <div>
-          <div className="jg-field-label">내 상차림</div>
+          <div className="jg-field-label">{t('janggi.setup.my_formation')}</div>
           <FormationPicker value={formation} onChange={setFormation} />
         </div>
-        <button type="submit" className="jg-btn primary" disabled={creating}>방 만들기</button>
+        <button type="submit" className="jg-btn primary" disabled={creating}>{t('janggi.online.create')}</button>
       </form>
     </div>
   );
@@ -93,6 +93,9 @@ const Lobby = ({ onEnter }) => {
 
 /* ── 대국 방 ── */
 const Room = ({ roomId, me, onExit }) => {
+  const { t } = useTranslation();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [room, setRoom] = useState(null);
   const [selected, setSelected] = useState(null);
   const [chat, setChat] = useState([]);
@@ -122,9 +125,9 @@ const Room = ({ roomId, me, onExit }) => {
     }
     const last = st.moves[st.moves.length - 1];
     if (st.status === 'FINISHED') playSound('win');
-    else if (st.inCheck) { playSound('check'); setBanner({ text: '장군!', key: Date.now() }); }
-    else if (st.bikjang) setBanner({ text: '빅장!', info: true, key: Date.now() });
-    else if (last[0] === PASS) setBanner({ text: '한수쉼', info: true, key: Date.now() });
+    else if (st.inCheck) { playSound('check'); setBanner({ text: tRef.current('janggi.banner.check'), key: Date.now() }); }
+    else if (st.bikjang) setBanner({ text: tRef.current('janggi.banner.bikjang'), info: true, key: Date.now() });
+    else if (last[0] === PASS) setBanner({ text: tRef.current('janggi.banner.pass'), info: true, key: Date.now() });
     else playSound('move');
   }, []);
 
@@ -134,7 +137,7 @@ const Room = ({ roomId, me, onExit }) => {
       const res = await fetchWithAccessRaw(`/api/janggi/room/${roomId}/join`, { method: 'POST' });
       if (!alive) return;
       if (!res.ok) {
-        showToast('방을 찾을 수 없습니다.');
+        showToast(tRef.current('janggi.online.room_not_found'));
         exitRef.current();
         return;
       }
@@ -175,7 +178,7 @@ const Room = ({ roomId, me, onExit }) => {
 
   const send = (action) => {
     const c = clientRef.current;
-    if (!c?.connected) { showToast('서버에 연결 중입니다. 잠시 후 다시 시도하세요.'); return; }
+    if (!c?.connected) { showToast(t('janggi.online.connecting')); return; }
     c.publish({ destination: `/app/janggi/room/${roomId}/action`, body: JSON.stringify(action) });
   };
 
@@ -183,13 +186,13 @@ const Room = ({ roomId, me, onExit }) => {
     () => (room ? replay(room.choFormation, room.hanFormation, room.moves) : null),
     [room],
   );
-  const notations = useNotations(room?.choFormation, room?.hanFormation, room?.moves || []);
+  const notations = useNotations(room?.choFormation, room?.hanFormation, room?.moves || [], t);
   const captured = useMemo(
     () => (room ? capturedBy(room.choFormation, room.hanFormation, room.moves) : { [CHO]: [], [HAN]: [] }),
     [room],
   );
 
-  if (!room || !game) return <p className="jg-empty">방에 들어가는 중…</p>;
+  if (!room || !game) return <p className="jg-empty">{t('janggi.online.entering')}</p>;
 
   const mySide = room.cho === me ? CHO : room.han === me ? HAN : null;
   const isHost = room.host === me;
@@ -209,7 +212,7 @@ const Room = ({ roomId, me, onExit }) => {
   };
 
   const leave = () => {
-    if (playing && mySide != null && !window.confirm('대국 중에 나가면 기권패 처리됩니다. 나가시겠습니까?')) return;
+    if (playing && mySide != null && !window.confirm(t('janggi.online.confirm_leave'))) return;
     send({ type: 'LEAVE' });
     onExit();
   };
@@ -218,12 +221,12 @@ const Room = ({ roomId, me, onExit }) => {
   const flipped = mySide === HAN;
   const topTeam = flipped ? CHO : HAN;
   const bottomTeam = flipped ? HAN : CHO;
-  const nameOf = (team) => (team === CHO ? room.cho : room.han) || '빈자리';
+  const nameOf = (team) => (team === CHO ? room.cho : room.han) || t('janggi.online.empty_seat');
   const card = (team) => (
     <PlayerCard
       team={team}
       name={`${nameOf(team)}${(team === CHO ? room.cho : room.han) === room.host ? ' 👑' : ''}`}
-      sub={`${TEAM_LABEL[team]}${team === mySide ? ' · 나' : ''}`}
+      sub={`${teamLabel(t, team)}${team === mySide ? ` · ${t('janggi.me')}` : ''}`}
       isTurn={playing && room.turn === (team === CHO ? 'CHO' : 'HAN')}
       score={team === CHO ? s.cho : s.han}
       captured={captured[team]}
@@ -235,10 +238,10 @@ const Room = ({ roomId, me, onExit }) => {
   let status;
   if (room.status === 'WAITING') {
     status = room.cho && room.han
-      ? (isHost ? '상대가 들어왔습니다. 대국을 시작하세요.' : '방장이 시작하기를 기다리는 중…')
-      : '상대를 기다리는 중… (방 주소를 공유해도 됩니다)';
+      ? t(isHost ? 'janggi.status.ready_host' : 'janggi.status.waiting_host')
+      : t('janggi.status.waiting_opp');
   } else if (playing) {
-    status = mySide == null ? `관전 중 · ${TEAM_LABEL[teamFromName(room.turn)]} 차례` : myTurn ? '내 차례입니다' : '상대 차례';
+    status = mySide == null ? t('janggi.status.watching', { team: teamLabel(t, teamFromName(room.turn)) }) : t(myTurn ? 'janggi.status.my_turn_plain' : 'janggi.status.opp_turn');
   }
 
   return (
@@ -269,48 +272,48 @@ const Room = ({ roomId, me, onExit }) => {
               <div className="jg-result">
                 <strong>
                   {mySide == null
-                    ? `${TEAM_LABEL[teamFromName(room.winner)]} 승리`
-                    : room.winner === (mySide === CHO ? 'CHO' : 'HAN') ? '승리!' : '패배'}
+                    ? t('janggi.result.team_wins', { team: teamLabel(t, teamFromName(room.winner)) })
+                    : t(room.winner === (mySide === CHO ? 'CHO' : 'HAN') ? 'janggi.result.win' : 'janggi.result.lose')}
                 </strong>
-                {room.reason}
+                {reasonText(t, room.reason)}
               </div>
             ) : (
-              <p className="jg-status">{status}{room.bikjang && playing && <><br />빅장! 풀지 않으면 점수로 판정합니다.</>}</p>
+              <p className="jg-status">{status}{room.bikjang && playing && <><br />{t('janggi.status.bikjang')}</>}</p>
             )}
 
             {room.status === 'WAITING' && mySide != null && (
               <div style={{ marginTop: 12 }}>
-                <div className="jg-field-label">내 상차림 ({TEAM_LABEL[mySide]})</div>
+                <div className="jg-field-label">{t('janggi.setup.my_formation_of', { team: teamLabel(t, mySide) })}</div>
                 <FormationPicker value={myFormation} onChange={(f) => send({ type: 'FORMATION', formation: f })} />
               </div>
             )}
 
             <div className="jg-actions" style={{ marginTop: 12 }}>
               {room.status === 'WAITING' && isHost && (
-                <button type="button" className="jg-btn primary" disabled={!(room.cho && room.han)} onClick={() => send({ type: 'START' })}>대국 시작</button>
+                <button type="button" className="jg-btn primary" disabled={!(room.cho && room.han)} onClick={() => send({ type: 'START' })}>{t('janggi.actions.start')}</button>
               )}
               {room.status === 'FINISHED' && isHost && (
-                <button type="button" className="jg-btn primary" onClick={() => send({ type: 'REMATCH' })}>다시 두기 (진영 교체)</button>
+                <button type="button" className="jg-btn primary" onClick={() => send({ type: 'REMATCH' })}>{t('janggi.actions.rematch')}</button>
               )}
               {playing && mySide != null && (
                 <>
-                  <button type="button" className="jg-btn" disabled={!myTurn || inCheck(game.board, mySide)} onClick={() => send({ type: 'PASS' })}>한수쉼</button>
-                  <button type="button" className="jg-btn danger" onClick={() => window.confirm('기권하시겠습니까?') && send({ type: 'RESIGN' })}>기권</button>
+                  <button type="button" className="jg-btn" disabled={!myTurn || inCheck(game.board, mySide)} onClick={() => send({ type: 'PASS' })}>{t('janggi.actions.pass')}</button>
+                  <button type="button" className="jg-btn danger" onClick={() => window.confirm(t('janggi.confirm_resign')) && send({ type: 'RESIGN' })}>{t('janggi.actions.resign')}</button>
                 </>
               )}
-              <button type="button" className="jg-btn" onClick={leave}>나가기</button>
+              <button type="button" className="jg-btn" onClick={leave}>{t('janggi.actions.leave')}</button>
             </div>
           </div>
 
           <div className="jg-panel jg-chat">
-            <h3 className="jg-section-title" style={{ margin: 0 }}>대화</h3>
+            <h3 className="jg-section-title" style={{ margin: 0 }}>{t('janggi.online.chat')}</h3>
             <div className="jg-chat-log" ref={chatRef}>
-              {chat.length === 0 ? <p className="jg-empty" style={{ padding: 0 }}>인사를 건네 보세요.</p>
+              {chat.length === 0 ? <p className="jg-empty" style={{ padding: 0 }}>{t('janggi.online.chat_empty')}</p>
                 : chat.map((c, i) => <p key={i}><b>{c.sender}</b> {c.text}</p>)}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); if (input.trim()) { send({ type: 'CHAT', text: input }); setInput(''); } }}>
-              <input className="jg-input" value={input} maxLength={200} onChange={(e) => setInput(e.target.value)} placeholder="메시지 입력" />
-              <button type="submit" className="jg-btn">전송</button>
+              <input className="jg-input" value={input} maxLength={200} onChange={(e) => setInput(e.target.value)} placeholder={t('janggi.online.chat_ph')} />
+              <button type="submit" className="jg-btn">{t('janggi.online.send')}</button>
             </form>
           </div>
 
@@ -324,6 +327,7 @@ const Room = ({ roomId, me, onExit }) => {
 
 /** 온라인 대국: 로그인 필요, ?room= 으로 방 유지 */
 const OnlineJanggi = () => {
+  const { t } = useTranslation();
   const { isLoggedIn, user, loading } = useAuth();
   const [params, setParams] = useSearchParams();
   const roomId = params.get('room');
@@ -331,16 +335,16 @@ const OnlineJanggi = () => {
   const enter = useCallback((id) => setParams({ mode: 'online', room: id }), [setParams]);
   const exit = useCallback(() => setParams({ mode: 'online' }), [setParams]);
 
-  if (loading) return <p className="jg-empty">불러오는 중…</p>;
+  if (loading) return <p className="jg-empty">{t('janggi.online.loading')}</p>;
   if (!isLoggedIn) {
     return (
       <div className="jg-panel" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
-        <p>온라인 대국은 로그인 후 이용할 수 있어요.</p>
-        <Link className="jg-btn primary" to={`/login?redirect=${encodeURIComponent('/play/janggi?mode=online')}`} style={{ display: 'inline-block', textDecoration: 'none' }}>로그인</Link>
+        <p>{t('janggi.online.login_needed')}</p>
+        <Link className="jg-btn primary" to={`/login?redirect=${encodeURIComponent('/play/janggi?mode=online')}`} style={{ display: 'inline-block', textDecoration: 'none' }}>{t('janggi.online.login')}</Link>
       </div>
     );
   }
-  if (!user) return <p className="jg-empty">불러오는 중…</p>;
+  if (!user) return <p className="jg-empty">{t('janggi.online.loading')}</p>;
   return roomId ? <Room roomId={roomId} me={user.nickname} onExit={exit} /> : <Lobby onEnter={enter} />;
 };
 

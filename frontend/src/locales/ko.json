@@ -2736,5 +2736,184 @@
   "common": {
     "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
     "ko_only_switch": "한국어로 보기"
+  },
+  "janggi": {
+    "meta_title": "장기 - TerminalNexus | AI·온라인 장기",
+    "meta_desc": "AI와 대국하거나 친구와 한 화면에서, 또는 온라인으로 실시간 장기를 두세요. 상차림 선택, 장군·외통·빅장 규칙 지원.",
+    "title": "장기",
+    "modes": {
+      "ai": "AI 대국",
+      "local": "2인 대국",
+      "online": "온라인"
+    },
+    "rules_title": "장기 규칙 간단 정리",
+    "rules": [
+      [
+        "궁·사",
+        "궁성 안에서 선을 따라 한 칸"
+      ],
+      [
+        "차",
+        "직선으로 원하는 만큼, 궁성 안에서는 대각선도"
+      ],
+      [
+        "포",
+        "기물 하나를 반드시 넘어서 이동 (포끼리는 넘거나 잡을 수 없음)"
+      ],
+      [
+        "마",
+        "직선 한 칸 + 대각선 한 칸 (가는 길이 막히면 못 감)"
+      ],
+      [
+        "상",
+        "직선 한 칸 + 대각선 두 칸 (가는 길이 막히면 못 감)"
+      ],
+      [
+        "졸·병",
+        "앞이나 옆으로 한 칸, 상대 궁성에서는 앞 대각선도"
+      ]
+    ],
+    "rule_check": "궁을 잡을 수 있는 상태. 반드시 피해야 하며, 피할 수 없으면 <b>외통</b>으로 집니다.",
+    "rule_bikjang": "두 궁이 사이에 아무것도 없이 마주보는 것. 상대가 풀지 않으면 점수로 승부를 가립니다.",
+    "rule_score": "차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸 2 (한은 덤 1.5점). 200수에 도달해도 점수 판정.",
+    "term_check": "장군",
+    "term_bikjang": "빅장",
+    "term_score": "점수",
+    "guide_link": "장기 입문 가이드: 기물 움직임·상차림·빅장 정리",
+    "team": {
+      "cho": "초(楚)",
+      "han": "한(漢)",
+      "cho_short": "초",
+      "han_short": "한"
+    },
+    "pieces": {
+      "king": "궁",
+      "guard": "사",
+      "rook": "차",
+      "cannon": "포",
+      "knight": "마",
+      "elephant": "상",
+      "pawn": "졸",
+      "pawn_han": "병"
+    },
+    "formations": {
+      "N_E_N_E": [
+        "마상마상",
+        "원앙마"
+      ],
+      "E_N_E_N": [
+        "상마상마",
+        "귀마"
+      ],
+      "N_E_E_N": [
+        "마상상마",
+        "양귀마"
+      ],
+      "E_N_N_E": [
+        "상마마상",
+        "양귀상"
+      ]
+    },
+    "levels": {
+      "easy": "쉬움",
+      "normal": "보통",
+      "hard": "어려움"
+    },
+    "board_label": "장기판",
+    "captured": "잡은 기물",
+    "points": "{{n}}점",
+    "moves_title": "기보 ({{n}}수)",
+    "no_moves": "아직 둔 수가 없습니다.",
+    "move_pass": "{{side}} 한수쉼",
+    "move": "{{side}} {{piece}} {{from}} → {{to}}",
+    "took": " ({{piece}} 잡음)",
+    "banner": {
+      "check": "장군!",
+      "uncheck": "멍군!",
+      "bikjang": "빅장!",
+      "pass": "한수쉼"
+    },
+    "confirm_resign": "기권하시겠습니까?",
+    "setup": {
+      "ai_title": "AI와 대국",
+      "local_title": "한 화면에서 둘이 대국",
+      "my_side": "내 진영",
+      "first": "먼저 둠",
+      "second_bonus": "나중에 둠 · 덤 1.5점",
+      "bonus": "덤 1.5점",
+      "level": "AI 난이도",
+      "formation_of": "{{team}} 상차림",
+      "my_formation": "내 상차림",
+      "my_formation_of": "내 상차림 ({{team}})"
+    },
+    "me": "나",
+    "ai_name": "AI ({{level}})",
+    "status": {
+      "thinking": "AI가 수를 생각하는 중…",
+      "my_turn": "<strong>내 차례</strong>입니다",
+      "ai_turn": "AI 차례",
+      "turn": "<strong>{{team}}</strong> 차례",
+      "bikjang": "빅장! 풀지 않으면 점수로 판정합니다.",
+      "my_turn_plain": "내 차례입니다",
+      "opp_turn": "상대 차례",
+      "watching": "관전 중 · {{team}} 차례",
+      "ready_host": "상대가 들어왔습니다. 대국을 시작하세요.",
+      "waiting_host": "방장이 시작하기를 기다리는 중…",
+      "waiting_opp": "상대를 기다리는 중… (방 주소를 공유해도 됩니다)"
+    },
+    "result": {
+      "win": "승리!",
+      "lose": "패배",
+      "team_wins": "{{team}} 승리",
+      "score": "초 {{cho}}점 / 한 {{han}}점"
+    },
+    "reason": {
+      "resign": "기권승",
+      "leave": "상대 퇴장 · 기권승",
+      "double_pass": "양측 한수쉼 · 점수 판정",
+      "bikjang": "빅장 · 점수 판정",
+      "checkmate": "외통 승",
+      "max_plies": "{{n}}수 도달 · 점수 판정"
+    },
+    "actions": {
+      "start": "대국 시작",
+      "undo": "무르기",
+      "pass": "한수쉼",
+      "pass_title": "장군 상태가 아니면 한 수를 쉴 수 있습니다",
+      "resign": "기권",
+      "flip": "판 돌리기",
+      "sound_off": "소리 끄기",
+      "sound_on": "소리 켜기",
+      "new_game": "새 대국",
+      "rematch": "다시 두기 (진영 교체)",
+      "leave": "나가기"
+    },
+    "online": {
+      "status": {
+        "WAITING": "대기 중",
+        "PLAYING": "대국 중",
+        "FINISHED": "종료"
+      },
+      "rooms": "대국 방 ({{n}})",
+      "no_rooms": "열린 방이 없습니다. 오른쪽에서 방을 만들어 보세요.",
+      "empty_seat": "빈자리",
+      "room_line": "초 {{cho}} · 한 {{han}} · {{status}}",
+      "enter": "입장",
+      "watch": "관전",
+      "create_title": "방 만들기",
+      "title_ph": "방 제목 (선택)",
+      "create": "방 만들기",
+      "room_not_found": "방을 찾을 수 없습니다.",
+      "connecting": "서버에 연결 중입니다. 잠시 후 다시 시도하세요.",
+      "entering": "방에 들어가는 중…",
+      "confirm_leave": "대국 중에 나가면 기권패 처리됩니다. 나가시겠습니까?",
+      "chat": "대화",
+      "chat_empty": "인사를 건네 보세요.",
+      "chat_ph": "메시지 입력",
+      "send": "전송",
+      "loading": "불러오는 중…",
+      "login_needed": "온라인 대국은 로그인 후 이용할 수 있어요.",
+      "login": "로그인"
+    }
   }
 }
