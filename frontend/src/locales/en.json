@@ -1146,6 +1146,49 @@
           "a": "curl -I URL shows only the headers, and curl -s -o /dev/null -w \"%{http_code}\" URL prints just the code. Add -L to follow redirects. On the server, counting the status column of the nginx access.log with awk shows when errors started rising."
         }
       ]
+    },
+    "systemd": {
+      "name": "systemd service file generator",
+      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening.",
+      "desc_label": "Description",
+      "user": "Run as user",
+      "workdir": "Working directory",
+      "exec": "Command (ExecStart, absolute path)",
+      "env": "Environment variables (KEY=value per line)",
+      "env_file": "Environment file (optional)",
+      "restart": "Restart when it dies",
+      "restart_on_failure": "Only on failure (on-failure)",
+      "restart_always": "Always (always)",
+      "restart_no": "Never (no)",
+      "memory": "Memory limit (optional, e.g. 512M)",
+      "hardening": "Basic hardening (NoNewPrivileges, PrivateTmp, ProtectSystem, ProtectHome)",
+      "apply": "Install commands",
+      "w_exec_empty": "Enter the command to run.",
+      "w_exec_relative": "Use an absolute path in ExecStart, like /usr/bin/node. Check it with which node.",
+      "w_root": "Running as root means a compromised app owns the whole server. Create a dedicated user instead (sudo useradd -r -s /sbin/nologin app).",
+      "w_home": "The working directory or binary is under /home, so ProtectHome was left out; with it the app could not read its own files.",
+      "w_env_bad": "Lines that are not KEY=value were skipped.",
+      "w_mem_bad": "Write the memory limit as a number and unit, like 512M or 1G.",
+      "note": "A % in values is a systemd specifier, so it is doubled to %% automatically. Java apps exit with 143 on a normal stop, so SuccessExitStatus=143 is added. Keep secrets such as passwords in an environment file with mode 600, not on screen.",
+      "guide": [
+        {
+          "q": "What do I run after editing the file?",
+          "a": "sudo systemctl daemon-reload makes systemd re-read it, then sudo systemctl restart NAME restarts the service. Skip daemon-reload and it keeps running with the old settings."
+        },
+        {
+          "q": "The service dies right away.",
+          "a": "Read the last log lines with journalctl -u NAME -n 50 --no-pager. Common causes: a typo in the binary path, the user cannot read the working directory, the port is already in use, or a missing environment variable. status=203/EXEC means the binary was not found or is not executable."
+        },
+        {
+          "q": "Restart=always or on-failure?",
+          "a": "on-failure restarts only after an error exit or a signal; always restarts even after a clean exit. Either works for an always-on web app, but on-failure will not revive something you stopped on purpose. If it crashes too fast it hits StartLimitBurst and stops, so check the logs first."
+        },
+        {
+          "q": "How do I start it at boot?",
+          "a": "systemctl enable NAME reads WantedBy=multi-user.target in [Install] and adds it to the boot sequence. enable --now also starts it immediately."
+        }
+      ],
+      "unit_label": "Service name"
     }
   },
   "cert": {

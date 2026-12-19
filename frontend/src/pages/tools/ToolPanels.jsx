@@ -5,6 +5,7 @@ import {
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
 import { searchPorts } from './portsData';
+import { buildSystemd, systemdCommands } from './systemdLogic';
 import { STATUS_CLASSES, searchStatus } from './httpStatusData';
 
 export const Copy = ({ text }) => {
@@ -432,6 +433,50 @@ export const HttpStatusTool = () => {
           </ul>
         )}
       <p className="tl-note">{t('tools.http.note')}</p>
+    </>
+  );
+};
+
+/* ── systemd 서비스 파일 ── */
+export const SystemdTool = () => {
+  const { t } = useTranslation();
+  const [c, setC] = useState({
+    name: 'myapp', desc: 'My Spring Boot app', user: 'app', workdir: '/opt/myapp',
+    exec: '/usr/bin/java -Xmx512m -jar /opt/myapp/app.jar', envFile: '', env: 'SPRING_PROFILES_ACTIVE=prod',
+    restart: 'on-failure', hardening: true, memoryMax: '',
+  });
+  const set = (k) => (e) => setC((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const { unit, text, warnings } = buildSystemd(c);
+  const cmds = systemdCommands(unit);
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field"><span>{t('tools.systemd.unit_label')}</span><input value={c.name} onChange={set('name')} spellCheck="false" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.desc_label')}</span><input value={c.desc} onChange={set('desc')} /></label>
+        <label className="tl-field"><span>{t('tools.systemd.user')}</span><input value={c.user} onChange={set('user')} spellCheck="false" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.workdir')}</span><input value={c.workdir} onChange={set('workdir')} spellCheck="false" /></label>
+      </div>
+      <label className="tl-field"><span>{t('tools.systemd.exec')}</span><input value={c.exec} onChange={set('exec')} spellCheck="false" /></label>
+      <div className="tl-grid">
+        <label className="tl-field"><span>{t('tools.systemd.env')}</span><textarea rows={3} value={c.env} onChange={set('env')} spellCheck="false" placeholder="KEY=value" /></label>
+        <label className="tl-field"><span>{t('tools.systemd.env_file')}</span><input value={c.envFile} onChange={set('envFile')} placeholder="/etc/myapp.env" spellCheck="false" /></label>
+        <label className="tl-field">
+          <span>{t('tools.systemd.restart')}</span>
+          <select value={c.restart} onChange={set('restart')}>
+            {['on-failure', 'always', 'no'].map((r) => <option key={r} value={r}>{t(`tools.systemd.restart_${r.replace('-', '_')}`)}</option>)}
+          </select>
+        </label>
+        <label className="tl-field"><span>{t('tools.systemd.memory')}</span><input value={c.memoryMax} onChange={set('memoryMax')} placeholder="512M" spellCheck="false" /></label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={c.hardening} onChange={set('hardening')} /> {t('tools.systemd.hardening')}</label>
+      </div>
+      {warnings.map((w) => <p key={w} className="tl-error" role="status">{t(`tools.systemd.w_${w}`)}</p>)}
+      <div className="tl-code-head"><h3 className="tl-sub">{`/etc/systemd/system/${unit}.service`}</h3><Copy text={text} /></div>
+      <pre className="tl-pre"><code>{text}</code></pre>
+      <div className="tl-code-head"><h3 className="tl-sub">{t('tools.systemd.apply')}</h3><Copy text={cmds} /></div>
+      <pre className="tl-pre"><code>{cmds}</code></pre>
+      <p className="tl-note">{t('tools.systemd.note')}</p>
     </>
   );
 };

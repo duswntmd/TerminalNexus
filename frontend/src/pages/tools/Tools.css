@@ -39,11 +39,12 @@
 .tl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; }
 .tl-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }
 .tl-field > span, .tl-field > label { font-size: 0.85rem; color: var(--tn-text-2); }
-.tl-field input, .tl-field select, .tl-pair input, .tl-pair select {
+.tl-field input, .tl-field select, .tl-field textarea, .tl-pair input, .tl-pair select {
   width: 100%; min-height: 44px; padding: 0 0.75rem; border-radius: var(--tn-radius);
   border: 1px solid var(--tn-line); background: var(--tn-bg-deep); color: var(--tn-text); font: inherit;
 }
-.tl-field input:focus, .tl-field select:focus { outline: none; border-color: var(--tn-tape); }
+.tl-field input:focus, .tl-field select:focus, .tl-field textarea:focus { outline: none; border-color: var(--tn-tape); }
+.tl-field textarea { padding: 0.55rem 0.75rem; font-family: var(--tn-mono); font-size: 0.88rem; resize: vertical; }
 .tl-pair > div { display: grid; grid-template-columns: 1fr 96px; gap: 0.4rem; }
 .tl-mono { font-family: var(--tn-mono) !important; }
 .tl-area {

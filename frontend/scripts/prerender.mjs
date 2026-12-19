@@ -19,7 +19,7 @@ const DIST = path.join(ROOT, 'dist');
 const ko = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/ko.json'), 'utf8'));
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 
-const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'raid', 'cron', 'chmod', 'nginx', 'transfer'];
+const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'transfer'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;

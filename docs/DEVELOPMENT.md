@@ -79,6 +79,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 |
 | `node scripts/diff-test.mjs` | 텍스트 비교 도구의 줄·단어 비교, unified 형식 |
 | `node scripts/random-test.mjs` | 비밀번호·UUID 생성 (분포, 문자 종류, UUID 형식) |
+| `node scripts/systemd-test.mjs` | systemd 서비스 파일 생성기 (구역 순서, % 이스케이프, /home 아래면 ProtectHome 뺌) |
 | `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기·새 글 분량, 내부 IP 없음)과 사이트 검색 결과 |
 | `node scripts/auth-test.mjs` | 토큰 갱신: 동시에 401이 여러 개 나도 갱신은 한 번, 429·네트워크 오류에 로그아웃하지 않음, 진짜 만료면 로그인 화면 |
 | `node src/pages/play/gostop/test/engine.test.mjs` | 고스톱 엔진 (`selfplay.test.mjs`는 AI끼리 자동 대전) |
