@@ -1130,6 +1130,42 @@
           "a": "openssl rand -hex 32 gives a hex key, openssl rand -base64 24 a password, and uuidgen or cat /proc/sys/kernel/random/uuid a UUID."
         }
       ]
+    },
+    "ports": {
+      "name": "Port number lookup",
+      "desc": "Look up 80 common ports such as 22, 443 and 3306: their service, whether exposing them is risky, and commands to check them.",
+      "search": "Port number or service name",
+      "placeholder": "e.g. 3306, redis, 8000-9000",
+      "risky_only": "Only ports risky to expose",
+      "none": "That port is not in the list. Check which program uses it with ss -tulnp on the server.",
+      "out_of_range": "Port numbers range from 0 to 65535.",
+      "col_port": "Port",
+      "col_proto": "Protocol",
+      "col_service": "Service",
+      "col_desc": "Description",
+      "risky": "Do not expose directly to the internet",
+      "check_title": "Commands to check port {{n}}",
+      "cmd_listen": "is it listening",
+      "cmd_proc": "which program",
+      "cmd_remote": "reachable from outside",
+      "note": "⚠ marks ports that often lead to attacks or leaks when opened straight to the internet. Keep them on a private network or reach them through a VPN or SSH tunnel. Numbers are defaults and can be changed in config.",
+      "guide": [
+        {
+          "q": "What is special about well-known ports (0–1023)?",
+          "a": "On Linux, binding to a port below 1024 needs root (or CAP_NET_BIND_SERVICE). That is why web servers open 80 and 443 as root and then run workers as a normal user, while apps listen on a high port like 8080 behind nginx."
+        },
+        {
+          "q": "How do I check whether a port is open?",
+          "a": "On the server, ss -tulnp lists listening ports and programs. 0.0.0.0 or [::] means every network can reach it; 127.0.0.1 means only the server itself. To test from outside, run nc -zv host port from another machine, and if it fails check the firewall and cloud security groups."
+        },
+        {
+          "q": "Do I need to open the DB port to connect remotely?",
+          "a": "No need to expose 3306 or 5432. ssh -L 3306:127.0.0.1:3306 user@server creates an SSH tunnel so port 3306 on your PC leads to the server database. Most DB clients support SSH tunnels too."
+        }
+      ],
+      "count_one": "{{count}} port",
+      "count_other": "{{count}} ports",
+      "cmd_tunnel": "do not open the firewall, tunnel over SSH"
     }
   },
   "cert": {

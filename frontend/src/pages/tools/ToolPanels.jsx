@@ -4,6 +4,7 @@ import {
   buildNginx, formatDuration, nextRuns, octalToPerms, parseCidr, parseCron, permsToOctal,
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
+import { searchPorts } from './portsData';
 
 export const Copy = ({ text }) => {
   const { t } = useTranslation();
@@ -325,6 +326,69 @@ export const TransferTool = () => {
           </p>
         )}
       <p className="tl-note">{t('tools.transfer.note')}</p>
+    </>
+  );
+};
+
+/* ── 포트 번호 조회 ── */
+export const PortsTool = () => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.startsWith('en') ? 'en' : 'ko';
+  const [q, setQ] = useState('');
+  const [riskyOnly, setRiskyOnly] = useState(false);
+  const rows = searchPorts(q, lang).filter((p) => !riskyOnly || p[5]);
+  const one = /^\d+$/.test(q.trim()) ? Number(q.trim()) : null;
+  const risky = one != null && rows.length === 1 && rows[0][0] === one && rows[0][5];
+  const cmd = one != null && one > 0 && one < 65536
+    ? [
+      `sudo ss -tulnp 'sport = :${one}'        # ${t('tools.ports.cmd_listen')}`,
+      `sudo lsof -i :${one}                    # ${t('tools.ports.cmd_proc')}`,
+      `nc -zv example.com ${one}               # ${t('tools.ports.cmd_remote')}`,
+      ...(risky
+        ? [`ssh -L ${one}:127.0.0.1:${one} user@server   # ${t('tools.ports.cmd_tunnel')}`]
+        : [`sudo firewall-cmd --add-port=${one}/tcp --permanent && sudo firewall-cmd --reload   # RHEL`, `sudo ufw allow ${one}/tcp               # Ubuntu`]),
+    ].join('\n')
+    : '';
+
+  return (
+    <>
+      <div className="tl-grid">
+        <label className="tl-field">
+          <span>{t('tools.ports.search')}</span>
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tools.ports.placeholder')} inputMode="search" />
+        </label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={riskyOnly} onChange={(e) => setRiskyOnly(e.target.checked)} />{t('tools.ports.risky_only')}</label>
+      </div>
+      <p className="tl-note">{t('tools.ports.count', { count: rows.length })}</p>
+      {rows.length === 0
+        ? <p className="tl-error" role="status">{one != null && one > 65535 ? t('tools.ports.out_of_range') : t('tools.ports.none')}</p>
+        : (
+          <div className="tl-ports" role="table" aria-label={t('tools.ports.name')}>
+            <div className="tl-ports-row head" role="row">
+              {['port', 'proto', 'service', 'desc'].map((k) => <span key={k} role="columnheader">{t(`tools.ports.col_${k}`)}</span>)}
+            </div>
+            {rows.map((p) => (
+              <div key={p[0]} className={`tl-ports-row ${p[5] ? 'risky' : ''}`} role="row">
+                <span role="cell" className="num">{p[0]}</span>
+                <span role="cell">{p[1]}</span>
+                <span role="cell"><b>{p[2]}</b></span>
+                <span role="cell">{p[5] && <em title={t('tools.ports.risky')}>⚠ </em>}{lang === 'en' ? p[4] : p[3]}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      {cmd && (
+        <>
+          <div className="tl-code-head">
+            <p className="tl-sub">{t('tools.ports.check_title', { n: one })}</p>
+            <Copy text={cmd} />
+          </div>
+          <pre className="tl-pre">{cmd}</pre>
+        </>
+      )}
+      <p className="tl-note">{t('tools.ports.note')}</p>
     </>
   );
 };

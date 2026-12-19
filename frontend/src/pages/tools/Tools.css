@@ -138,3 +138,17 @@
 .tl-strength.fair b { color: var(--tn-tape); }
 .tl-strength.strong b, .tl-strength.very_strong b { color: var(--tn-led); }
 .tl-field input[type='range'] { min-height: 32px; padding: 0; accent-color: var(--tn-tape); }
+
+/* 포트 번호 조회 */
+.tl-ports { border: 1px solid var(--tn-line); border-radius: var(--tn-radius); overflow: hidden; font-size: 0.88rem; }
+.tl-ports-row { display: grid; grid-template-columns: 4.5em 5.5em minmax(7em, 11em) 1fr; gap: 0.5rem; padding: 0.45rem 0.75rem; border-top: 1px solid var(--tn-line-soft); align-items: baseline; }
+.tl-ports-row.head { border-top: 0; background: var(--tn-bg-deep); color: var(--tn-text-3); font-size: 0.78rem; }
+.tl-ports-row .num { font: 700 0.9rem var(--tn-mono); color: var(--tn-tape); }
+.tl-ports-row em { font-style: normal; color: var(--tn-red); }
+.tl-ports-row.risky { background: rgba(255, 98, 87, 0.05); }
+@media (max-width: 600px) {
+  .tl-ports-row { grid-template-columns: 4em 1fr; }
+  .tl-ports-row > :nth-child(2) { color: var(--tn-text-3); font-size: 0.78rem; }
+  .tl-ports-row > :nth-child(4) { grid-column: 1 / -1; color: var(--tn-text-2); }
+  .tl-ports-row.head > :nth-child(n+3) { display: none; }
+}
