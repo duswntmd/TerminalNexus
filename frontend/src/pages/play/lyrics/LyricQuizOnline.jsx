@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import { Client } from '@stomp/stompjs';
 import { useAuth } from '../../../context/AuthContext';
 import { fetchWithAccessRaw } from '../../../util/fetchUtil';
@@ -11,23 +13,13 @@ import { createClipPlayer } from '../../../util/youtubePlayer';
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 
-const ERRORS = {
-  room_full: '방이 꽉 찼어요 (최대 8명).',
-  not_host: '방장만 시작할 수 있어요.',
-  already_playing: '이미 게임 중이에요.',
-  no_questions: '등록된 문제가 없어요.',
-  not_answering: '지금은 고를 수 없어요.',
-  too_early: '노래가 나오면 골라 주세요.',
-  bad_choice: '보기에 없는 답이에요.',
-  not_in_room: '방에 들어와 있지 않아요.',
-  too_many_rooms: '방이 너무 많아요. 잠시 뒤에 만들어 주세요.',
-  room_not_found: '방이 없어졌어요.',
-};
-const errText = (code) => ERRORS[code] || code || '문제가 생겼어요.';
-const TYPE_LABEL = { lyric: '빈칸 가사', title: '곡 제목' };
+const errText = (code) => i18n.t(`lyrics.err.${code || 'unknown'}`, { defaultValue: code || i18n.t('lyrics.err.unknown') });
+const TYPE_KEYS = ['lyric', 'title'];
+const typeLabel = (k) => i18n.t(`lyrics.type.${TYPE_KEYS.includes(k) ? k : 'lyric'}`);
 
 /* ── 로비 ── */
 const Lobby = ({ onEnter, stats }) => {
+  const { t } = useTranslation();
   const [rooms, setRooms] = useState([]);
   const [title, setTitle] = useState('');
   const [count, setCount] = useState(10);
@@ -40,8 +32,8 @@ const Lobby = ({ onEnter, stats }) => {
   }, []);
   useEffect(() => {
     load();
-    const t = setInterval(load, 3000);
-    return () => clearInterval(t);
+    const timer = setInterval(load, 3000);
+    return () => clearInterval(timer);
   }, [load]);
 
   const create = async (e) => {
@@ -59,17 +51,17 @@ const Lobby = ({ onEnter, stats }) => {
   return (
     <div className="lq-lobby">
       <section className="lq-card">
-        <h2 className="lq-h2">열린 방 {rooms.length}개</h2>
-        {rooms.length === 0 ? <p className="lq-msg">아직 열린 방이 없어요. 방을 만들고 친구에게 주소를 보내 보세요.</p> : (
+        <h2 className="lq-h2">{t('lyrics.open_rooms', { n: rooms.length })}</h2>
+        {rooms.length === 0 ? <p className="lq-msg">{t('lyrics.no_rooms')}</p> : (
           <ul className="lq-rooms">
             {rooms.map((r) => (
               <li key={r.roomId}>
                 <div>
                   <b>{r.title}</b>
-                  <small>{TYPE_LABEL[r.type] || '빈칸 가사'} · 방장 {r.host} · {r.players}/{r.maxPlayers}명 · {r.count}문제 · {r.status === 'PLAYING' ? '게임 중' : r.status === 'FINISHED' ? '끝남' : '기다리는 중'}</small>
+                  <small>{typeLabel(r.type)} · {t('lyrics.host', { name: r.host })} · {t('lyrics.people', { n: r.players, max: r.maxPlayers })} · {t('lyrics.n_questions', { n: r.count })} · {t(r.status === 'PLAYING' ? 'lyrics.st_playing' : r.status === 'FINISHED' ? 'lyrics.st_finished' : 'lyrics.st_waiting')}</small>
                 </div>
                 <button type="button" className="lq-btn" disabled={r.players >= r.maxPlayers} onClick={() => onEnter(r.roomId)}>
-                  {r.players >= r.maxPlayers ? '꽉 참' : '들어가기'}
+                  {r.players >= r.maxPlayers ? t('lyrics.full') : t('lyrics.enter')}
                 </button>
               </li>
             ))}
@@ -77,26 +69,26 @@ const Lobby = ({ onEnter, stats }) => {
         )}
       </section>
       <form className="lq-card lq-create" onSubmit={create}>
-        <h2 className="lq-h2">방 만들기</h2>
-        <input className="lq-input" placeholder="방 이름 (비우면 내 닉네임)" maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <h2 className="lq-h2">{t('lyrics.create')}</h2>
+        <input className="lq-input" placeholder={t('lyrics.room_ph')} maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} />
         <div className="lq-row">
-          <span>맞힐 것</span>
-          {Object.entries(TYPE_LABEL).map(([k, label]) => (
+          <span>{t('lyrics.what')}</span>
+          {TYPE_KEYS.map((k) => [k, typeLabel(k)]).map(([k, label]) => (
             <button key={k} type="button" className={`lq-chip ${type === k ? 'is-on' : ''}`} onClick={() => setType(k)}>{label}</button>
           ))}
         </div>
         <div className="lq-row">
-          <span>문제 수</span>
+          <span>{t('lyrics.count')}</span>
           {[5, 10, 20].map((n) => (
-            <button key={n} type="button" className={`lq-chip ${count === n ? 'is-on' : ''}`} onClick={() => setCount(n)}>{n}문제</button>
+            <button key={n} type="button" className={`lq-chip ${count === n ? 'is-on' : ''}`} onClick={() => setCount(n)}>{t('lyrics.n_questions', { n })}</button>
           ))}
         </div>
         {stats && (type === 'title' ? stats.songs < stats.minSongsForTitle : stats.lyricQuestions === 0) && (
-          <p className="lq-msg">{type === 'title' ? `곡 제목 맞히기는 곡이 ${stats.minSongsForTitle}곡 이상 있어야 시작할 수 있어요 (지금 ${stats.songs}곡).` : '아직 빈칸 가사 문제가 없어서 시작할 수 없어요.'}</p>
+          <p className="lq-msg">{type === 'title' ? t('lyrics.need_songs_now', { n: stats.minSongsForTitle, now: stats.songs }) : t('lyrics.no_lyric_start')}</p>
         )}
-        <button type="submit" className="lq-start lq-start-big">방 만들기</button>
+        <button type="submit" className="lq-start lq-start-big">{t('lyrics.create')}</button>
         {msg && <p className="lq-msg is-bad">{msg}</p>}
-        <p className="lq-foot">최대 8명. 모두 같은 노래를 동시에 듣고, 빨리 맞힐수록 점수가 커요 (정답 100점 + 속도 보너스 최대 50점).</p>
+        <p className="lq-foot">{t('lyrics.create_foot')}</p>
       </form>
     </div>
   );
@@ -104,6 +96,7 @@ const Lobby = ({ onEnter, stats }) => {
 
 /* ── 방 ── */
 const Room = ({ roomId, me, onExit }) => {
+  const { t } = useTranslation();
   const [st, setSt] = useState(null);
   const [chat, setChat] = useState([]);
   const [input, setInput] = useState('');
@@ -123,8 +116,8 @@ const Room = ({ roomId, me, onExit }) => {
   const stRef = useRef(null);
 
   const toastTimer = useRef(null);
-  const say = useCallback((t) => {
-    setToast(t);
+  const say = useCallback((text) => {
+    setToast(text);
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(''), 2500);
   }, []);
@@ -185,7 +178,7 @@ const Room = ({ roomId, me, onExit }) => {
         });
         c.subscribe('/user/queue/lyrics', (m) => {
           const ev = JSON.parse(m.body);
-          if (ev.type === 'ERROR') say(ev.text === 'no_questions' && stRef.current?.type === 'title' ? '곡 제목 맞히기는 서로 다른 곡이 5곡 이상 등록돼야 해요.' : errText(ev.text));
+          if (ev.type === 'ERROR') say(ev.text === 'no_questions' && stRef.current?.type === 'title' ? i18n.t('lyrics.err.title_need5') : errText(ev.text));
         });
         const r = await fetchWithAccessRaw(`${API}/lyric-quiz/room/${roomId}`);
         if (r.ok) apply(await r.json());
@@ -208,14 +201,14 @@ const Room = ({ roomId, me, onExit }) => {
 
   // 남은 시간 표시용 시계
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 200);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setNow(Date.now()), 200);
+    return () => clearInterval(timer);
   }, []);
   useEffect(() => { if (chatBox.current) chatBox.current.scrollTop = chatBox.current.scrollHeight; }, [chat]);
 
   const send = useCallback((action) => {
     const c = client.current;
-    if (!c?.connected) { say('연결 중이에요. 잠시 뒤 다시 해 주세요.'); return; }
+    if (!c?.connected) { say(i18n.t('lyrics.err.connecting')); return; }
     c.publish({ destination: `/app/lyrics/room/${roomId}/action`, body: JSON.stringify(action) });
   }, [roomId, say]);
 
@@ -250,18 +243,18 @@ const Room = ({ roomId, me, onExit }) => {
       await navigator.clipboard.writeText(`${window.location.origin}/play/lyrics?mode=online&room=${roomId}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch { say('주소를 복사하지 못했어요.'); }
+    } catch { say(i18n.t('lyrics.err.copy')); }
   };
 
   const submitChat = (e) => {
     e.preventDefault();
-    const t = input.trim();
-    if (!t) return;
-    send({ type: 'CHAT', text: t });
+    const text = input.trim();
+    if (!text) return;
+    send({ type: 'CHAT', text });
     setInput('');
   };
 
-  if (!st) return <p className="lq-msg">방에 들어가는 중…{toast && <> {toast}</>}</p>;
+  if (!st) return <p className="lq-msg">{t('lyrics.entering')}{toast && <> {toast}</>}</p>;
 
   const shown = myPick || (reveal ? meView?.pick : null);
   const playing = st.status === 'PLAYING';
@@ -271,10 +264,10 @@ const Room = ({ roomId, me, onExit }) => {
       <div className="lq-room-head">
         <div>
           <b>{st.title}</b>
-          <small>{TYPE_LABEL[st.type] || '빈칸 가사'} · {st.players.length}/{st.maxPlayers}명 · {st.count}문제{round && playing ? ` · ${round.no}번째` : ''}</small>
+          <small>{typeLabel(st.type)} · {t('lyrics.people', { n: st.players.length, max: st.maxPlayers })} · {t('lyrics.n_questions', { n: st.count })}{round && playing ? t('lyrics.nth', { n: round.no }) : ''}</small>
         </div>
-        <button type="button" className="lq-btn" onClick={copyLink}>{copied ? '복사했어요' : '초대 주소 복사'}</button>
-        <button type="button" className="lq-btn" onClick={() => onExit()}>나가기</button>
+        <button type="button" className="lq-btn" onClick={copyLink}>{copied ? t('lyrics.copied') : t('lyrics.copy_link')}</button>
+        <button type="button" className="lq-btn" onClick={() => onExit()}>{t('lyrics.leave')}</button>
       </div>
 
       <div className="lq-room-body">
@@ -287,11 +280,11 @@ const Room = ({ roomId, me, onExit }) => {
             <section className="lq-card lq-wait">
               {st.status === 'FINISHED' && (
                 <>
-                  <h2 className="lq-h2">최종 순위</h2>
+                  <h2 className="lq-h2">{t('lyrics.final')}</h2>
                   <ol className="lq-podium">
                     {st.players.map((p, i) => (
                       <li key={p.nick} className={p.nick === me ? 'is-me' : ''}>
-                        <span className="lq-rank">{i + 1}</span><b>{p.nick}</b><span>{p.correct}개 정답</span><strong>{p.score}점</strong>
+                        <span className="lq-rank">{i + 1}</span><b>{p.nick}</b><span>{t('lyrics.n_correct', { n: p.correct })}</span><strong>{t('lyrics.points', { n: p.score })}</strong>
                       </li>
                     ))}
                   </ol>
@@ -299,36 +292,36 @@ const Room = ({ roomId, me, onExit }) => {
               )}
               {isHost ? (
                 <button type="button" className="lq-start" onClick={() => send({ type: 'START' })}>
-                  {st.status === 'FINISHED' ? '한 번 더 하기' : '게임 시작'}
+                  {st.status === 'FINISHED' ? t('lyrics.once_more') : t('lyrics.start')}
                 </button>
-              ) : <p className="lq-msg">방장({st.host})이 시작하기를 기다리고 있어요.</p>}
-              <p className="lq-foot">친구에게 "초대 주소 복사"로 주소를 보내면 같은 방에 들어올 수 있어요. 소리가 안 나면 기기 음량을 확인해 주세요.</p>
+              ) : <p className="lq-msg">{t('lyrics.wait_host', { name: st.host })}</p>}
+              <p className="lq-foot">{t('lyrics.room_foot')}</p>
             </section>
           )}
 
           {playing && round && (
             <section className="lq-card lq-round">
               <div className="lq-top">
-                <span className="lq-no">문제 {round.no} / {round.total}</span>
-                <span className="lq-score">내 점수 {meView?.score ?? 0}</span>
+                <span className="lq-no">{t('lyrics.q_no', { n: round.no, total: round.total })}</span>
+                <span className="lq-score">{t('lyrics.my_score', { n: meView?.score ?? 0 })}</span>
                 <span className={`lq-time ${question && left <= 5 && !beforePlay ? 'is-warn' : ''}`}>
-                  {beforePlay ? '준비' : question ? `${left}초` : '정답 공개'}
+                  {beforePlay ? t('lyrics.ready') : question ? t('lyrics.sec', { n: left }) : t('lyrics.reveal')}
                 </span>
               </div>
               <div className="lq-timebar"><i style={{ width: `${question && !beforePlay ? Math.min(100, ((st.phaseEndsAt - serverNow) / 20000) * 100) : 0}%` }} /></div>
 
               {beforePlay ? (
-                <p className="lq-lyric lq-count">곧 노래가 나와요 · {Math.max(1, Math.ceil((st.playAt - serverNow) / 1000))}</p>
+                <p className="lq-lyric lq-count">{t('lyrics.soon_play', { n: Math.max(1, Math.ceil((st.playAt - serverNow) / 1000)) })}</p>
               ) : st.type === 'title' ? (
                 <p className="lq-lyric" aria-live="polite">
-                  {reveal ? <mark className={meView?.pick === round.answer ? 'is-ok' : 'is-bad'}>{round.answer}</mark> : '이 노래의 제목은?'}
+                  {reveal ? <mark className={meView?.pick === round.answer ? 'is-ok' : 'is-bad'}>{round.answer}</mark> : t('lyrics.which_title')}
                 </p>
               ) : (
                 <p className="lq-lyric" aria-live="polite">
                   <span>{round.before}</span>
                   {reveal
                     ? <mark className={meView?.pick === round.answer ? 'is-ok' : 'is-bad'}>{round.answer}</mark>
-                    : <span className="lq-blank" aria-label="빈칸">{' '.repeat(Math.max(4, Math.max(...round.choices.map((c) => c.length)) * 2))}</span>}
+                    : <span className="lq-blank" aria-label={t('lyrics.blank')}>{' '.repeat(Math.max(4, Math.max(...round.choices.map((c) => c.length)) * 2))}</span>}
                   <span>{round.after}</span>
                 </p>
               )}
@@ -347,12 +340,12 @@ const Room = ({ roomId, me, onExit }) => {
                 })}
               </ol>
 
-              {question && !beforePlay && (shown || answered) && <p className="lq-hint">골랐어요. 다른 사람을 기다리는 중… ({st.players.filter((p) => p.answered).length}/{st.players.length})</p>}
+              {question && !beforePlay && (shown || answered) && <p className="lq-hint">{t('lyrics.waiting_others', { a: st.players.filter((p) => p.answered).length, b: st.players.length })}</p>}
               {reveal && (
                 <div className={`lq-reveal ${meView?.pick === round.answer ? 'is-ok' : 'is-bad'}`}>
-                  <strong>{meView?.pick === round.answer ? `정답! +${meView.gained}` : meView?.pick ? '아쉬워요!' : '시간 초과!'}</strong>
+                  <strong>{meView?.pick === round.answer ? t('lyrics.right_plus', { n: meView.gained }) : meView?.pick ? t('lyrics.wrong') : t('lyrics.timeout')}</strong>
                   <span className="lq-song">{round.title} · {round.artist}</span>
-                  <span className="lq-hint">{Math.max(0, Math.ceil((st.phaseEndsAt - serverNow) / 1000))}초 뒤 {round.no >= round.total ? '최종 순위' : '다음 문제'}</span>
+                  <span className="lq-hint">{t('lyrics.next_in', { n: Math.max(0, Math.ceil((st.phaseEndsAt - serverNow) / 1000)), what: round.no >= round.total ? t('lyrics.final') : t('lyrics.next') })}</span>
                 </div>
               )}
             </section>
@@ -361,11 +354,11 @@ const Room = ({ roomId, me, onExit }) => {
 
         <aside className="lq-side">
           <section className="lq-card">
-            <h2 className="lq-h2">참가자</h2>
+            <h2 className="lq-h2">{t('lyrics.players')}</h2>
             <ol className="lq-players">
               {st.players.map((p) => (
                 <li key={p.nick} className={p.nick === me ? 'is-me' : ''}>
-                  <span className="lq-pname">{p.nick === st.host && <span title="방장">👑 </span>}{p.nick}</span>
+                  <span className="lq-pname">{p.nick === st.host && <span title={t('lyrics.host_badge')}>👑 </span>}{p.nick}</span>
                   <span className="lq-pstate">
                     {question && (p.answered ? '✔' : '…')}
                     {reveal && (p.gained ? <em className="is-ok">+{p.gained}</em> : <em className="is-bad">0</em>)}
@@ -377,12 +370,12 @@ const Room = ({ roomId, me, onExit }) => {
           </section>
           <section className="lq-card lq-chat">
             <div className="lq-chat-log" ref={chatBox}>
-              {chat.length === 0 ? <p className="lq-foot">채팅으로 인사해 보세요.</p> : chat.map((m, i) => (
+              {chat.length === 0 ? <p className="lq-foot">{t('lyrics.chat_empty')}</p> : chat.map((m, i) => (
                 <p key={i}><b>{m.sender}</b> {m.text}</p>
               ))}
             </div>
             <form onSubmit={submitChat}>
-              <input className="lq-input" value={input} maxLength={200} placeholder="채팅" onChange={(e) => setInput(e.target.value)} />
+              <input className="lq-input" value={input} maxLength={200} placeholder={t('lyrics.chat_ph')} onChange={(e) => setInput(e.target.value)} />
             </form>
           </section>
         </aside>
@@ -394,19 +387,20 @@ const Room = ({ roomId, me, onExit }) => {
 
 /** 여럿이 하기: 로그인 필요, ?room= 으로 방 유지 */
 export default function LyricQuizOnline({ stats }) {
+  const { t } = useTranslation();
   const { isLoggedIn, user, loading } = useAuth();
   const [params, setParams] = useSearchParams();
   const roomId = params.get('room');
   const enter = useCallback((id) => setParams({ mode: 'online', room: id }), [setParams]);
   const exit = useCallback(() => setParams({ mode: 'online' }), [setParams]);
 
-  if (loading || (isLoggedIn && !user)) return <p className="lq-msg">불러오는 중…</p>;
+  if (loading || (isLoggedIn && !user)) return <p className="lq-msg">{t('lyrics.loading')}</p>;
   if (!isLoggedIn) {
     const back = `/play/lyrics?mode=online${roomId ? `&room=${roomId}` : ''}`;
     return (
       <section className="lq-card lq-intro">
-        <p>여럿이 하기는 점수와 순위를 나누려고 로그인이 필요해요. 혼자 하기는 로그인 없이 할 수 있어요.</p>
-        <Link className="lq-start" to={`/login?redirect=${encodeURIComponent(back)}`}>로그인하고 참가하기</Link>
+        <p>{t('lyrics.login_need')}</p>
+        <Link className="lq-start" to={`/login?redirect=${encodeURIComponent(back)}`}>{t('lyrics.login_join')}</Link>
       </section>
     );
   }
