@@ -2986,5 +2986,161 @@
     "daily": "Daily course",
     "practice_cat": "Practice · {{cat}}",
     "sound": "Key sounds"
+  },
+  "stock": {
+    "meta_title": "Mock Stock Exchange - TerminalNexus",
+    "meta_desc": "A mock stock exchange with virtual money: live prices, a 10-level order book, candle charts, limit and market orders, and a return ranking.",
+    "title": "📈 Mock Stock Exchange",
+    "market_open": "Market open · closes in",
+    "day_note": " (1 hour = 1 trading day; the close is the next base price)",
+    "confirm_reset": "Reset your account to the start (₩1,000,000 cash)? Holdings, open orders and trade history will all be deleted.",
+    "sum": {
+      "total": "Total assets",
+      "eval": "Unrealized P/L",
+      "realized": "Realized P/L",
+      "rate": "Return",
+      "cash": "Buying power"
+    },
+    "upper": "Limit up",
+    "lower": "Limit down",
+    "info": {
+      "open": "Open",
+      "high": "High",
+      "low": "Low",
+      "base": "Base",
+      "upper": "Upper limit",
+      "lower": "Lower limit",
+      "volume": "Volume",
+      "value": "Value traded",
+      "cap": "Market cap"
+    },
+    "list_title": "Stocks",
+    "watch": "★ Watchlist",
+    "watch_empty": "Tap ☆ next to a stock name to add it to your watchlist.",
+    "watch_label": "Watch {{name}}",
+    "volume_short": "Vol {{v}}",
+    "m1": "1 min",
+    "d1": "Daily",
+    "d1_title": "1 hour = 1 trading day",
+    "ticks": "Live trades",
+    "tick_head": [
+      "Time",
+      "Price",
+      "Change",
+      "Qty"
+    ],
+    "disclaimer": "A mock exchange with virtual money. It has nothing to do with real money or real stocks. Fee 0.015% · sell tax 0.18% · price limits ±30%",
+    "won": "₩{{v}}",
+    "shares": "{{v}} sh",
+    "order": {
+      "done": "Order placed",
+      "failed": "Order failed",
+      "network": "A network error occurred.",
+      "buy": "Buy",
+      "sell": "Sell",
+      "limit": "Limit",
+      "market": "Market",
+      "price": "Price",
+      "price_down": "One tick down",
+      "price_up": "One tick up",
+      "tick_hint": "Tick size ₩{{tick}} · {{low}} ~ {{high}}",
+      "market_hint_buy": "Fills in order from the best ask ₩{{p}}",
+      "market_hint_sell": "Fills in order from the best bid ₩{{p}}",
+      "qty": "Quantity",
+      "qty_down": "Decrease quantity",
+      "qty_up": "Increase quantity",
+      "max": "Max",
+      "cash": "Buying power",
+      "sellable": "Sellable",
+      "max_buy": "Max buy",
+      "avg_price": "Avg. price",
+      "est_avg": "Est. avg. price",
+      "levels": "({{n}} levels)",
+      "over10": "Beyond 10 levels",
+      "unfilled": "Expected unfilled",
+      "worse": "{{q}} sh at worse prices",
+      "waiting": "{{q}} sh waiting at ₩{{p}}",
+      "est_amount": "Est. order amount",
+      "amount": "Order amount",
+      "fee": "Fee",
+      "fee_tax": "Fee + tax",
+      "pay": "Total cost",
+      "receive": "Est. proceeds",
+      "busy": "Ordering…",
+      "market_prefix": "Market ",
+      "login": "Log in to trade"
+    },
+    "acct": {
+      "tabs": {
+        "holdings": "Holdings",
+        "pending": "Open orders",
+        "trades": "Trades",
+        "news": "News",
+        "rank": "Ranking"
+      },
+      "need_login": "Log in to see your account.",
+      "no_holdings": "No holdings.",
+      "h_head": [
+        "Stock",
+        "Qty",
+        "Avg. price",
+        "Price",
+        "Value",
+        "P/L",
+        "Return"
+      ],
+      "sellable": " (sellable {{n}})",
+      "no_pending": "No open orders.",
+      "p_head": [
+        "Time",
+        "Stock",
+        "Side",
+        "Price",
+        "Qty"
+      ],
+      "cancel": "Cancel",
+      "no_trades": "No trades yet.",
+      "t_head": [
+        "Time",
+        "Stock",
+        "Side",
+        "Price",
+        "Qty",
+        "Amount",
+        "Fee · tax",
+        "Realized P/L"
+      ],
+      "realized_sum": "Total realized P/L",
+      "reset": "Reset account",
+      "no_news": "No news yet.",
+      "news": {
+        "GOOD": "Good",
+        "BAD": "Bad",
+        "MARKET": "Market"
+      },
+      "no_rank": "No participants yet.",
+      "r_head": [
+        "Rank",
+        "Nickname",
+        "Total assets",
+        "Return"
+      ]
+    },
+    "book": {
+      "loading": "Loading order book…",
+      "pick": "Order at this price",
+      "mine": "Mine {{n}}",
+      "up": "U",
+      "down": "D",
+      "title": "Order book",
+      "head": [
+        "Ask qty",
+        "Price",
+        "Bid qty"
+      ],
+      "no_asks": "Limit up · no asks",
+      "no_bids": "Limit down · no bids",
+      "total": "Total"
+    }
   }
 }
