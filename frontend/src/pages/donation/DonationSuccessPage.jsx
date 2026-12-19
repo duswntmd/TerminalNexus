@@ -1,18 +1,14 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
-const PAY_METHOD_LABEL = {
-  card: "신용/체크카드",
-  kakaopay: "카카오페이",
-  tosspay: "토스페이",
-  naverpay: "네이버페이",
-};
 
 export default function DonationSuccessPage() {
+  const { t } = useTranslation();
   const { state } = useLocation();
   const navigate = useNavigate();
 
   const amount = state?.amount;
-  const payMethod = PAY_METHOD_LABEL[state?.payMethod] || state?.payMethod || "결제";
+  const payMethod = state?.payMethod ? t(`donate.pay_plain.${state.payMethod}`, { defaultValue: state.payMethod }) : t('donate.payment');
 
   return (
     <div style={styles.page}>
@@ -22,36 +18,36 @@ export default function DonationSuccessPage() {
           <div style={styles.checkCircle}>✓</div>
         </div>
 
-        <h1 style={styles.title}>후원 완료! 💝</h1>
-        <p style={styles.subtitle}>소중한 후원에 진심으로 감사드립니다.</p>
+        <h1 style={styles.title}>{t('donate.done_title')}</h1>
+        <p style={styles.subtitle}>{t('donate.done_sub')}</p>
 
         {/* 결제 상세 */}
         <div style={styles.detailBox}>
           <div style={styles.detailRow}>
-            <span style={styles.detailLabel}>후원 금액</span>
+            <span style={styles.detailLabel}>{t('donate.done_amount')}</span>
             <span style={styles.detailValue}>
               <strong style={{ color: "var(--tn-tape)", fontSize: "20px" }}>
-                {amount?.toLocaleString()}원
+                {t('donate.won', { v: amount?.toLocaleString() })}
               </strong>
             </span>
           </div>
           <div style={styles.detailRow}>
-            <span style={styles.detailLabel}>결제 수단</span>
+            <span style={styles.detailLabel}>{t('donate.done_method')}</span>
             <span style={styles.detailValue}>{payMethod}</span>
           </div>
         </div>
 
         <p style={styles.message}>
-          🚀 후원금은 TerminalNexus 서버 운영 및 새로운 기능 개발에 사용됩니다.
+          {t('donate.done_note')}
         </p>
 
         {/* 버튼 */}
         <div style={styles.btnGroup}>
           <button onClick={() => navigate("/")} style={styles.primaryBtn}>
-            메인으로 돌아가기
+            {t('donate.home')}
           </button>
           <button onClick={() => navigate("/donation/history")} style={styles.secondaryBtn}>
-            후원 내역 확인
+            {t('donate.check_history')}
           </button>
         </div>
       </div>

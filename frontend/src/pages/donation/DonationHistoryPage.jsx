@@ -1,22 +1,19 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { fetchWithAccess } from "../../util/fetchUtil";
 
 const STATUS_LABEL = {
-  READY: { text: "대기중", color: "#f59e0b" },
-  PAID: { text: "완료", color: "#10b981" },
-  FAILED: { text: "실패", color: "#ef4444" },
-  CANCELLED: { text: "취소", color: "#6b7280" },
+  READY: { color: "#f59e0b" },
+  PAID: { color: "#10b981" },
+  FAILED: { color: "#ef4444" },
+  CANCELLED: { color: "#6b7280" },
 };
 
-const PAY_METHOD_LABEL = {
-  card: "💳 카드",
-  kakaopay: "💛 카카오페이",
-  tosspay: "💙 토스페이",
-  naverpay: "💚 네이버페이",
-};
 
 export default function DonationHistoryPage() {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language?.startsWith("en") ? "en-US" : "ko-KR";
   const navigate = useNavigate();
   const [myHistory, setMyHistory] = useState([]);
   const [publicHistory, setPublicHistory] = useState([]);
@@ -57,17 +54,17 @@ export default function DonationHistoryPage() {
     <div style={styles.page}>
       {/* 헤더 */}
       <div style={styles.header}>
-        <h1 style={styles.title}>💝 후원 현황</h1>
-        <p style={styles.subtitle}>TerminalNexus를 함께 만들어가는 분들</p>
+        <h1 style={styles.title}>{t('donate.history_title')}</h1>
+        <p style={styles.subtitle}>{t('donate.history_sub')}</p>
 
         {/* 총 후원 금액 */}
         <div style={styles.totalCard}>
-          <p style={styles.totalLabel}>총 후원 금액</p>
+          <p style={styles.totalLabel}>{t('donate.total')}</p>
           <p style={styles.totalAmount}>
             {totalAmount.toLocaleString()}
-            <span style={styles.totalAmountUnit}>원</span>
+            <span style={styles.totalAmountUnit}>{t('donate.won_unit')}</span>
           </p>
-          <p style={styles.totalCount}>{publicHistory.length}명이 후원했습니다 🎉</p>
+          <p style={styles.totalCount}>{t('donate.total_count', { n: publicHistory.length })}</p>
         </div>
       </div>
 
@@ -76,7 +73,7 @@ export default function DonationHistoryPage() {
         onClick={() => navigate("/donation")}
         style={styles.donateBtn}
       >
-        💝 나도 후원하기
+        {t('donate.me_too')}
       </button>
 
       {/* 탭 */}
@@ -85,27 +82,27 @@ export default function DonationHistoryPage() {
           onClick={() => setActiveTab("public")}
           style={{ ...styles.tab, ...(activeTab === "public" ? styles.tabActive : {}) }}
         >
-          🌍 전체 후원 현황
+          {t('donate.tab_all')}
         </button>
         <button
           onClick={() => setActiveTab("my")}
           style={{ ...styles.tab, ...(activeTab === "my" ? styles.tabActive : {}) }}
         >
-          🙋 내 후원 내역
+          {t('donate.tab_mine')}
         </button>
       </div>
 
       {/* 목록 */}
       <div style={styles.listContainer}>
         {loading ? (
-          <p style={styles.emptyText}>불러오는 중...</p>
+          <p style={styles.emptyText}>{t('donate.loading')}</p>
         ) : displayList.length === 0 ? (
           <div style={styles.emptyBox}>
             <p style={styles.emptyEmoji}>🌱</p>
             <p style={styles.emptyText}>
               {activeTab === "public"
-                ? "아직 후원 내역이 없습니다. 첫 번째 후원자가 되어보세요!"
-                : "아직 후원 내역이 없습니다."}
+                ? t('donate.empty_all')
+                : t('donate.empty')}
             </p>
           </div>
         ) : (
@@ -122,17 +119,17 @@ export default function DonationHistoryPage() {
                 )}
                 <p style={styles.donationDate}>
                   {donation.paidDate
-                    ? new Date(donation.paidDate).toLocaleDateString("ko-KR")
-                    : new Date(donation.createdDate).toLocaleDateString("ko-KR")}
+                    ? new Date(donation.paidDate).toLocaleDateString(locale)
+                    : new Date(donation.createdDate).toLocaleDateString(locale)}
                 </p>
               </div>
               <div style={styles.donationRight}>
                 <p style={styles.donationAmount}>
-                  {donation.amount?.toLocaleString()}원
+                  {t('donate.won', { v: donation.amount?.toLocaleString() })}
                 </p>
                 {donation.payMethod && (
                   <p style={styles.donationMethod}>
-                    {PAY_METHOD_LABEL[donation.payMethod] || donation.payMethod}
+                    {t(`donate.pay.${donation.payMethod}`, { defaultValue: donation.payMethod })}
                   </p>
                 )}
                 <span
@@ -143,7 +140,7 @@ export default function DonationHistoryPage() {
                     border: `1px solid ${STATUS_LABEL[donation.status]?.color || "#6b7280"}44`,
                   }}
                 >
-                  {STATUS_LABEL[donation.status]?.text || donation.status}
+                  {t(`donate.status.${donation.status}`, { defaultValue: donation.status })}
                 </span>
               </div>
             </div>
