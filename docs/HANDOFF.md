@@ -9,7 +9,7 @@
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
   - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
-  - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`). 둘 다 정적 HTML에도 목록이 들어감
+  - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, 기존 글 2편 보강
   - 강화 명예의 전당 상세에서 무기 접두어가 두 번 붙던 문제 수정
   - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세

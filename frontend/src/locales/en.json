@@ -1189,6 +1189,43 @@
         }
       ],
       "unit_label": "Service name"
+    },
+    "compose": {
+      "name": "docker run → compose converter",
+      "desc": "Paste a docker run command and get a compose.yaml for docker compose: ports, volumes, environment, restart, networks and health checks.",
+      "input": "docker run command (multi-line, trailing \\ allowed)",
+      "e_quote": "A quote is not closed.",
+      "e_not_run": "Paste a command that starts with docker run.",
+      "e_no_image": "Could not find the image name.",
+      "e_missing_value": "{{flag}} needs a value.",
+      "unknown": "Options not converted: {{flags}}. Look up the matching compose key and add it by hand.",
+      "n_rm": "--rm has no compose equivalent and was dropped. For a one-off run use docker compose run --rm SERVICE.",
+      "n_publish_all": "-P (publish all ports randomly) has no compose form; list ports explicitly.",
+      "n_env_passthrough": "A bare -e NAME became ${NAME}, taken from the shell running compose or from a .env file.",
+      "n_mount": "--mount was not converted because its format differs. Use the long volumes syntax (type, source, target).",
+      "n_host_ports": "With host networking, ports are ignored; the app uses the server ports directly.",
+      "n_container_net": "--network container:NAME became network_mode: service:NAME. Check that NAME is a service in the same compose file.",
+      "n_external_net": "User networks are assumed to exist and marked external: true. Delete that line to let compose create them.",
+      "n_restart_bad": "restart must be no, always, on-failure or unless-stopped.",
+      "run": "Start it from the same folder with docker compose up -d and follow logs with docker compose logs -f {{service}}. If the old docker run container still holds the same name or port, remove it first with docker rm -f.",
+      "guide": [
+        {
+          "q": "Why move to compose?",
+          "a": "The long docker run line lives in a file, so you never forget an option when recreating it, and git tracks the changes. Several containers (app, DB, cache) go up and down together, and services in one file reach each other by service name."
+        },
+        {
+          "q": "Why are ports quoted?",
+          "a": "Under YAML 1.1 an unquoted value like 22:22 can be read as a base-60 number, so ports are safest as strings like \"8080:80\". Values like yes, no and on can turn into booleans, so they are quoted too."
+        },
+        {
+          "q": "Named volume or bind mount?",
+          "a": "A source starting with / or ./ (like /srv/data:/data) binds a server folder; a bare name (data:/data) is a Docker-managed volume. Named volumes must be declared under the top-level volumes: key, which is added for you."
+        },
+        {
+          "q": "Is my command sent anywhere?",
+          "a": "No. The conversion runs entirely in your browser. Still, take care when sharing screens with passwords in a command, and move secrets into an env_file in compose."
+        }
+      ]
     }
   },
   "cert": {

@@ -5,6 +5,7 @@ import {
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
 import { searchPorts } from './portsData';
+import { dockerRunToCompose } from './composeLogic';
 import { buildSystemd, systemdCommands } from './systemdLogic';
 import { STATUS_CLASSES, searchStatus } from './httpStatusData';
 
@@ -477,6 +478,39 @@ export const SystemdTool = () => {
       <div className="tl-code-head"><h3 className="tl-sub">{t('tools.systemd.apply')}</h3><Copy text={cmds} /></div>
       <pre className="tl-pre"><code>{cmds}</code></pre>
       <p className="tl-note">{t('tools.systemd.note')}</p>
+    </>
+  );
+};
+
+/* ── docker run → compose ── */
+const COMPOSE_SAMPLE = `docker run -d --name web \\
+  -p 8080:80 \\
+  -v /srv/html:/usr/share/nginx/html:ro \\
+  -v nginx-cache:/var/cache/nginx \\
+  -e TZ=Asia/Seoul \\
+  --restart unless-stopped \\
+  nginx:1.27`;
+
+export const ComposeTool = () => {
+  const { t } = useTranslation();
+  const [cmd, setCmd] = useState(COMPOSE_SAMPLE);
+  const r = useMemo(() => (cmd.trim() ? dockerRunToCompose(cmd) : null), [cmd]);
+  return (
+    <>
+      <label className="tl-field">
+        <span>{t('tools.compose.input')}</span>
+        <textarea rows={8} value={cmd} onChange={(e) => setCmd(e.target.value)} spellCheck="false" />
+      </label>
+      {r?.error && <p className="tl-error" role="alert">{t(`tools.compose.e_${r.error}`, { flag: r.detail })}</p>}
+      {r && !r.error && (
+        <>
+          {r.warnings.length > 0 && <p className="tl-error" role="status">{t('tools.compose.unknown', { flags: r.warnings.join(', ') })}</p>}
+          {r.notes.map((n) => <p key={n} className="tl-note">{t(`tools.compose.n_${n}`)}</p>)}
+          <div className="tl-code-head"><h3 className="tl-sub">compose.yaml</h3><Copy text={r.yaml} /></div>
+          <pre className="tl-pre"><code>{r.yaml}</code></pre>
+          <p className="tl-note">{t('tools.compose.run', { service: r.service })}</p>
+        </>
+      )}
     </>
   );
 };
