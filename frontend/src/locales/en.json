@@ -1055,7 +1055,39 @@
         }
       ]
     },
-    "related": "Related guides"
+    "related": "Related guides",
+    "diff": {
+      "name": "Text diff",
+      "desc": "Compare two texts or config files line by line and see added, removed and changed words in color.",
+      "left": "Original (A)",
+      "right": "Changed (B)",
+      "ignore_space": "Ignore whitespace",
+      "ignore_case": "Ignore case",
+      "only_changes": "Changed lines only",
+      "unified": "Show unified diff",
+      "swap": "Swap A↔B",
+      "too_many": "Please keep it under 5,000 lines. Very large changed regions cannot be compared.",
+      "identical": "The two texts are identical.",
+      "same_n": "{{n}} unchanged",
+      "add": "added",
+      "del": "removed",
+      "same": "same",
+      "note": "Your text is compared inside the browser and never sent to a server.",
+      "guide": [
+        {
+          "q": "Why compare config files before changing them?",
+          "a": "One wrong character in an nginx or systemd config can stop a service from starting. Comparing the backup with the new file shows that only the lines you meant to change actually changed, and where to roll back if something breaks."
+        },
+        {
+          "q": "What is a unified diff?",
+          "a": "It is the format used by git diff and diff -u. @@ -3,7 +3,7 @@ means 7 lines starting at line 3 of A and 7 lines starting at line 3 of B; - marks removed lines and + marks added ones. The patch command can apply it as is."
+        },
+        {
+          "q": "How do I compare on a server?",
+          "a": "diff -u old new gives the same result. Add -w to ignore whitespace and -i to ignore case. Use diff -ru for whole directories."
+        }
+      ]
+    }
   },
   "cert": {
     "meta_title": "Linux Master Level 2 practice questions and mock exams | TerminalNexus",

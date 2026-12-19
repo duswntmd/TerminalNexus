@@ -5,17 +5,18 @@ import {
   HASH_ALGOS, REGEX_FLAGS, decodeBase64, decodeJwt, decodeUrl, encodeBase64, encodeUrl, formatJson,
   hashAll, matchHash, parseTimestamp, regexSegments, timestampInfo,
 } from './devToolsLogic';
+import { diffLines, toUnified } from './diffLogic';
 
 const REGEX_TIMEOUT_MS = 1500;
 const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
-const Output = ({ text }) => (
+const Output = ({ text, wrap = true }) => (
   <>
     <div className="tl-code-head">
       <p className="tl-sub">{useTranslation().t('tools.result')}</p>
       <Copy text={text} />
     </div>
-    <pre className="tl-pre tl-wrap">{text}</pre>
+    <pre className={`tl-pre ${wrap ? "tl-wrap" : ""}`}>{text}</pre>
   </>
 );
 
@@ -364,6 +365,73 @@ export const HashTool = () => {
       {match && <p className="tl-ok">{t('tools.hash.matched', { algo: match })}</p>}
       {match === false && <p className="tl-error" role="alert">{t('tools.hash.mismatch')}</p>}
       <p className="tl-note">{t('tools.hash.md5_note')}</p>
+    </>
+  );
+};
+
+/* ── 텍스트 비교 (diff) ── */
+const DIFF_A = 'server {\n    listen 80;\n    server_name example.com;\n    root /var/www/html;\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}';
+const DIFF_B = 'server {\n    listen 443 ssl;\n    server_name example.com;\n    ssl_certificate /etc/ssl/example.crt;\n    location / {\n        try_files $uri $uri/ =404;\n    }\n}';
+
+const DiffText = ({ row }) => (row.words
+  ? row.words.map((w, k) => (w.c ? <mark key={k}>{w.t}</mark> : <React.Fragment key={k}>{w.t}</React.Fragment>))
+  : row.text);
+
+export const DiffTool = () => {
+  const { t } = useTranslation();
+  const [left, setLeft] = useState(DIFF_A);
+  const [right, setRight] = useState(DIFF_B);
+  const [ignoreSpace, setIgnoreSpace] = useState(false);
+  const [ignoreCase, setIgnoreCase] = useState(false);
+  const [onlyChanges, setOnlyChanges] = useState(false);
+  const [unified, setUnified] = useState(false);
+  const result = useMemo(() => diffLines(left, right, { ignoreSpace, ignoreCase }), [left, right, ignoreSpace, ignoreCase]);
+  const patch = useMemo(() => (result.rows && unified ? toUnified(result.rows) : ''), [result, unified]);
+  const swap = () => { setLeft(right); setRight(left); };
+
+  const rows = result.rows ? (onlyChanges ? result.rows.filter((r) => r.type !== 'same') : result.rows) : [];
+  return (
+    <>
+      <div className="tl-grid tl-diff-inputs">
+        <label className="tl-field">
+          <span>{t('tools.diff.left')}</span>
+          <textarea className="tl-area" rows={10} value={left} onChange={(e) => setLeft(e.target.value)} spellCheck="false" />
+        </label>
+        <label className="tl-field">
+          <span>{t('tools.diff.right')}</span>
+          <textarea className="tl-area" rows={10} value={right} onChange={(e) => setRight(e.target.value)} spellCheck="false" />
+        </label>
+      </div>
+      <div className="tl-checks">
+        <label><input type="checkbox" checked={ignoreSpace} onChange={(e) => setIgnoreSpace(e.target.checked)} />{t('tools.diff.ignore_space')}</label>
+        <label><input type="checkbox" checked={ignoreCase} onChange={(e) => setIgnoreCase(e.target.checked)} />{t('tools.diff.ignore_case')}</label>
+        <label><input type="checkbox" checked={onlyChanges} onChange={(e) => setOnlyChanges(e.target.checked)} />{t('tools.diff.only_changes')}</label>
+        <label><input type="checkbox" checked={unified} onChange={(e) => setUnified(e.target.checked)} />{t('tools.diff.unified')}</label>
+        <button type="button" className="tl-copy" onClick={swap}>{t('tools.diff.swap')}</button>
+      </div>
+      {result.error && <p className="tl-error" role="alert">{t('tools.diff.too_many')}</p>}
+      {result.rows && (
+        <>
+          <p className="tl-diff-stats" aria-live="polite">
+            {result.added === 0 && result.removed === 0
+              ? t('tools.diff.identical')
+              : <><b className="add">+{result.added}</b> <b className="del">−{result.removed}</b> <span>{t('tools.diff.same_n', { n: result.same })}</span></>}
+          </p>
+          {unified ? (patch && <Output text={patch} wrap={false} />) : rows.length > 0 && (
+            <div className="tl-diff" role="table" aria-label={t('tools.result')}>
+              {rows.map((r, k) => (
+                <div key={k} role="row" className={`tl-diff-row ${r.type}`}>
+                  <span className="ln" role="cell">{r.a ?? ''}</span>
+                  <span className="ln" role="cell">{r.b ?? ''}</span>
+                  <span className="sign" role="cell" aria-label={t(`tools.diff.${r.type}`)}>{r.type === 'add' ? '+' : r.type === 'del' ? '−' : ''}</span>
+                  <code role="cell"><DiffText row={r} /></code>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      <p className="tl-note">{t('tools.diff.note')}</p>
     </>
   );
 };

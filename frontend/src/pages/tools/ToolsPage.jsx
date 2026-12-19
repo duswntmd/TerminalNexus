@@ -3,7 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { ChmodTool, CronTool, NginxTool, RaidTool, SubnetTool, TransferTool } from './ToolPanels';
-import { EncodeTool, HashTool, JsonTool, JwtTool, RegexTool, TimestampTool } from './DevToolPanels';
+import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RegexTool, TimestampTool } from './DevToolPanels';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import { ARTICLES } from '../../content/articles';
@@ -16,6 +16,7 @@ const TOOLS = [
   { id: 'timestamp', group: 'dev', glyph: 'UTC', Panel: TimestampTool },
   { id: 'regex', group: 'dev', glyph: '.*', Panel: RegexTool },
   { id: 'hash', group: 'dev', glyph: '#', Panel: HashTool },
+  { id: 'diff', group: 'dev', glyph: '±', Panel: DiffTool },
   { id: 'subnet', group: 'infra', glyph: '/24', Panel: SubnetTool },
   { id: 'raid', group: 'infra', glyph: 'R5', Panel: RaidTool },
   { id: 'cron', group: 'infra', glyph: '* *', Panel: CronTool },

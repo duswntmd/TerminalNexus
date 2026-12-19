@@ -111,3 +111,19 @@
 .tl-others { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--tn-line-soft); }
 .tl-others a { color: var(--tn-text-2); text-decoration: none; font-size: 0.85rem; padding: 0.3rem 0.65rem; border: 1px solid var(--tn-line-soft); border-radius: 999px; }
 .tl-others a:hover { border-color: var(--tn-tape); color: var(--tn-tape); }
+
+/* 텍스트 비교 */
+.tl-diff-stats { display: flex; gap: 0.75rem; align-items: baseline; font-size: 0.9rem; margin: 0.25rem 0 0.6rem; color: var(--tn-text-2); }
+.tl-diff-stats .add { color: var(--tn-led); }
+.tl-diff-stats .del { color: var(--tn-red); }
+.tl-diff { border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-bg-deep); overflow: auto; max-height: 70vh; font: 0.84rem/1.55 var(--tn-mono); }
+.tl-diff-row { display: grid; grid-template-columns: 3.2em 3.2em 1.4em 1fr; min-width: max-content; }
+.tl-diff-row .ln { color: var(--tn-text-3); text-align: right; padding-right: 0.5em; user-select: none; border-right: 1px solid var(--tn-line-soft); }
+.tl-diff-row .sign { text-align: center; user-select: none; }
+.tl-diff-row code { white-space: pre; padding-right: 1em; font: inherit; color: var(--tn-text); }
+.tl-diff-row.add { background: rgba(61, 220, 132, 0.1); }
+.tl-diff-row.add .sign { color: var(--tn-led); }
+.tl-diff-row.del { background: rgba(255, 98, 87, 0.1); }
+.tl-diff-row.del .sign { color: var(--tn-red); }
+.tl-diff-row.add mark { background: rgba(61, 220, 132, 0.35); color: inherit; border-radius: 2px; }
+.tl-diff-row.del mark { background: rgba(255, 98, 87, 0.35); color: inherit; border-radius: 2px; }
