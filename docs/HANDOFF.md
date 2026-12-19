@@ -22,7 +22,7 @@
 
 | 후보 | 메모 |
 |---|---|
-| 오목 묘수풀이 추가 | `node scripts/omok-puzzles-gen.mjs 260`으로 AI 자가대국에서 뽑음, 검증은 `omok-test.mjs` |
+| 오목 묘수풀이 추가 | 지금 100문제. `node scripts/omok-puzzles-gen.mjs 300 --append <새 씨앗>`(기존 번호 유지, 8분쯤), 검증은 `omok-test.mjs` |
 | 입문 글 추가 | `frontend/src/content/rules.js`에 항목 추가, 숫자는 `rules-test.mjs`로 엔진과 대조 |
 | 영어 번역 | 아래 "남은 일" 참고 |
 
