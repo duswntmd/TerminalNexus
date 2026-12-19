@@ -3142,5 +3142,30 @@
       "no_bids": "Limit down · no bids",
       "total": "Total"
     }
+  },
+  "chatpage": {
+    "meta_title": "Chat - TerminalNexus | Live chat",
+    "meta_desc": "TerminalNexus live chat with an open room, an anonymous room and whispers.",
+    "system": "System",
+    "no_reply_target": "❌ No one to reply to. Send a whisper first.",
+    "user_not_found": "❌ User \"{{name}}\" not found.",
+    "joined": "{{name}} joined.",
+    "left": "{{name}} left.",
+    "whisper": "🔒 Whisper",
+    "whisper_to": "🔒 Whisper to {{name}}",
+    "title": "💬 Chat",
+    "connected": "● Connected",
+    "connecting": "○ Connecting...",
+    "tab_all": "Everyone",
+    "tab_anon": "Anonymous",
+    "loading_history": "Loading earlier messages...",
+    "whisper_chip": "💬 Whisper to {{name}}",
+    "whisper_ph": "Whisper to {{name}}...",
+    "input_ph": "Type a message... (Enter: send, Shift+Enter: new line)",
+    "send": "Send",
+    "anon_note": "Anonymous chat<br />Your identity is hidden",
+    "anon_count": "{{n}} in the room",
+    "online_count": "{{n}} online",
+    "whisper_btn": "Whisper"
   }
 }

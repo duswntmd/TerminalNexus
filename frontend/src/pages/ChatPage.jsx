@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { Client } from '@stomp/stompjs';
 import {
@@ -30,6 +31,7 @@ const BACKEND_URL = import.meta.env.VITE_API_URL ||
         : `${window.location.protocol}//${window.location.host}`);
 
 const ChatPage = () => {
+    const { t } = useTranslation();
     const { user, loading: authLoading } = useAuth();
     const [stompClient, setStompClient] = useState(null);
     const [connected, setConnected] = useState(false);
@@ -197,7 +199,7 @@ const ChatPage = () => {
         const replyMatch = trimmedMessage.match(/^\/r\s+(.+)$/);
         if (replyMatch) {
             if (!lastWhisperTarget) {
-                setMessages(prev => [...prev, { type: 'CHAT', sender: '시스템', content: '❌ 답장할 대상이 없습니다. 먼저 귓속말을 보내세요.', timestamp: new Date() }]);
+                setMessages(prev => [...prev, { type: 'CHAT', sender: t('chatpage.system'), content: t('chatpage.no_reply_target'), timestamp: new Date() }]);
                 setInputMessage('');
                 return;
             }
@@ -230,7 +232,7 @@ const ChatPage = () => {
 
     const sendWhisperCommand = (targetUser, message) => {
         if (!onlineUsers.includes(targetUser)) {
-            setMessages(prev => [...prev, { type: 'CHAT', sender: '시스템', content: `❌ "${targetUser}" 사용자를 찾을 수 없습니다.`, timestamp: new Date() }]);
+            setMessages(prev => [...prev, { type: 'CHAT', sender: t('chatpage.system'), content: t('chatpage.user_not_found', { name: targetUser }), timestamp: new Date() }]);
             setInputMessage('');
             return;
         }
@@ -284,7 +286,7 @@ const ChatPage = () => {
             return (
                 <Box key={index} textAlign="center" my={1}>
                     <Chip
-                        label={`${msg.sender}님이 ${msg.type === 'JOIN' ? '입장' : '퇴장'}하셨습니다.`}
+                        label={t(msg.type === 'JOIN' ? 'chatpage.joined' : 'chatpage.left', { name: msg.sender })}
                         size="small"
                         sx={{
                             bgcolor: msg.type === 'JOIN' ? 'rgba(52,211,153,0.08)' : 'rgba(255,255,255,0.04)',
@@ -317,7 +319,7 @@ const ChatPage = () => {
                                 {msg.sender}
                             </Typography>
                             {isWhisper && (
-                                <Chip label="🔒 귓속말" size="small" sx={{
+                                <Chip label={t('chatpage.whisper')} size="small" sx={{
                                     height: 16, bgcolor: 'rgba(168,85,247,0.1)', color: '#c084fc',
                                     border: '1px solid rgba(168,85,247,0.2)', fontSize: '0.6rem', fontWeight: 700,
                                 }} />
@@ -326,7 +328,7 @@ const ChatPage = () => {
                     )}
                     {isMyMessage && isWhisper && (
                         <Box display="flex" alignItems="center" gap={0.5} mb={0.5} justifyContent="flex-end">
-                            <Chip label={`🔒 ${msg.receiver}님에게 귓속말`} size="small" sx={{
+                            <Chip label={t('chatpage.whisper_to', { name: msg.receiver })} size="small" sx={{
                                 height: 16, bgcolor: 'rgba(168,85,247,0.1)', color: '#c084fc',
                                 border: '1px solid rgba(168,85,247,0.2)', fontSize: '0.6rem', fontWeight: 700,
                             }} />
@@ -377,8 +379,8 @@ const ChatPage = () => {
     return (
         <>
             <Helmet>
-                <title>채팅 - TerminalNexus | 실시간 채팅</title>
-                <meta name="description" content="TerminalNexus 실시간 채팅. 전체 채팅, 익명 채팅, 귓속말 기능 제공" />
+                <title>{t('chatpage.meta_title')}</title>
+                <meta name="description" content={t('chatpage.meta_desc')} />
             </Helmet>
 
             <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', pt: { xs: 10, md: 12 }, pb: 4, px: { xs: 1, md: 2 } }}>
@@ -398,10 +400,10 @@ const ChatPage = () => {
                             {/* 헤더 */}
                             <Box sx={{ p: 2.5, borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 2 }}>
                                 <Typography sx={{ fontSize: '1rem', fontWeight: 700, color: '#f4f4f5' }}>
-                                    💬 채팅
+                                    {t('chatpage.title')}
                                 </Typography>
                                 <Chip
-                                    label={connected ? '● 연결됨' : '○ 연결 중...'}
+                                    label={t(connected ? 'chatpage.connected' : 'chatpage.connecting')}
                                     size="small"
                                     sx={{
                                         bgcolor: connected ? 'rgba(52,211,153,0.1)' : 'rgba(255,255,255,0.05)',
@@ -423,8 +425,8 @@ const ChatPage = () => {
                                     '& .MuiTabs-indicator': { bgcolor: 'var(--tn-tape)' },
                                 }}
                             >
-                                <Tab icon={<GroupIcon sx={{ fontSize: '1.1rem' }} />} iconPosition="start" label="전체 채팅" />
-                                <Tab icon={<VisibilityOffIcon sx={{ fontSize: '1.1rem' }} />} iconPosition="start" label="익명 채팅" />
+                                <Tab icon={<GroupIcon sx={{ fontSize: '1.1rem' }} />} iconPosition="start" label={t('chatpage.tab_all')} />
+                                <Tab icon={<VisibilityOffIcon sx={{ fontSize: '1.1rem' }} />} iconPosition="start" label={t('chatpage.tab_anon')} />
                             </Tabs>
 
                             {/* 메시지 영역 */}
@@ -443,7 +445,7 @@ const ChatPage = () => {
                                             borderRadius: '50%',
                                             animation: 'spin 0.8s linear infinite',
                                         }} />
-                                        <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem' }}>이전 메시지 불러오는 중...</Typography>
+                                        <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem' }}>{t('chatpage.loading_history')}</Typography>
                                         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                                     </Box>
                                 )}
@@ -457,7 +459,7 @@ const ChatPage = () => {
                                 {whisperTarget && (
                                     <Box mb={1.5}>
                                         <Chip
-                                            label={`💬 ${whisperTarget}님에게 귓속말`}
+                                            label={t('chatpage.whisper_chip', { name: whisperTarget })}
                                             onDelete={() => setWhisperTarget('')}
                                             size="small"
                                             sx={{
@@ -471,7 +473,7 @@ const ChatPage = () => {
                                 <Box display="flex" gap={1.5} alignItems="center">
                                     <TextField
                                         fullWidth multiline maxRows={3}
-                                        placeholder={whisperTarget ? `${whisperTarget}님에게 귓속말...` : '메시지를 입력하세요... (Enter: 전송, Shift+Enter: 줄바꿈)'}
+                                        placeholder={whisperTarget ? t('chatpage.whisper_ph', { name: whisperTarget }) : t('chatpage.input_ph')}
                                         value={inputMessage}
                                         onChange={(e) => setInputMessage(e.target.value)}
                                         onKeyPress={handleKeyPress}
@@ -501,7 +503,7 @@ const ChatPage = () => {
                                         }}
                                     >
                                         <SendIcon sx={{ fontSize: '1.1rem', mr: 0.5 }} />
-                                        전송
+                                        {t('chatpage.send')}
                                     </Button>
                                 </Box>
                             </Box>
@@ -532,10 +534,10 @@ const ChatPage = () => {
                                         <VisibilityOffIcon sx={{ color: 'var(--tn-tape)', fontSize: '1.6rem' }} />
                                     </Box>
                                     <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.72rem', fontWeight: 600, textAlign: 'center', lineHeight: 1.6 }}>
-                                        익명 채팅 중<br />신원이 공개되지 않습니다
+                                        <span dangerouslySetInnerHTML={{ __html: t('chatpage.anon_note') }} />
                                     </Typography>
                                     <Chip
-                                        label={`${onlineUsers.length}명 참여 중`}
+                                        label={t('chatpage.anon_count', { n: onlineUsers.length })}
                                         size="small"
                                         sx={{ bgcolor: 'rgba(242,194,48,0.08)', color: 'var(--tn-tape)', border: '1px solid rgba(242,194,48,0.2)', fontSize: '0.72rem' }}
                                     />
@@ -547,7 +549,7 @@ const ChatPage = () => {
                                         Online
                                     </Typography>
                                     <Chip
-                                        label={`${onlineUsers.length}명 접속 중`}
+                                        label={t('chatpage.online_count', { n: onlineUsers.length })}
                                         size="small"
                                         sx={{ mb: 2, alignSelf: 'flex-start', bgcolor: 'rgba(52,211,153,0.08)', color: '#34d399', border: '1px solid rgba(52,211,153,0.2)', fontSize: '0.72rem' }}
                                     />
@@ -566,7 +568,7 @@ const ChatPage = () => {
                                                             <IconButton
                                                                 edge="end" size="small"
                                                                 onClick={() => setWhisperTarget(username)}
-                                                                title="귓속말"
+                                                                title={t('chatpage.whisper_btn')}
                                                                 sx={{ color: 'var(--tn-text-3)', '&:hover': { color: '#c084fc', bgcolor: 'rgba(168,85,247,0.08)' } }}
                                                             >
                                                                 <WhisperIcon sx={{ fontSize: '0.9rem' }} />
