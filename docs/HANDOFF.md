@@ -7,7 +7,7 @@
 - 운영: `main` `e2c98bf` (2026-12-13 배포)
 - `dev`에만 있음(배포 전, 12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
-  - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`)
+  - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, 기존 글 2편 보강

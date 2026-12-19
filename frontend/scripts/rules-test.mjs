@@ -58,5 +58,17 @@ console.log(odds.map((r) => r.join(' | ')).join('\n'));
 const ckGuide = RULE_GUIDES.find((g) => g.slug === 'checkers-guide');
 check(JSON.stringify(ckGuide.body).includes(`${ckMoves(ckNew().board, CK_BLACK).length}가지`), '체커 첫 수 개수');
 
+// 체스 체크메이트 패턴: 엔진으로 끝까지 두어 결과 확인
+{
+  const { CHESS_MATES } = await import('../src/content/rules.js');
+  const { replay } = await import('../src/pages/play/chess/engine.js');
+  for (const [name, fen, ucis, san, result] of CHESS_MATES) {
+    const g = replay(fen, ucis);
+    check(g.reason === (result === 'mate' ? 'checkmate' : 'stalemate'), `체스 ${name}: ${g.reason}`);
+    const last = g.moves[g.moves.length - 1].san;
+    check(san.includes(last.replace('#', '')), `체스 ${name}: 기보 ${last}`);
+  }
+}
+
 console.log(`\n${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);
