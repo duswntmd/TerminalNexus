@@ -3484,5 +3484,35 @@
       "kill_crit": " 💥Critical!",
       "kill_pen": " 🔴Armor pierce!"
     }
+  },
+  "fruit": {
+    "meta_title": "Fruit Benefits AI - TerminalNexus | Fruit facts powered by Gemini AI",
+    "meta_desc": "Ask about the health benefits of fruit and get answers from a RAG system built on Gemini AI.",
+    "examples": [
+      "Which fruits are high in vitamin C?",
+      "Recommend fruit that helps digestion",
+      "What fruit is good after a workout?",
+      "Which fruits are good for your skin?",
+      "Which fruits help the immune system?"
+    ],
+    "need_question": "Please enter a question.",
+    "too_many": "Too many requests. Please try again in a moment.",
+    "error": "Something went wrong while getting the AI answer.",
+    "title": "🍎 Fruit Benefits AI",
+    "lead": "A RAG system built on Gemini AI that explains the benefits, nutrients and health facts of fruit.",
+    "ko_note": "The fruit database is in Korean, so answers may come back in Korean.",
+    "ask_label": "What would you like to know?",
+    "placeholder": "e.g. Which fruits are high in vitamin C?",
+    "thinking": "Thinking...",
+    "ask": "Ask",
+    "example_title": "Example questions",
+    "answer": "AI answer",
+    "question": "Question",
+    "refs": "📚 Fruit data used",
+    "benefits": "Benefits",
+    "nutrients": "Nutrients",
+    "rag_title": "🤖 What is RAG?",
+    "rag_p1": "RAG (Retrieval-Augmented Generation) means the language model (LLM) does not answer alone: it <strong>first looks up related facts in an external database</strong> and uses them to give <strong>more accurate, trustworthy answers</strong>.",
+    "rag_p2": "This system searches a fruit benefits database first, then Gemini AI writes a natural, easy-to-read answer from what it found."
   }
 }
