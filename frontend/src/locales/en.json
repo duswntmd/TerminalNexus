@@ -1226,6 +1226,45 @@
           "a": "No. The conversion runs entirely in your browser. Still, take care when sharing screens with passwords in a command, and move secrets into an env_file in compose."
         }
       ]
+    },
+    "logs": {
+      "name": "nginx access log analyzer",
+      "desc": "Paste or open an nginx or Apache access.log to see status codes, top paths and IPs, 5xx per minute and slow requests. The log never leaves your browser.",
+      "input": "Access log (combined format)",
+      "file": "Open file",
+      "clear": "Clear",
+      "none": "No readable lines. Check that it is the default nginx (combined) format.",
+      "summary": "Read {{parsed}} of {{total}} lines. {{size}} sent, {{bots}} look like bots or scripts.",
+      "range": "Period: {{from}} to {{to}}",
+      "truncated": "Only the first {{max}} lines were analyzed. Trim big files on the server with tail -n 200000.",
+      "bad": "Skipped {{n}} lines in another format. Example:",
+      "status": "Status codes",
+      "err_minutes": "Minutes with most 5xx",
+      "errors": "Error (4xx/5xx) paths",
+      "paths": "Top paths",
+      "ips": "Top IPs",
+      "slow": "Slow requests (response time)",
+      "uas": "Top User-Agents",
+      "no_rt": "The log has no response times, so slow requests are not shown. Add $request_time to the end of your nginx log_format.",
+      "privacy": "Everything runs in your browser. Logs contain visitor IPs, so take care when sharing your screen.",
+      "guide": [
+        {
+          "q": "How do I get the log from the server?",
+          "a": "Copy the output of sudo tail -n 20000 /var/log/nginx/access.log, or download the file with scp and use Open file. Older logs are access.log.1, and compressed ones can be read with zcat access.log.2.gz."
+        },
+        {
+          "q": "502s suddenly rose. Where do I start?",
+          "a": "Find when it began in the 5xx-per-minute table, then check deploy times and app logs (docker logs, journalctl) for that moment. If one path dominates, look at that API; if every path fails, the app was probably down or restarting."
+        },
+        {
+          "q": "Lots of 404s for paths I do not recognize.",
+          "a": "Paths like /wp-login.php, /.env and /phpmyadmin come from automated vulnerability scans. A 404 means no harm, but confirm files like .env really do not open, and add fail2ban or nginx limits if the volume is high."
+        },
+        {
+          "q": "How do I log response times?",
+          "a": "Define a log_format in the http block ending with $request_time $upstream_response_time, then name that format in the server block access_log. request_time is the whole request including the client; upstream_response_time is how long the backend took."
+        }
+      ]
     }
   },
   "cert": {

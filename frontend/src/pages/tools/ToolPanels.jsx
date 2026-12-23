@@ -5,6 +5,7 @@ import {
   permsToSymbolic, raidCapacity, splitSubnet, subnetInfo, symbolicToPerms, transferSeconds,
 } from './toolsLogic';
 import { searchPorts } from './portsData';
+import { MAX_LINES, analyzeLog, formatBytes } from './logLogic';
 import { dockerRunToCompose } from './composeLogic';
 import { buildSystemd, systemdCommands } from './systemdLogic';
 import { STATUS_CLASSES, searchStatus } from './httpStatusData';
@@ -511,6 +512,80 @@ export const ComposeTool = () => {
           <p className="tl-note">{t('tools.compose.run', { service: r.service })}</p>
         </>
       )}
+    </>
+  );
+};
+
+/* ── 접속 로그 분석 ── */
+const LOG_SAMPLE = [
+  '203.0.113.5 - - [19/Dec/2026:10:15:32 +0900] "GET / HTTP/1.1" 200 5120 "-" "Mozilla/5.0" 0.012',
+  '203.0.113.5 - - [19/Dec/2026:10:15:33 +0900] "GET /assets/index.js HTTP/1.1" 200 61234 "https://example.com/" "Mozilla/5.0" 0.004',
+  '198.51.100.7 - - [19/Dec/2026:10:16:01 +0900] "POST /api/login HTTP/1.1" 502 157 "-" "Mozilla/5.0" 60.001',
+  '198.51.100.7 - - [19/Dec/2026:10:16:09 +0900] "POST /api/login HTTP/1.1" 502 157 "-" "Mozilla/5.0" 60.002',
+  '192.0.2.44 - - [19/Dec/2026:10:16:12 +0900] "GET /wp-login.php HTTP/1.1" 404 153 "-" "python-requests/2.31" 0.001',
+  '192.0.2.44 - - [19/Dec/2026:10:16:13 +0900] "GET /.env HTTP/1.1" 404 153 "-" "python-requests/2.31" 0.001',
+  '203.0.113.9 - - [19/Dec/2026:10:17:40 +0900] "GET /api/posts?page=2 HTTP/1.1" 200 2048 "-" "Mozilla/5.0" 1.245',
+].join('\n');
+
+const LogTable = ({ title, rows, render }) => (
+  rows.length > 0 && (
+    <div className="tl-logbox">
+      <h3 className="tl-sub">{title}</h3>
+      <table className="tl-table">
+        <tbody>{rows.map((r, i) => <tr key={i}>{render(r)}</tr>)}</tbody>
+      </table>
+    </div>
+  )
+);
+
+export const LogTool = () => {
+  const { t } = useTranslation();
+  const [text, setText] = useState(LOG_SAMPLE);
+  const a = useMemo(() => (text.trim() ? analyzeLog(text) : null), [text]);
+  const onFile = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    f.text().then(setText);
+    e.target.value = '';
+  };
+  const pct = (n) => (a?.parsed ? `${((n / a.parsed) * 100).toFixed(1)}%` : '-');
+  return (
+    <>
+      <label className="tl-field">
+        <span>{t('tools.logs.input')}</span>
+        <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} spellCheck="false" wrap="off" />
+      </label>
+      <div className="tl-row">
+        <label className="tl-copy tl-file">{t('tools.logs.file')}<input type="file" accept=".log,.txt,text/plain" onChange={onFile} /></label>
+        <button type="button" className="tl-copy" onClick={() => setText('')}>{t('tools.logs.clear')}</button>
+      </div>
+      {a && a.parsed === 0 && <p className="tl-error" role="alert">{t('tools.logs.none')}</p>}
+      {a && a.parsed > 0 && (
+        <>
+          <p className="tl-note">
+            {t('tools.logs.summary', { parsed: a.parsed.toLocaleString(), total: a.total.toLocaleString(), size: formatBytes(a.bytes), bots: pct(a.bots) })}
+            {a.first && a.last && ` ${t('tools.logs.range', { from: a.first.toLocaleString(), to: a.last.toLocaleString() })}`}
+          </p>
+          {a.truncated && <p className="tl-error">{t('tools.logs.truncated', { max: MAX_LINES.toLocaleString() })}</p>}
+          {a.bad.length > 0 && <p className="tl-error">{t('tools.logs.bad', { n: a.total - a.parsed })} <code>{a.bad[0]}</code></p>}
+          <div className="tl-logclasses">
+            {['2', '3', '4', '5'].map((c) => (
+              <div key={c} className={`c${c}`}><b>{a.classes[c] || 0}</b><span>{c}xx · {pct(a.classes[c] || 0)}</span></div>
+            ))}
+          </div>
+          <div className="tl-loggrid">
+            <LogTable title={t('tools.logs.status')} rows={a.status} render={([s, n]) => <><td>{s}</td><td>{n}</td><td>{pct(n)}</td></>} />
+            <LogTable title={t('tools.logs.err_minutes')} rows={a.errMinutes} render={([m, n]) => <><td>{m}</td><td>{n}</td></>} />
+            <LogTable title={t('tools.logs.errors')} rows={a.errors} render={([p, n]) => <><td className="tl-wrap">{p}</td><td>{n}</td></>} />
+            <LogTable title={t('tools.logs.paths')} rows={a.paths} render={([p, n]) => <><td className="tl-wrap">{p}</td><td>{n}</td></>} />
+            <LogTable title={t('tools.logs.ips')} rows={a.ips} render={([p, n]) => <><td>{p}</td><td>{n}</td><td>{pct(n)}</td></>} />
+            <LogTable title={t('tools.logs.slow')} rows={a.slow} render={([s, p, st]) => <><td>{s.toFixed(3)}s</td><td className="tl-wrap">{p}</td><td>{st}</td></>} />
+            <LogTable title={t('tools.logs.uas')} rows={a.uas} render={([u, n]) => <><td className="tl-wrap">{u}</td><td>{n}</td></>} />
+          </div>
+          {!a.hasRequestTime && <p className="tl-note">{t('tools.logs.no_rt')}</p>}
+        </>
+      )}
+      <p className="tl-note">{t('tools.logs.privacy')}</p>
     </>
   );
 };
