@@ -11,7 +11,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
-  - 12-23 dev: 스도쿠(`/play/sudoku`, 난이도 4단계·오늘의 문제·메모·힌트·자동 저장), YAML 문법 함정 글(`/learn/yaml-pitfalls`, 예시는 js-yaml로 실제 파싱해 확인)
+  - 12-23 dev: pom.xml 정리(Boot 3.5.16, QueryDSL 취약점 수정판으로 교체, 안 쓰는 라이브러리 제거 → docs/DEPENDENCIES.md), 스도쿠(`/play/sudoku`, 난이도 4단계·오늘의 문제·메모·힌트·자동 저장), YAML 문법 함정 글(`/learn/yaml-pitfalls`, 예시는 js-yaml로 실제 파싱해 확인)
   - 강화 명예의 전당 상세에서 무기 접두어가 두 번 붙던 문제 수정
   - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨

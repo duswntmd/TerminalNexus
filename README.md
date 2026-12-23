@@ -6,7 +6,7 @@
 **사이트: [tnhub.kr](https://tnhub.kr)**
 
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.4-6DB33F?logo=springboot&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
 
@@ -26,7 +26,7 @@
 
 | 영역 | 사용 기술 |
 |---|---|
-| Backend | Java 21, Spring Boot 3.5.4, Spring Security, JJWT 0.12, OAuth2 Client, Spring Data JPA, QueryDSL, MyBatis, WebSocket(STOMP), Spring Mail |
+| Backend | Java 21, Spring Boot 3.5.16, Spring Security, JJWT 0.12, OAuth2 Client, Spring Data JPA, QueryDSL 6 (OpenFeign), WebSocket(STOMP), Spring Mail |
 | Frontend | React 19, Vite, MUI 7, React Router 7, i18next, react-helmet-async, Toast UI Editor, DOMPurify, Lightweight Charts, STOMP.js |
 | Database | MySQL 8 |
 | 외부 API | Google Gemini, PortOne, 동행복권 당첨번호, Riot API, MetaForge |
@@ -71,6 +71,7 @@ cd frontend && npm install --legacy-peer-deps && npm run dev   # 프론트엔드
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능 전체 목록과 주소, 로그인 필요 여부 |
 | [docs/ADMIN.md](docs/ADMIN.md) | 관리자 대시보드, 관리자 바, 방문 통계 계산 방식 |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 로컬 실행, 환경 변수, 시험 명령, 로컬 검증 요령 |
+| [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | 백엔드 라이브러리 버전 원칙, 취약 버전 정리 기록 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 배포 파이프라인, 운영 환경 변수, nginx, 배포 후 확인 |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | DB 자동 백업과 복원 시험, 상태 확인 주소, 장애 감시 |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 실제로 겪은 장애와 해결 기록 |
