@@ -38,6 +38,8 @@ export function installOps(ctx) {
   S.mounts ||= [];
   S.swaps ||= [];
   S.repoOff ||= [];
+  S.lvm ||= { disks: { sdb: { size: 20480, pv: false, fs: null }, sdc: { size: 10240, pv: false, fs: null } }, vgs: {} };
+  S.exports ||= [];
 
   // ---------- 네트워크 ----------
   const N = S.net;
@@ -260,6 +262,9 @@ export function installOps(ctx) {
     const tn = getNode(resolve(target));
     if (!tn) return E(`mount: ${tp}: mount point does not exist.`, 32);
     if (tn.type !== 'dir') return E(`mount: ${tp}: mount point is not a directory.`, 32);
+    if (/^UUID=/.test(src)) { const bu = blkByUuid(src.slice(5).replace(/"/g, '')); if (!bu) return E(`mount: ${tp}: can't find UUID=${src.slice(5)}.`, 32); src = bu.mapper; }
+    const bd = blk(src); if (bd) return mountDev(bd, tp, tn, opts);
+    if (/^[\w.-]+:\//.test(src)) return mountNfs(src, tp, tn, opts);
     const already = S.mounts.find((m) => m.target === tp);
     const isCd = /^\/dev\/(sr0|cdrom)$/.test(src);
     const srcPath = isCd ? src : '/' + resolve(src).join('/');
@@ -268,12 +273,6 @@ export function installOps(ctx) {
       if (!sn) return E(`mount: ${tp}: special device ${src} does not exist.`, 32);
       if (sn.type === 'dir') return E(`mount: ${tp}: ${src} is a directory. (ISO 파일 경로를 적어야 해요)`, 32);
       if (!/\.iso$/i.test(src)) return E(`mount: ${tp}: wrong fs type, bad option, bad superblock on ${src}, missing codepage or helper program, or other error.`, 32);
-    }
-    if (/^[\w.-]+:\//.test(src)) {
-      if (!installed('nfs-utils')) return E(`mount: ${tp}: bad option; for several filesystems (e.g. nfs, cifs) you might need a /sbin/mount.<type> helper program.`, 32);
-      if (already) return E(`mount: ${tp}: ${src} already mounted on ${tp}.`, 32);
-      S.mounts.push({ src, target: tp, type: 'nfs4', opts: opts || 'rw', saved: tn.children }); tn.children = {};
-      return R([]);
     }
     if (already) return E(`mount: ${tp}: ${already.loop ? loopName(already) : src} already mounted on ${tp}.`, 32);
     const m = { src: srcPath, target: tp, type: type || 'iso9660', opts, loop: !isCd, saved: tn.children };
@@ -314,7 +313,7 @@ export function installOps(ctx) {
     if (!t) return E('Usage:\n umount [-hV]\n umount -a [options]\n umount [options] <source> | <directory>', 1);
     if (!isRoot()) return E(`umount: ${t}: must be superuser to unmount.`, 32);
     const tp = /^\/dev\/(sr0|cdrom)$/.test(t) ? t : '/' + resolve(t).join('/');
-    const m = S.mounts.find((x) => x.target === tp || x.src === tp || (x.loop && loopName(x) === t));
+    const m = S.mounts.find((x) => x.target === tp || x.src === tp || x.src === t || (x.loop && loopName(x) === t) || (x.dev && blk(t)?.key === x.dev));
     if (!m) return E(`umount: ${t}: not mounted.`, 32);
     const cwd = S.stack[S.stack.length - 1].cwd;
     if (cwd === m.target || cwd.startsWith(m.target + '/')) return E(`umount: ${m.target}: target is busy. (지금 그 폴더 안에 있어요. cd / 로 나간 뒤 다시 하세요)`, 32);
@@ -326,9 +325,32 @@ export function installOps(ctx) {
   C.df = (a, stdin) => {
     const r = baseDf(a, stdin);
     const h = a.some((x) => /^-\w*h/.test(x));
-    S.mounts.forEach((m) => r.out.push(m.type === 'iso9660'
-      ? (h ? `${pad(m.loop ? loopName(m) : m.src, 20)} 11G   11G     0 100% ${m.target}` : `${pad(m.loop ? loopName(m) : m.src, 19)} 10695680 10695680         0 100% ${m.target}`)
-      : (h ? `${pad(m.src, 20)} 50G  9.8G   41G  20% ${m.target}` : `${pad(m.src, 19)} 52403200 10276044  42127156  20% ${m.target}`)));
+    S.mounts.forEach((m) => {
+      const name = m.loop ? loopName(m) : m.src;
+      if (m.type === 'iso9660') { r.out.push(h ? `${pad(name, 20)} 11G   11G     0 100% ${m.target}` : `${pad(name, 19)} 10695680 10695680         0 100% ${m.target}`); return; }
+      if (m.nfs) { r.out.push(h ? `${pad(name, 20)} 35G  2.1G   33G   6% ${m.target}` : `${pad(name, 19)} 36636672 2201564  34435108   6% ${m.target}`); return; }
+      const o = blk(m.src)?.obj; const size = o ? o.fsSize : 0; const used = Math.max(33, Math.round(size * 0.01));
+      const pct = String(Math.max(1, Math.round((used / size) * 100))).padStart(3);
+      r.out.push(h ? `${pad(name, 20)} ${dfh(size).padStart(4)} ${dfh(used).padStart(5)} ${dfh(size - used).padStart(5)} ${pct}% ${m.target}` : `${pad(name, 19)} ${String(size * 1024).padStart(9)} ${String(used * 1024).padStart(7)} ${String((size - used) * 1024).padStart(9)} ${pct}% ${m.target}`);
+    });
+    const want = a.filter((x) => !x.startsWith('-'));
+    if (want.length) {
+      const mounts = r.out.slice(1).map((l) => l.trim().split(/\s+/).pop());
+      const pick = want.map((w) => {
+        const abs = '/' + resolve(w).join('/'); let best = -1; let len = -1;
+        mounts.forEach((mp, i) => { if ((abs === mp || abs.startsWith(mp === '/' ? '/' : mp + '/')) && mp.length > len) { best = i; len = mp.length; } });
+        return best;
+      }).filter((i) => i >= 0);
+      r.out = [r.out[0], ...[...new Set(pick)].map((i) => r.out[i + 1])];
+    }
+    // 이름이 길면 실제 df 처럼 첫 칸을 넓힌다
+    const rows = r.out.map((l) => (l.startsWith('Filesystem') ? null : l.trim().split(/\s+/)));
+    const w = Math.max(h ? 20 : 19, ...rows.filter(Boolean).map((c) => c[0].length + 1));
+    r.out = r.out.map((l, i) => {
+      const c = rows[i];
+      if (!c) return h ? `${'Filesystem'.padEnd(w)} ${'Size'.padStart(4)} ${'Used'.padStart(5)} ${'Avail'.padStart(5)} Use% Mounted on` : `${'Filesystem'.padEnd(w)} 1K-blocks    Used Available Use% Mounted on`;
+      return h ? `${c[0].padEnd(w)} ${c[1].padStart(4)} ${c[2].padStart(5)} ${c[3].padStart(5)} ${c[4].padStart(4)} ${c.slice(5).join(' ')}` : `${c[0].padEnd(w)} ${c[1].padStart(9)} ${c[2].padStart(7)} ${c[3].padStart(9)} ${c[4].padStart(4)} ${c.slice(5).join(' ')}`;
+    });
     return r;
   };
   const baseLsblk = C.lsblk;
@@ -339,6 +361,26 @@ export function installOps(ctx) {
       return l;
     });
     S.mounts.filter((m) => m.loop).forEach((m) => r.out.splice(1, 0, `${pad(loopName(m).slice(5), 11)} 7:${loopName(m).slice(9)}    0 10.2G  1 loop ${m.target}`));
+    const at = r.out.findIndex((l) => /^sr0 /.test(l));
+    const rows = []; let minor = 2;
+    const lvRows = [];
+    Object.entries(LV.vgs).forEach(([v, g]) => Object.entries(g.lvs).forEach(([l, o]) => { lvRows.push({ name: `${v}-${l}`, size: o.size, mnt: isMounted(`${v}/${l}`)?.target || '', minor: minor++, vg: v }); }));
+    Object.entries(LV.disks).forEach(([d, o], i) => {
+      rows.push(`${pad(d, 11)} 8:${16 * (i + 1)}   0 ${dfh(o.size).padStart(5)}  0 disk ${isMounted(d)?.target || ''}`);
+      const vg = vgOf(d); const kids = vg ? lvRows.filter((x) => x.vg === vg) : [];
+      kids.forEach((k, j) => rows.push(`${j === kids.length - 1 ? '└─' : '├─'}${pad(k.name, 9)} 253:${k.minor}  0 ${dfh(k.size).padStart(5)}  0 lvm  ${k.mnt}`));
+    });
+    r.out.splice(at < 0 ? r.out.length : at, 0, ...rows);
+    // 이름 칸을 가장 긴 이름에 맞춘다 (실제 lsblk 처럼). 각 줄은 "이름 MAJ:MIN ..." 형태
+    const parts = r.out.map((l) => { const m = l.match(/^(\s*\S+)\s+(\d+:\d+.*)$/); return m ? [m[1], m[2]] : null; });
+    const w = Math.max(12, ...parts.filter(Boolean).map(([n]) => n.length + 1));
+    r.out = r.out.map((l, i) => {
+      if (l.startsWith('NAME')) return `${'NAME'.padEnd(w)}MAJ:MIN RM  SIZE RO TYPE MOUNTPOINTS`;
+      const pp = parts[i]; if (!pp) return l;
+      const [maj, rest] = pp[1].split(':'); const min = rest.match(/^\d+/)[0]; const tail = rest.slice(min.length).trim().split(/\s+/);
+      const [rm, size, ro, type, ...mnt] = tail;
+      return `${pp[0].padEnd(w)}${maj.padStart(3)}:${min.padEnd(3)} ${rm.padStart(2)} ${size.padStart(5)} ${ro.padStart(2)} ${type.padEnd(4)} ${mnt.join(' ')}`;
+    });
     return r;
   };
 
@@ -465,9 +507,300 @@ export function installOps(ctx) {
     return R([...(upd ? ['Loaded information about 0 packages'] : []), 'Directory walk started', `Directory walk done - ${count} packages`, ...(upd ? [`Loaded information about ${count} packages`] : []), `Temporary output repo path: ${'/' + parts.join('/')}/.repodata/`, 'Preparing sqlite DBs', 'Pool started (with 5 workers)', 'Pool finished']);
   };
 
+// ---------- 디스크: LVM, mkfs, blkid ----------
+  // 크기는 MiB 정수. PE(익스텐트)는 4MiB, PV마다 메타데이터로 4MiB를 뺀다.
+  const LV = S.lvm;
+  const pvSize = (d) => LV.disks[d].size - 4;
+  const vgSize = (vg) => LV.vgs[vg].pvs.reduce((t, d) => t + pvSize(d), 0);
+  const vgUsed = (vg) => Object.values(LV.vgs[vg].lvs).reduce((t, l) => t + l.size, 0);
+  const vgFree = (vg) => vgSize(vg) - vgUsed(vg);
+  const gsz = (mib) => { const g = mib / 1024; const s = g.toFixed(2); return `${+s > g + 1e-9 ? '<' : ''}${s}g`; };
+  const gib = (mib) => `${(mib / 1024).toFixed(2)} GiB`;
+  const dfh = (mib) => (mib >= 10240 ? `${Math.round(mib / 1024)}G` : mib >= 1024 ? `${(mib / 1024).toFixed(1)}G` : `${Math.round(mib)}M`);
+  const isMounted = (key) => S.mounts.find((m) => m.dev === key);
+  const vgOf = (d) => Object.keys(LV.vgs).find((v) => LV.vgs[v].pvs.includes(d));
+  function blk(p) {
+    if (!p) return null;
+    let m = p.match(/^\/dev\/(sd[b-z])$/);
+    if (m && LV.disks[m[1]]) return { key: m[1], obj: LV.disks[m[1]], mapper: p, kind: 'disk' };
+    m = p.match(/^\/dev\/mapper\/(\w+)-(\w+)$/) || p.match(/^\/dev\/(\w+)\/(\w+)$/) || p.match(/^(\w+)\/(\w+)$/);
+    if (m && LV.vgs[m[1]] && LV.vgs[m[1]].lvs[m[2]]) return { key: `${m[1]}/${m[2]}`, obj: LV.vgs[m[1]].lvs[m[2]], mapper: `/dev/mapper/${m[1]}-${m[2]}`, kind: 'lv', vg: m[1], lv: m[2] };
+    return null;
+  }
+  const blkByUuid = (u) => {
+    for (const [d, o] of Object.entries(LV.disks)) if (o.uuid === u) return blk(`/dev/${d}`);
+    for (const [v, g] of Object.entries(LV.vgs)) for (const [l, o] of Object.entries(g.lvs)) if (o.uuid === u) return blk(`/dev/${v}/${l}`);
+    return null;
+  };
+  // 크기 문자열 → MiB. 단위 없으면 MiB (lvcreate -L 기본 단위)
+  const mib = (s) => { const m = String(s).match(/^(\d+(?:\.\d+)?)([kmgt]?)b?$/i); if (!m) return NaN; return Math.ceil((+m[1] * ({ '': 1, k: 1 / 1024, m: 1, g: 1024, t: 1024 * 1024 })[m[2].toLowerCase()]) / 4) * 4; };
+  const extentsArg = (s, vg, cur = 0) => {
+    const m = String(s).match(/^(\+)?(\d+)%(FREE|VG)$/i);
+    if (m) { const base = m[3].toUpperCase() === 'FREE' ? vgFree(vg) : vgSize(vg); const v = Math.floor((base * +m[2]) / 100 / 4) * 4; return m[1] ? cur + v : v; }
+    const n = String(s).match(/^(\+)?(\d+)$/); if (n) return n[1] ? cur + +n[2] * 4 : +n[2] * 4;
+    return NaN;
+  };
+  const optVal = (a, short, long) => { const i = a.findIndex((x) => x === short || x === long); if (i >= 0) return a[i + 1]; const eq = a.find((x) => x.startsWith(`${long}=`)); return eq ? eq.split('=')[1] : (a.find((x) => x.startsWith(short) && x.length > short.length && short.length === 2) || '').slice(2) || undefined; };
+  const posOf = (a, withVal) => a.filter((x, i) => !x.startsWith('-') && !(i > 0 && withVal.includes(a[i - 1])));
+  const lvmRoot = () => (isRoot() ? null : E(`  WARNING: Running as a non-root user. Functionality may be unavailable.\n  /run/lock/lvm/P_global:aux: open failed: Permission denied`.split('\n'), 5));
+  const newUuid = (seed) => uuid(seed + Date.now() + Math.random());
+
+  const takeDisk = (dev, out) => {
+    const m = dev.match(/^\/dev\/(sd[a-z])$/);
+    if (!m || !LV.disks[m[1]]) return `  No device found for ${dev}.${m && m[1] === 'sda' ? ' (sda는 OS가 쓰는 디스크예요. 새 디스크는 sdb, sdc)' : ''}`;
+    const d = LV.disks[m[1]];
+    if (d.fs) return `  Cannot use ${dev}: device has a signature (${d.fs}). (wipefs -a ${dev} 로 지운 뒤 쓰세요. 데이터는 사라집니다)`;
+    const owner = vgOf(m[1]); if (owner) return `  Physical volume '${dev}' is already in volume group '${owner}'`;
+    if (!d.pv) { d.pv = true; if (out) out.push(`  Physical volume "${dev}" successfully created.`); }
+    return null;
+  };
+  C.pvcreate = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const devs = posOf(a, []); if (!devs.length) return E('  Please enter a physical volume path.', 3);
+    const out = [];
+    for (const dev of devs) {
+      const m = dev.match(/^\/dev\/(sd[a-z])$/); const d = m && LV.disks[m[1]];
+      if (d && d.pv && !vgOf(m[1])) { out.push(`  Physical volume "${dev}" successfully created.`); continue; }
+      const e = takeDisk(dev, out); if (e) return E([e], 5, out);
+    }
+    return R(out);
+  };
+  C.vgcreate = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const [vg, ...devs] = posOf(a, ['-s']);
+    if (!vg || !devs.length) return E('  Please provide volume group name and physical volumes', 3);
+    if (!/^[\w.+-]+$/.test(vg)) return E(`  New volume group name "${vg}" is invalid.`, 3);
+    if (LV.vgs[vg] || vg === 'rl') return E(`  A volume group called ${vg} already exists.`, 5);
+    const out = [];
+    for (const dev of devs) { const e = takeDisk(dev, out); if (e) return E([e], 5, out); }
+    LV.vgs[vg] = { pvs: devs.map((x) => x.slice(5)), lvs: {} };
+    out.push(`  Volume group "${vg}" successfully created`);
+    return R(out);
+  };
+  C.vgextend = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const [vg, ...devs] = posOf(a, []);
+    if (!LV.vgs[vg]) return E(`  Volume group "${vg || ''}" not found`, 5);
+    if (!devs.length) return E('  Please enter physical volume(s)', 3);
+    const out = [];
+    for (const dev of devs) { const e = takeDisk(dev, out); if (e) return E([e], 5, out); }
+    LV.vgs[vg].pvs.push(...devs.map((x) => x.slice(5)));
+    out.push(`  Volume group "${vg}" successfully extended`);
+    return R(out);
+  };
+  C.lvcreate = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const name = optVal(a, '-n', '--name') || `lvol${Object.values(LV.vgs).reduce((t, g) => t + Object.keys(g.lvs).length, 0)}`;
+    const vg = posOf(a, ['-n', '--name', '-L', '--size', '-l', '--extents'])[0];
+    if (!vg) return E('  Please specify a volume group to use.', 3);
+    if (!LV.vgs[vg]) return E(`  Volume group "${vg}" not found`, 5);
+    if (LV.vgs[vg].lvs[name]) return E(`  Logical Volume "${name}" already exists in volume group "${vg}"`, 5);
+    const L = optVal(a, '-L', '--size'); const l = optVal(a, '-l', '--extents');
+    if (!L && !l) return E('  Please specify either size or extents', 3);
+    const size = L ? mib(L) : extentsArg(l, vg);
+    if (!size || Number.isNaN(size)) return E(`  Invalid argument for --size: ${L || l}`, 3);
+    if (size > vgFree(vg)) return E(`  Volume group "${vg}" has insufficient free space (${vgFree(vg) / 4} extents): ${size / 4} required.`, 5);
+    LV.vgs[vg].lvs[name] = { size, fs: null, fsSize: 0, files: null, uuid: null };
+    return R([`  Logical volume "${name}" created.`]);
+  };
+  const growFs = (b, out) => {
+    const lv = b.obj; if (!lv.fs || lv.fsSize === lv.size) return;
+    const mnt = isMounted(b.key);
+    out.push(`  File system ${lv.fs} found on ${b.key}${mnt ? ` mounted at ${mnt.target}` : ''}.`, `  Extending file system ${lv.fs} to ${gib(lv.size)} (${lv.size * 1048576} bytes) on ${b.key}...`);
+    if (lv.fs === 'xfs') out.push(`xfs_growfs ${b.mapper.replace('/mapper/', '/').replace(/-(\w+)$/, '/$1')}`, `data blocks changed from ${lv.fsSize * 256} to ${lv.size * 256}`);
+    else out.push(`resize2fs ${b.mapper}`, `The filesystem on ${b.mapper} is now ${lv.size * 256} (4k) blocks long.`);
+    out.push(`  Extended file system ${lv.fs} on ${b.key}.`);
+    lv.fsSize = lv.size;
+  };
+  C.lvextend = C.lvresize = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const target = posOf(a, ['-L', '--size', '-l', '--extents'])[0]; const b = blk(target || '');
+    if (!b || b.kind !== 'lv') return E(`  Failed to find logical volume "${target || ''}"`, 5);
+    const L = optVal(a, '-L', '--size'); const l = optVal(a, '-l', '--extents');
+    const cur = b.obj.size;
+    let size = L ? (L.startsWith('+') ? cur + mib(L.slice(1)) : mib(L)) : l ? extentsArg(l, b.vg, cur) : NaN;
+    if (Number.isNaN(size)) return E('  Please specify either size or extents but not both.', 3);
+    if (size <= cur) return E(`  New size given (${size / 4} extents) not larger than existing size (${cur / 4} extents)`, 5);
+    if (size - cur > vgFree(b.vg)) return E(`  Insufficient free space: ${(size - cur) / 4} extents needed, but only ${vgFree(b.vg) / 4} available (vgextend ${b.vg} /dev/sdc 처럼 디스크를 먼저 넣으세요)`, 5);
+    size = Math.ceil(size / 4) * 4;
+    b.obj.size = size;
+    const out = [`  Size of logical volume ${b.key} changed from ${gib(cur)} (${cur / 4} extents) to ${gib(size)} (${size / 4} extents).`, `  Logical volume ${b.key} successfully resized.`];
+    if (a.includes('-r') || a.includes('--resizefs')) growFs(b, out);
+    else if (b.obj.fs) out.push({ t: `(파일시스템은 아직 ${gib(b.obj.fsSize)} 그대로예요. ${b.obj.fs === 'xfs' ? `xfs_growfs ${isMounted(b.key)?.target || '마운트위치'}` : `resize2fs ${b.mapper}`} 로 늘리거나, 다음엔 lvextend -r 을 쓰세요)`, c: 'dim' });
+    return R(out);
+  };
+  C.lvreduce = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const b = blk(posOf(a, ['-L', '--size', '-l', '--extents'])[0] || '');
+    if (!b || b.kind !== 'lv') return E('  Failed to find logical volume', 5);
+    if (b.obj.fs === 'xfs') return E([`  File system xfs found on ${b.key}.`, '  File system reduce is required and not supported (xfs).', { t: '(xfs는 줄일 수 없어요. 백업 → 새로 만들기 → 복원이 유일한 방법입니다)', c: 'dim' }], 5);
+    if (b.obj.fs && !a.includes('-r')) return E([`  File system ${b.obj.fs} found on ${b.key}.`, '  File system reduce is required (see resize2fs or --resizefs.)'], 5);
+    const L = optVal(a, '-L', '--size'); const size = L && L.startsWith('-') ? b.obj.size - mib(L.slice(1)) : mib(L || '');
+    if (!size || Number.isNaN(size) || size >= b.obj.size || size <= 0) return E('  New size is not smaller than existing size.', 5);
+    if (b.obj.fs && isMounted(b.key)) return E(`  File system ${b.obj.fs} found on ${b.key} mounted at ${isMounted(b.key).target}. 줄이기 전에 umount 하세요.`, 5);
+    const cur = b.obj.size; b.obj.size = size; if (b.obj.fs) b.obj.fsSize = size;
+    return R([`  Size of logical volume ${b.key} changed from ${gib(cur)} (${cur / 4} extents) to ${gib(size)} (${size / 4} extents).`, `  Logical volume ${b.key} successfully resized.`]);
+  };
+  C.lvremove = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const b = blk(posOf(a, [])[0] || '');
+    if (!b || b.kind !== 'lv') return E('  Failed to find logical volume', 5);
+    if (isMounted(b.key)) return E(`  Logical volume ${b.key} contains a filesystem in use.`, 5);
+    const go = () => { delete LV.vgs[b.vg].lvs[b.lv]; return R([`  Logical volume "${b.lv}" successfully removed.`]); };
+    if (a.includes('-y') || a.includes('-f')) return go();
+    return R([], 0, { ask: { prompt: `Do you really want to remove active logical volume ${b.key}? [y/n]: `, handle: (ans) => (/^y/i.test(ans.trim()) ? go() : E(`  Logical volume ${b.lv} not removed.`, 5)) } });
+  };
+  C.vgremove = (a) => {
+    const r = lvmRoot(); if (r) return r;
+    const vg = posOf(a, [])[0];
+    if (!LV.vgs[vg]) return E(`  Volume group "${vg || ''}" not found`, 5);
+    if (Object.keys(LV.vgs[vg].lvs).length) return E(`  Volume group "${vg}" still contains ${Object.keys(LV.vgs[vg].lvs).length} logical volume(s). 먼저 lvremove 하세요.`, 5);
+    delete LV.vgs[vg]; return R([`  Volume group "${vg}" successfully removed`]);
+  };
+  C.pvs = () => {
+    const rows = [['/dev/sda2', 'rl', '<39.00g', '0 ']];
+    Object.keys(LV.disks).filter((d) => LV.disks[d].pv).forEach((d) => {
+      const vg = vgOf(d); let free = pvSize(d);
+      if (vg) { let used = vgUsed(vg); for (const p of LV.vgs[vg].pvs) { const take = Math.min(used, pvSize(p)); if (p === d) { free = pvSize(p) - take; break; } used -= take; } }
+      rows.push([`/dev/${d}`, vg || '', vg ? gsz(pvSize(d)) : gsz(LV.disks[d].size), vg ? (free ? gsz(free) : '0 ') : gsz(LV.disks[d].size)]);
+    });
+    return R(['  PV         VG     Fmt  Attr PSize   PFree  ', ...rows.map(([p, v, sz, f]) => `  ${pad(p, 10)} ${pad(v, 6)} lvm2 a--  ${sz.padStart(7)} ${f.padStart(7)}`)]);
+  };
+  C.vgs = () => R(['  VG     #PV #LV #SN Attr   VSize   VFree  ', ...Object.keys(LV.vgs).map((v) => `  ${pad(v, 6)} ${String(LV.vgs[v].pvs.length).padStart(3)} ${String(Object.keys(LV.vgs[v].lvs).length).padStart(3)}   0 wz--n- ${gsz(vgSize(v)).padStart(7)} ${(vgFree(v) ? gsz(vgFree(v)) : '0 ').padStart(6)}`), '  rl       1   2   0 wz--n- <39.00g     0 ']);
+  C.lvs = () => {
+    const rows = [];
+    Object.entries(LV.vgs).forEach(([v, g]) => Object.entries(g.lvs).forEach(([l, o]) => rows.push([l, v, `-wi-a${isMounted(`${v}/${l}`) ? 'o' : '-'}----`, gsz(o.size)])));
+    rows.push(['root', 'rl', '-wi-ao----', '35.00g'], ['swap', 'rl', '-wi-ao----', '4.00g']);
+    return R(['  LV     VG     Attr       LSize   Pool Origin Data%  Meta%  Move Log Cpy%Sync Convert', ...rows.map(([l, v, at, s]) => `  ${pad(l, 6)} ${pad(v, 6)} ${at} ${s.padStart(7)}`)]);
+  };
+  C.vgdisplay = (a) => {
+    const vg = posOf(a, [])[0] || Object.keys(LV.vgs)[0];
+    if (!LV.vgs[vg]) return E(`  Volume group "${vg || ''}" not found`, 5);
+    return R(['  --- Volume group ---', `  VG Name               ${vg}`, '  Format                lvm2', `  Cur LV                ${Object.keys(LV.vgs[vg].lvs).length}`, `  Cur PV                ${LV.vgs[vg].pvs.length}`, `  VG Size               ${gsz(vgSize(vg)).replace('g', ' GiB')}`, '  PE Size               4.00 MiB', `  Total PE              ${vgSize(vg) / 4}`, `  Alloc PE / Size       ${vgUsed(vg) / 4} / ${gib(vgUsed(vg))}`, `  Free  PE / Size       ${vgFree(vg) / 4} / ${gib(vgFree(vg))}`]);
+  };
+  const mkfs = (fs, a) => {
+    if (!isRoot()) return E(`mkfs.${fs}: cannot open ${posOf(a, ['-L'])[0] || ''}: Permission denied`, 1);
+    const dev = posOf(a, ['-L', '-t'])[0]; const b = blk(dev || '');
+    if (!dev) return E(`usage: mkfs.${fs} [options] device`, 1);
+    if (!b) return E(`mkfs.${fs}: cannot open ${dev}: No such file or directory`, 1);
+    if (b.kind === 'disk' && b.obj.pv) return E([`mkfs.${fs}: ${dev} appears to contain an existing filesystem (LVM2_member).`, `mkfs.${fs}: Use the -f option to force overwrite.`, { t: '(이 디스크는 LVM에 쓰고 있어요. 파일시스템은 LV(/dev/VG이름/LV이름)에 만드세요)', c: 'dim' }], 1);
+    if (isMounted(b.key)) return E(`mkfs.${fs}: ${dev} contains a mounted filesystem`, 1);
+    if (b.obj.fs && fs === 'xfs' && !a.includes('-f')) return E([`mkfs.xfs: ${dev} appears to contain an existing filesystem (${b.obj.fs}).`, 'mkfs.xfs: Use the -f option to force overwrite.'], 1);
+    const size = b.kind === 'disk' ? b.obj.size : b.obj.size;
+    Object.assign(b.obj, { fs, fsSize: size, files: {}, uuid: newUuid(dev) });
+    const blocks = size * 256;
+    if (fs === 'xfs') return R([`meta-data=${dev.padEnd(22)} isize=512    agcount=4, agsize=${blocks / 4} blks`, '         =                       sectsz=512   attr=2, projid32bit=1', '         =                       crc=1        finobt=1, sparse=1, rmapbt=0', '         =                       reflink=1    bigtime=1 inobtcount=1 nrext64=0', `data     =                       bsize=4096   blocks=${blocks}, imaxpct=25`, '         =                       sunit=0      swidth=0 blks', 'naming   =version 2              bsize=4096   ascii-ci=0, ftype=1', `log      =internal log           bsize=4096   blocks=${Math.min(16384, Math.max(2560, blocks / 160))}, version=2`, '         =                       sectsz=512   sunit=0 blks, lazy-count=1', 'realtime =none                   extsz=4096   blocks=0, rtextents=0']);
+    return R(['mke2fs 1.46.5 (30-Dec-2021)', `Creating filesystem with ${blocks} 4k blocks and ${size * 64} inodes`, `Filesystem UUID: ${b.obj.uuid}`, 'Allocating group tables: done', 'Writing inode tables: done', 'Creating journal (16384 blocks): done', 'Writing superblocks and filesystem accounting information: done']);
+  };
+  C['mkfs.xfs'] = (a) => mkfs('xfs', a);
+  C['mkfs.ext4'] = (a) => mkfs('ext4', a);
+  C.mkfs = (a) => { const t = optVal(a, '-t', '--type'); if (!['xfs', 'ext4'].includes(t)) return E('mkfs: 체험판은 -t xfs 또는 -t ext4 만 지원해요 (mkfs.xfs, mkfs.ext4 도 됩니다)', 1); return mkfs(t, a.filter((x, i) => x !== '-t' && a[i - 1] !== '-t')); };
+  C.wipefs = (a) => {
+    if (!isRoot()) return E('wipefs: Permission denied', 1);
+    const b = blk(posOf(a, [])[0] || ''); if (!b) return E('wipefs: 장치를 찾을 수 없어요', 1);
+    if (isMounted(b.key)) return E(`wipefs: error: ${b.mapper}: probing initialization failed: Device or resource busy`, 1);
+    if (b.kind === 'disk' && vgOf(b.key)) return E(`wipefs: ${b.mapper} 는 볼륨 그룹 ${vgOf(b.key)} 에 들어 있어요`, 1);
+    const had = b.obj.fs || (b.obj.pv ? 'LVM2_member' : null);
+    Object.assign(b.obj, { fs: null, fsSize: 0, files: null, uuid: null, pv: false });
+    return R(had && a.includes('-a') ? [`${b.mapper}: 4 bytes were erased at offset 0x00000000 (${had})`] : []);
+  };
+  C.blkid = (a) => {
+    const rows = [['/dev/sda1', 'UUID="3f1c2a7e-9b1d-4c55-8a4e-2d5e7b6a9c01" BLOCK_SIZE="512" TYPE="xfs" PARTUUID="a7c3e0b1-01"'], ['/dev/sda2', 'UUID="Qm3x7R-2bVd-lT9q-8KsW-cE4f-Zp1y-Hn6uJk" TYPE="LVM2_member" PARTUUID="a7c3e0b1-02"'], ['/dev/mapper/rl-root', 'UUID="9d1e4c2a-6b7f-4e3a-8c5d-2f1a0b9e8d7c" BLOCK_SIZE="512" TYPE="xfs"'], ['/dev/mapper/rl-swap', 'UUID="1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e" TYPE="swap"']];
+    Object.entries(LV.disks).forEach(([d, o]) => { if (o.pv) rows.push([`/dev/${d}`, `UUID="${uuid(d)}" TYPE="LVM2_member"`]); else if (o.fs) rows.push([`/dev/${d}`, `UUID="${o.uuid}" BLOCK_SIZE="512" TYPE="${o.fs}"`]); });
+    Object.entries(LV.vgs).forEach(([v, g]) => Object.entries(g.lvs).forEach(([l, o]) => { if (o.fs) rows.push([`/dev/mapper/${v}-${l}`, `UUID="${o.uuid}" BLOCK_SIZE="512" TYPE="${o.fs}"`]); }));
+    const want = posOf(a, ['-s', '-o']);
+    if (!want.length) return R(rows.map(([d, v]) => `${d}: ${v}`));
+    const out = [];
+    want.forEach((w) => { const b = blk(w); const key = b ? b.mapper : w; const row = rows.find(([d]) => d === key); if (row) out.push(`${w}: ${row[1]}`); });
+    return out.length ? R(out) : E([], 2);
+  };
+  C.xfs_growfs = (a) => {
+    const t = posOf(a, [])[0] || '';
+    const tp = '/' + resolve(t).join('/');
+    const m = S.mounts.find((x) => x.dev && (x.target === tp || x.src === t || blk(t)?.key === x.dev));
+    if (!m || m.type !== 'xfs') return E(`xfs_growfs: ${t} is not a mounted XFS filesystem`, 1);
+    const b = blk(m.src); const o = b.obj;
+    const out = [`meta-data=${m.src.padEnd(22)} isize=512    agcount=4, agsize=${(o.fsSize * 256) / 4} blks`, `data     =                       bsize=4096   blocks=${o.fsSize * 256}, imaxpct=25`];
+    if (o.size > o.fsSize) { out.push(`data blocks changed from ${o.fsSize * 256} to ${o.size * 256}`); o.fsSize = o.size; }
+    return R(out);
+  };
+  C.resize2fs = (a) => {
+    const b = blk(posOf(a, [])[0] || '');
+    if (!b || b.obj.fs !== 'ext4') return E(`resize2fs: Bad magic number in super-block while trying to open ${posOf(a, [])[0] || ''}`, 1);
+    if (b.obj.size === b.obj.fsSize) return R([`The filesystem is already ${b.obj.size * 256} (4k) blocks long.  Nothing to do!`]);
+    b.obj.fsSize = b.obj.size;
+    return R(['resize2fs 1.46.5 (30-Dec-2021)', `Filesystem at ${b.mapper} is mounted on ${isMounted(b.key)?.target || '-'}; on-line resizing required`, `The filesystem on ${b.mapper} is now ${b.obj.size * 256} (4k) blocks long.`]);
+  };
+
+  // ---------- NFS ----------
+  const parseExports = () => (getNode(['etc', 'exports'])?.content || '').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => {
+    const [path, ...cl] = l.split(/\s+/);
+    return { path: path.replace(/\/$/, '') || '/', clients: cl.map((c) => { const m = c.match(/^([^(]*)(?:\((.*)\))?$/); return { host: m[1] || '*', opts: m[2] || 'ro' }; }) };
+  });
+  const fullOpts = (o) => {
+    const set = o.split(',');
+    return [set.includes('async') ? 'async' : 'sync', 'wdelay', 'hide', 'no_subtree_check', 'sec=sys', set.includes('rw') ? 'rw' : 'ro', 'secure', set.includes('no_root_squash') ? 'no_root_squash' : 'root_squash', 'no_all_squash'].join(',');
+  };
+  C.exportfs = (a) => {
+    if (!isRoot()) return E('exportfs: could not open /var/lib/nfs/.etab.lock for locking: errno 13 (Permission denied)', 1);
+    const fl = new Set(a.filter((x) => /^-[a-z]+$/.test(x)).flatMap((x) => x.slice(1).split('')));
+    if (fl.has('u')) { S.exports = []; return R([]); }
+    if (fl.has('r') || fl.has('a')) {
+      const list = parseExports(); const out = []; const err = [];
+      list.forEach((e) => {
+        if (!getNode(e.path.split('/').filter(Boolean))) { err.push(`exportfs: Failed to stat ${e.path}: No such file or directory`); return; }
+        if (fl.has('v')) e.clients.forEach((c) => out.push(`exporting ${c.host}:${e.path}`));
+      });
+      S.exports = list.filter((e) => getNode(e.path.split('/').filter(Boolean)));
+      if (!list.length) out.push({ t: '(/etc/exports 가 비어 있어요. 예: echo "/srv/share 192.0.2.0/24(rw,sync)" >> /etc/exports)', c: 'dim' });
+      return err.length ? E(err, 1, out) : R(out);
+    }
+    const cur = S.exports || [];
+    return R(cur.flatMap((e) => e.clients.map((c) => (fl.has('v') ? `${pad(e.path, 16)}\t${c.host}(${fullOpts(c.opts)})` : `${pad(e.path, 16)}\t${c.host}`))));
+  };
+  const localHost = (h) => ['localhost', '127.0.0.1', S.hostname, 'rocky', ...N.cons.filter((c) => c.active && c.addr).map((c) => c.addr.split('/')[0])].includes(h);
+  C.showmount = (a) => {
+    const host = posOf(a, [])[0] || 'localhost';
+    if (!localHost(host)) return E(`clnt_create: RPC: Unknown host (체험판은 이 서버(localhost)의 NFS만 볼 수 있어요)`, 1);
+    if (!S.services['nfs-server']?.active) return E('clnt_create: RPC: Program not registered', 1);
+    const cur = S.exports || [];
+    return R([`Export list for ${host}:`, ...cur.map((e) => `${pad(e.path, 16)} ${e.clients.map((c) => c.host).join(',')}`)]);
+  };
+  const baseSystemctl = C.systemctl;
+  C.systemctl = (a, stdin) => {
+    const r = baseSystemctl(a, stdin);
+    if (a.some((x) => /^nfs-server(\.service)?$/.test(x)) && S.services['nfs-server']?.active && a.some((x) => ['start', 'restart', 'reload', 'enable'].includes(x))) S.exports = parseExports().filter((e) => getNode(e.path.split('/').filter(Boolean)));
+    return r;
+  };
+  function mountNfs(src, tp, tn, opts) {
+    const [host, rpath] = src.split(':');
+    if (!installed('nfs-utils')) return E(`mount: ${tp}: bad option; for several filesystems (e.g. nfs, cifs) you might need a /sbin/mount.<type> helper program. (dnf install -y nfs-utils)`, 32);
+    if (!localHost(host)) return E(`mount.nfs: Failed to resolve server ${host}: Name or service not known (체험판은 localhost 의 NFS만 연결할 수 있어요)`, 32);
+    if (!S.services['nfs-server']?.active) return E('mount.nfs: Connection refused', 32);
+    const exp = (S.exports || []).find((e) => e.path === (rpath.replace(/\/$/, '') || '/'));
+    if (!exp) return E(`mount.nfs: access denied by server while mounting ${src}${parseExports().some((e) => e.path === rpath.replace(/\/$/, '')) ? ' (/etc/exports 를 고친 뒤 exportfs -r 을 했는지 확인하세요)' : ''}`, 32);
+    if (S.mounts.find((m) => m.target === tp)) return E(`mount.nfs: ${tp} is busy or already mounted`, 32);
+    const dn = getNode(exp.path.split('/').filter(Boolean));
+    S.mounts.push({ src, target: tp, type: 'nfs4', nfs: true, opts: `${opts && /ro/.test(opts) ? 'ro' : 'rw'},relatime,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,local_lock=none`, saved: tn.children });
+    tn.children = dn.children;
+    return R([]);
+  }
+  function mountDev(b, tp, tn, opts) {
+    const on = isMounted(b.key);
+    if (on) return E(`mount: ${tp}: ${b.mapper} already mounted on ${on.target}.`, 32);
+    if (S.mounts.find((m) => m.target === tp)) return E(`mount: ${tp}: mount point already in use.`, 32);
+    if (b.kind === 'disk' && b.obj.pv) return E(`mount: ${tp}: unknown filesystem type 'LVM2_member'. (LVM 디스크는 LV를 마운트하세요)`, 32);
+    if (!b.obj.fs) return E([`mount: ${tp}: wrong fs type, bad option, bad superblock on ${b.mapper}, missing codepage or helper program, or other error.`, { t: `(아직 파일시스템이 없어요. 먼저 mkfs.xfs ${b.mapper.replace('/mapper/', '/').replace(/-(\w+)$/, '/$1')})`, c: 'dim' }], 32);
+    b.obj.files ||= {};
+    S.mounts.push({ src: b.mapper, dev: b.key, target: tp, type: b.obj.fs, opts: b.obj.fs === 'xfs' ? 'rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota' : 'rw,relatime,seclabel', saved: tn.children });
+    tn.children = b.obj.files;
+    void opts;
+    return R([]);
+  }
+
   // ---------- 스왑 ----------
   const sizeOf = (s) => { const m = String(s).match(/^(\d+)([KMGT]?)i?B?$/i); if (!m) return NaN; return +m[1] * ({ '': 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3, T: 1024 ** 4 })[m[2].toUpperCase()]; };
-  const gib = (b) => (b >= 1024 ** 3 ? `${+(b / 1024 ** 3).toFixed(1)} GiB` : `${Math.round(b / 1024 ** 2)} MiB`);
+  const gibB = (b) => (b >= 1024 ** 3 ? `${+(b / 1024 ** 3).toFixed(1)} GiB` : `${Math.round(b / 1024 ** 2)} MiB`);
   const newFile = (path, bytes) => {
     const parts = resolve(path); const d = getNode(parts.slice(0, -1));
     if (!d || d.type !== 'dir') return `${path}: No such file or directory`;
@@ -483,7 +816,7 @@ export function installOps(ctx) {
     if (bs * count > 64 * 1024 ** 3) return E('dd: 체험판에서는 64G 까지만 만들 수 있어요', 1);
     const e = newFile(o.of, bs * count); if (e) return E(`dd: failed to open '${o.of}': ${e.split(': ').pop()}`, 1);
     const b = bs * count;
-    return R([`${count}+0 records in`, `${count}+0 records out`, `${b} bytes (${(b / 1e9).toFixed(1)} GB, ${gib(b)}) copied, ${(b / 7e8).toFixed(2)} s, 700 MB/s`]);
+    return R([`${count}+0 records in`, `${count}+0 records out`, `${b} bytes (${(b / 1e9).toFixed(1)} GB, ${gibB(b)}) copied, ${(b / 7e8).toFixed(2)} s, 700 MB/s`]);
   };
   C.fallocate = (a) => {
     const li = a.indexOf('-l'); const size = sizeOf(a[li + 1] || ''); const path = a.filter((x, i) => !x.startsWith('-') && i !== li + 1)[0];
@@ -498,9 +831,9 @@ export function installOps(ctx) {
     const n = swapFile(p); if (!n || n.type !== 'file') return E(`mkswap: cannot open ${p}: No such file or directory`, 1);
     n.swap = true;
     const bytes = (n.size || 0) - 4096;
-    return R([`Setting up swapspace version 1, size = ${gib(n.size || 0)} (${bytes} bytes)`, `no label, UUID=${uuid(p)}`], 0, n.mode !== '600' ? { err: [`mkswap: ${p}: insecure permissions 0${n.mode}, fix with: chmod 0600 ${p}`] } : {});
+    return R([`Setting up swapspace version 1, size = ${gibB(n.size || 0)} (${bytes} bytes)`, `no label, UUID=${uuid(p)}`], 0, n.mode !== '600' ? { err: [`mkswap: ${p}: insecure permissions 0${n.mode}, fix with: chmod 0600 ${p}`] } : {});
   };
-  const swapTable = () => ['NAME      TYPE      SIZE USED PRIO', '/dev/dm-1 partition   4G   0B   -2', ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gib(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)];
+  const swapTable = () => ['NAME      TYPE      SIZE USED PRIO', '/dev/dm-1 partition   4G   0B   -2', ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gibB(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)];
   C.swapon = (a) => {
     if (!a.length || a.includes('--show') || a.includes('-s')) return R(a.includes('-s') ? ['Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority', '/dev/dm-1                               partition\t4153340\t\t0\t\t-2', ...S.swaps.map((s, i) => `${pad(s.path, 40)}file\t\t${Math.round(s.size / 1024)}\t\t0\t\t-${i + 3}`)] : swapTable());
     if (!isRoot()) return E(`swapon: ${a[0]}: swapon failed: Operation not permitted`, 1);

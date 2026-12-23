@@ -70,6 +70,46 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   ok(s, 'umount /mnt/iso', 'cd / 후 umount');
 }
 
+// ---------- LVM·NFS 오류 안내 ----------
+{
+  const s = sh();
+  s.exec('sudo -i');
+  bad(s, 'pvcreate /dev/sda', /No device found.*OS가 쓰는/, 'OS 디스크 pvcreate 막기');
+  ok(s, 'vgcreate vg1 /dev/sdb', 'vgcreate 가 PV 자동 생성');
+  bad(s, 'lvcreate -n big -L 30G vg1', /insufficient free space/, 'VG보다 큰 LV');
+  ok(s, 'lvcreate -n lv1 -L 5G vg1');
+  s.exec('mkdir /x');
+  bad(s, 'mount /dev/vg1/lv1 /x', /wrong fs type[\s\S]*mkfs\.xfs/, 'mkfs 전에 mount');
+  ok(s, 'mkfs.xfs /dev/vg1/lv1');
+  bad(s, 'mkfs.xfs /dev/vg1/lv1', /Use the -f option/, '이미 있는 파일시스템 덮어쓰기 방지');
+  ok(s, 'mount /dev/mapper/vg1-lv1 /x', '/dev/mapper 경로로 mount');
+  ok(s, 'echo data > /x/a.txt');
+  ok(s, 'lvextend -L +2G /dev/vg1/lv1', '-r 없이 lvextend');
+  check(/^\/dev\/mapper\/vg1-lv1\s+5\.0G/m.test(ok(s, 'df -h /x')), '-r 없으면 df 는 그대로 5G');
+  check(/data blocks changed/.test(ok(s, 'xfs_growfs /x')), 'xfs_growfs 로 늘리기');
+  check(/^\/dev\/mapper\/vg1-lv1\s+7\.0G/m.test(ok(s, 'df -h /x')), 'xfs_growfs 후 7G');
+  bad(s, 'lvreduce -L -1G /dev/vg1/lv1', /not supported \(xfs\)/, 'xfs 줄이기 거절');
+  bad(s, 'lvremove -y /dev/vg1/lv1', /in use/, '마운트 중 lvremove 거절');
+  ok(s, 'umount /x');
+  check(!/a\.txt/.test(ok(s, 'ls /x')), 'umount 하면 파일이 안 보임');
+  ok(s, 'mount /dev/vg1/lv1 /x');
+  check(/a\.txt/.test(ok(s, 'ls /x')), '다시 mount 하면 파일이 그대로');
+  const uuidLine = ok(s, 'blkid /dev/vg1/lv1'); const u = (uuidLine.match(/UUID="([^"]+)"/) || [])[1];
+  check(!!u, 'blkid UUID');
+  ok(s, 'umount /x'); ok(s, `echo "UUID=${u} /x xfs defaults 0 0" >> /etc/fstab`); ok(s, 'mount -a', 'fstab UUID= 로 mount -a');
+  check(/vg1-lv1.*\/x/.test(ok(s, 'lsblk')), 'lsblk 에 LV와 마운트 위치');
+  check(/vg1\s+1\s+1/.test(ok(s, 'vgs')), 'vgs');
+  bad(s, 'mount -t nfs localhost:/srv/none /mnt', /mount\.nfs: Connection refused|helper program/, 'NFS 서버 없이 mount');
+  ok(s, 'dnf install -y nfs-utils'); ok(s, 'mkdir -p /srv/a'); ok(s, 'systemctl enable --now nfs-server');
+  ok(s, 'echo "/srv/a *(rw)" >> /etc/exports');
+  s.exec('mkdir -p /mnt/a');
+  bad(s, 'mount -t nfs localhost:/srv/a /mnt/a', /access denied[\s\S]*exportfs -r/, 'exportfs -r 안 하고 mount');
+  ok(s, 'exportfs -r'); ok(s, 'mount -t nfs localhost:/srv/a /mnt/a');
+  ok(s, 'echo shared > /srv/a/f.txt');
+  check(ok(s, 'cat /mnt/a/f.txt') === 'shared', 'NFS 로 붙인 폴더에서 서버 파일이 보임');
+  check(/\(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash\)/.test(ok(s, 'exportfs -v')), 'exportfs -v 기본 옵션');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;
@@ -119,6 +159,8 @@ for (const d of DRILLS) {
     check(/Swap:\s+6\.0Gi/.test(ok(s, 'free -h')), 'free -h 스왑 6.0Gi');
     check(/\/swapfile\s+file\s+2G/.test(ok(s, 'swapon --show')), 'swapon --show');
   }
+  if (!broken && id === 'lvm-add-extend') check(/^\/dev\/mapper\/datavg-datalv\s+15G/m.test(ok(s, 'df -h /data')), 'LVM 연습 끝나면 /data 15G');
+  if (!broken && id === 'nfs-share') check(/localhost:\/srv\/share on \/mnt\/nfs type nfs4/.test(ok(s, 'mount')), 'NFS 마운트 목록');
   if (!broken && id === 'web-server-firewall') check(/hello from web01/.test(ok(s, 'curl localhost')), 'curl 로 첫 페이지');
   // 대체 명령도 셸에서 되는지 (새 셸에서 그 단계 직전까지 진행 후)
   d.steps.forEach((st, i) => (st.alt || []).forEach((alt) => {

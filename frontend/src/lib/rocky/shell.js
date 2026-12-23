@@ -34,7 +34,9 @@ export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill systemctl journalctl'],
-  ['디스크/마운트', 'mount umount lsblk df free dd fallocate mkswap swapon swapoff'],
+  ['디스크/마운트', 'mount umount lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
+  ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
   ['보안/계정', 'firewall-cmd getenforce setenforce sestatus useradd userdel usermod groupadd passwd su sudo'],
@@ -920,7 +922,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     for (const x of a) {
       let m;
       if ((m = x.match(/^--(add|remove)-service=(.+)$/))) {
-        const known = ['http', 'https', 'ssh', 'ftp', 'mysql', 'nfs', 'dns', 'ntp', 'samba', 'cockpit', 'dhcpv6-client'];
+        const known = ['http', 'https', 'ssh', 'ftp', 'mysql', 'nfs', 'nfs3', 'rpc-bind', 'mountd', 'dns', 'ntp', 'samba', 'cockpit', 'dhcpv6-client'];
         if (!known.includes(m[2])) return E(`Error: INVALID_SERVICE: '${m[2]}' not among existing services`, 101);
         const has = svcList.includes(m[2]);
         if (m[1] === 'add') { if (has) out.push(`Warning: ALREADY_ENABLED: ${m[2]}`); else svcList.push(m[2]); }
