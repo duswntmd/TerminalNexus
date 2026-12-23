@@ -183,3 +183,9 @@
 .tl-logbox { min-width: 0; overflow-x: auto; }
 .tl-logbox .tl-table td.tl-wrap { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .tl-logclasses { grid-template-columns: repeat(2, 1fr); } }
+
+/* YAML ↔ JSON */
+.tl-row-tight { display: flex; gap: 0.4rem; }
+.tl-snippet { margin: 0.5rem 0 0; font-size: 0.8rem; }
+.tl-error ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+.tl-seg-row .tl-inline { display: inline-flex; align-items: center; margin-left: auto; color: var(--tn-text-2); font-size: 0.88rem; }

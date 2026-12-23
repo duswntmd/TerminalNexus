@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   buildNginx, formatDuration, nextRuns, octalToPerms, parseCidr, parseCron, permsToOctal,
@@ -586,6 +586,76 @@ export const LogTool = () => {
         </>
       )}
       <p className="tl-note">{t('tools.logs.privacy')}</p>
+    </>
+  );
+};
+
+/* ── YAML ↔ JSON ── */
+const YAML_SAMPLE = `services:
+  web:
+    image: nginx:1.27
+    ports:
+      - "8080:80"
+    environment:
+      DEBUG: no
+    restart: unless-stopped
+`;
+
+export const YamlTool = () => {
+  const { t } = useTranslation();
+  const [mode, setMode] = useState('y2j');
+  const [text, setText] = useState(YAML_SAMPLE);
+  const [indent, setIndent] = useState(2);
+  const [lib, setLib] = useState(null);
+  // js-yaml 은 이 도구를 열 때만 받는다
+  useEffect(() => { import('./yamlLogic').then(setLib); }, []);
+  const r = useMemo(() => {
+    if (!lib || !text.trim()) return null;
+    return mode === 'y2j' ? lib.yamlToJson(text, indent) : lib.jsonToYaml(text, indent);
+  }, [lib, text, mode, indent]);
+  const swap = () => {
+    if (r?.ok) setText(r.output);
+    setMode((m) => (m === 'y2j' ? 'j2y' : 'y2j'));
+  };
+  return (
+    <>
+      <div className="tl-seg-row" role="radiogroup" aria-label={t('tools.yaml.mode')}>
+        {['y2j', 'j2y'].map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} className={`tl-copy ${mode === m ? 'is-on' : ''}`} onClick={() => setMode(m)}>{t(`tools.yaml.${m}`)}</button>
+        ))}
+        <label className="tl-inline">
+          {t('tools.yaml.indent')}
+          <select value={indent} onChange={(e) => setIndent(Number(e.target.value))}>{[2, 4].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+        </label>
+      </div>
+      <label className="tl-field">
+        <span>{mode === 'y2j' ? 'YAML' : 'JSON'}</span>
+        <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} spellCheck="false" wrap="off" />
+      </label>
+      {!lib && <p className="tl-note">{t('tools.yaml.loading')}</p>}
+      {r && !r.ok && (
+        <div className="tl-error" role="alert">
+          {r.error.line ? t('tools.yaml.error_at', { line: r.error.line, column: r.error.column }) : t('tools.yaml.error')} {r.error.message}
+          {r.error.snippet && <pre className="tl-pre tl-snippet"><code>{r.error.snippet}</code></pre>}
+        </div>
+      )}
+      {r?.ok && (
+        <>
+          {r.docs > 1 && <p className="tl-note">{t('tools.yaml.docs', { count: r.docs })}</p>}
+          {r.gotchas?.length > 0 && (
+            <div className="tl-error" role="status">
+              {t('tools.yaml.gotcha_title')}
+              <ul>{r.gotchas.map((g) => <li key={g.line}>{t(`tools.yaml.gotcha_${g.kind}`, { line: g.line, value: g.value })}</li>)}</ul>
+            </div>
+          )}
+          <div className="tl-code-head">
+            <h3 className="tl-sub">{mode === 'y2j' ? 'JSON' : 'YAML'}</h3>
+            <div className="tl-row-tight"><button type="button" className="tl-copy" onClick={swap}>{t('tools.yaml.swap')}</button><Copy text={r.output} /></div>
+          </div>
+          <pre className="tl-pre"><code>{r.output}</code></pre>
+        </>
+      )}
+      <p className="tl-note">{t('tools.yaml.note')}</p>
     </>
   );
 };

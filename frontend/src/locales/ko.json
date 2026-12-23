@@ -1259,6 +1259,42 @@
           "a": "http 블록에 log_format 을 정의하고 끝에 $request_time $upstream_response_time 을 붙인 뒤, server 블록의 access_log 에 그 형식 이름을 지정합니다. request_time 은 클라이언트까지 포함한 전체 시간, upstream_response_time 은 백엔드가 응답한 시간입니다."
         }
       ]
+    },
+    "yaml": {
+      "name": "YAML ↔ JSON 변환·검사",
+      "desc": "YAML을 JSON으로, JSON을 YAML로 바꾸고 문법 오류의 줄·칸을 알려 줘요. compose·쿠버네티스 파일에서 yes·no, 0755 같은 값이 다르게 읽히는 함정도 짚어 줘요.",
+      "mode": "변환 방향",
+      "y2j": "YAML → JSON",
+      "j2y": "JSON → YAML",
+      "indent": "들여쓰기",
+      "loading": "변환기를 불러오는 중…",
+      "error": "문법 오류:",
+      "error_at": "{{line}}번째 줄 {{column}}번째 칸:",
+      "docs_one": "문서 {{count}}개",
+      "docs_other": "--- 로 나뉜 문서 {{count}}개를 배열로 바꿨어요.",
+      "swap": "결과로 반대 변환",
+      "gotcha_title": "오래된 YAML 1.1 도구(PyYAML, Go yaml.v2 등)에서는 다르게 읽힐 수 있는 값이 있어요. 문자열이면 따옴표로 감싸세요.",
+      "gotcha_bool": "{{line}}번째 줄 {{value}}: 참·거짓(true/false)으로 읽힐 수 있음",
+      "gotcha_number": "{{line}}번째 줄 {{value}}: 8진수나 60진수 숫자로 읽힐 수 있음",
+      "note": "YAML 1.2 규칙(js-yaml)으로 읽습니다. 같은 키가 두 번 나오거나 탭으로 들여쓰면 오류로 알려 줍니다. 입력은 서버로 보내지 않습니다.",
+      "guide": [
+        {
+          "q": "YAML에서 가장 흔한 오류는?",
+          "a": "들여쓰기에 탭을 쓰거나 같은 단계의 칸 수가 다를 때, 콜론 뒤에 띄어쓰기를 빠뜨렸을 때(key:value), 같은 키를 두 번 적었을 때입니다. 오류가 난 줄보다 한두 줄 위가 원인인 경우가 많습니다."
+        },
+        {
+          "q": "yes, no, on 이 왜 문제인가요?",
+          "a": "YAML 1.1에서는 따옴표 없는 yes·no·on·off가 참·거짓으로 읽힙니다. 나라 코드 NO(노르웨이)가 false가 되는 사례가 유명합니다. 1.2에서는 true·false만 참·거짓이지만, 쓰는 도구가 어느 쪽인지 모를 때는 문자열을 따옴표로 감싸는 것이 안전합니다."
+        },
+        {
+          "q": "포트 22:22 나 권한 0755 는 어떻게 쓰나요?",
+          "a": "\"22:22\", \"0755\" 처럼 따옴표로 감쌉니다. YAML 1.1은 22:22를 60진수 1342로, 0755를 8진수 493으로 읽을 수 있습니다."
+        },
+        {
+          "q": "--- 는 무엇인가요?",
+          "a": "한 파일에 여러 YAML 문서를 넣을 때의 구분선입니다. 쿠버네티스 매니페스트에서 Deployment와 Service를 한 파일에 둘 때 자주 씁니다. 이 도구는 여러 문서를 JSON 배열로 바꿉니다."
+        }
+      ]
     }
   },
   "cert": {

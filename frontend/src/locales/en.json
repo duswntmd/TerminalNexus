@@ -1265,6 +1265,42 @@
           "a": "Define a log_format in the http block ending with $request_time $upstream_response_time, then name that format in the server block access_log. request_time is the whole request including the client; upstream_response_time is how long the backend took."
         }
       ]
+    },
+    "yaml": {
+      "name": "YAML ↔ JSON converter",
+      "desc": "Convert YAML to JSON and back, with the line and column of syntax errors. It also flags values like yes, no and 0755 that older tools read differently in compose and Kubernetes files.",
+      "mode": "Direction",
+      "y2j": "YAML → JSON",
+      "j2y": "JSON → YAML",
+      "indent": "Indent",
+      "loading": "Loading the converter…",
+      "error": "Syntax error:",
+      "error_at": "Line {{line}}, column {{column}}:",
+      "docs_one": "{{count}} document",
+      "docs_other": "{{count}} documents separated by --- were turned into an array.",
+      "swap": "Convert the result back",
+      "gotcha_title": "Some values may be read differently by older YAML 1.1 tools (PyYAML, Go yaml.v2). Quote them if they are strings.",
+      "gotcha_bool": "Line {{line}} {{value}}: may become a boolean",
+      "gotcha_number": "Line {{line}} {{value}}: may become an octal or base-60 number",
+      "note": "Parsed with YAML 1.2 rules (js-yaml). Duplicate keys and tab indentation are reported as errors. Nothing is sent to a server.",
+      "guide": [
+        {
+          "q": "What are the most common YAML errors?",
+          "a": "Tabs in indentation, uneven spaces at the same level, a missing space after the colon (key:value), and the same key written twice. The real cause is often a line or two above the reported one."
+        },
+        {
+          "q": "Why are yes, no and on a problem?",
+          "a": "In YAML 1.1, unquoted yes, no, on and off are booleans; the country code NO (Norway) turning into false is a famous example. YAML 1.2 only treats true and false as booleans, but when you do not know which version a tool uses, quote your strings."
+        },
+        {
+          "q": "How do I write port 22:22 or mode 0755?",
+          "a": "Quote them: \"22:22\" and \"0755\". YAML 1.1 can read 22:22 as base-60 1342 and 0755 as octal 493."
+        },
+        {
+          "q": "What is ---?",
+          "a": "It separates several YAML documents in one file, as when a Kubernetes manifest holds a Deployment and a Service together. This tool turns multiple documents into a JSON array."
+        }
+      ]
     }
   },
   "cert": {

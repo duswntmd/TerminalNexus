@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { ChmodTool, ComposeTool, CronTool, HttpStatusTool, LogTool, NginxTool, PortsTool, RaidTool, SubnetTool, SystemdTool, TransferTool } from './ToolPanels';
+import { ChmodTool, ComposeTool, CronTool, HttpStatusTool, LogTool, NginxTool, PortsTool, RaidTool, SubnetTool, SystemdTool, TransferTool, YamlTool } from './ToolPanels';
 import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RandomTool, RegexTool, TimestampTool } from './DevToolPanels';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
@@ -11,6 +11,7 @@ import './Tools.css';
 
 const TOOLS = [
   { id: 'json', group: 'dev', glyph: '{}', Panel: JsonTool },
+  { id: 'yaml', group: 'dev', glyph: 'y:', Panel: YamlTool },
   { id: 'encode', group: 'dev', glyph: 'b64', Panel: EncodeTool },
   { id: 'jwt', group: 'dev', glyph: 'JWT', Panel: JwtTool },
   { id: 'timestamp', group: 'dev', glyph: 'UTC', Panel: TimestampTool },
