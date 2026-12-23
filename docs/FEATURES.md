@@ -43,6 +43,7 @@
 | 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 150문제, 늘릴 때는 `omok-puzzles-gen.mjs 300 --append 씨앗`으로 번호 유지) |
 | 리버시 | `/play/reversi` | 3단계 | ✓ | ✓ | [reversi/RULES.md](../frontend/src/pages/play/reversi/RULES.md) |
 | 체커 | `/play/checkers` | 3단계 | ✓ | ✓ | [checkers/RULES.md](../frontend/src/pages/play/checkers/RULES.md). 온라인(`?mode=online`)은 리버시 온라인과 같은 방식: 서버 `domain/checkers`(`CheckersRules`가 `engine.js`와 같은 규칙으로 수 검사), STOMP `/app/checkers/room/{id}/action` (START·MOVE{from,path}·RESIGN·REMATCH·CHAT·LEAVE), 한 수 15·30·60초, 재대국은 흑백 바꿈 |
+| 스도쿠 | `/play/sudoku` | 4단계 | - | - | 혼자 하기만. `sudoku/engine.js`: 답이 하나뿐인지 확인하며 칸을 뚫는 생성기, 쉬움·보통은 싱글 기법만으로 풀림·어려움·최고는 안 풀림을 보장(`sudoku-test.mjs`). 오늘의 문제는 날짜 시드라 모두 같은 문제. 진행·최고 기록은 localStorage(`tn.sudoku.*`) |
 | 고스톱 맞고 | `/play/gostop` | ✓ | | ✓ | [gostop/RULES.md](../frontend/src/pages/play/gostop/RULES.md) (가상 포인트) |
 | 섯다 | `/play/seotda` | 1~3명 | | 2~4명 | [seotda/RULES.md](../frontend/src/pages/play/seotda/RULES.md) (가상 포인트) |
 | 강화 | `/forge` | | | 필요 | 무기 +20까지, 랭킹 |

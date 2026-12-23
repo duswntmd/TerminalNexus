@@ -169,6 +169,14 @@ add({
 });
 
 add({
+  url: '/play/sudoku',
+  title: ko.sudoku.meta_title,
+  desc: ko.sudoku.meta_desc,
+  body: `<h1>${esc(ko.sudoku.title)}</h1><p>${esc(ko.sudoku.meta_desc)}</p>
+<h2>${esc(ko.sudoku.rules_title)}</h2><ul>${ko.sudoku.rules.map(([n, d]) => `<li><b>${esc(n)}</b>: ${esc(d)}</li>`).join('')}</ul>`,
+});
+
+add({
   url: '/cert',
   title: ko.cert.meta_title,
   desc: ko.cert.meta_desc,

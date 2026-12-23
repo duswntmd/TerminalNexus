@@ -33,6 +33,7 @@ const GostopPage = lazyPage(() => import("./pages/play/gostop/GostopPage"));
 const SeotdaPage = lazyPage(() => import("./pages/play/seotda/SeotdaPage"));
 const OmokPage = lazyPage(() => import("./pages/play/omok/OmokPage"));
 const ReversiPage = lazyPage(() => import("./pages/play/reversi/ReversiPage"));
+const SudokuPage = lazyPage(() => import("./pages/play/sudoku/SudokuPage"));
 const CheckersPage = lazyPage(() => import("./pages/play/checkers/CheckersPage"));
 const RockyLinuxPage = lazyPage(() => import("./pages/play/RockyLinuxPage"));
 const LottoPage = lazyPage(() => import("./pages/lotto/LottoPage"));
@@ -188,6 +189,7 @@ const AppContent = () => {
           <Route path="/play/omok" element={<OmokPage />} />
           <Route path="/play/reversi" element={<ReversiPage />} />
           <Route path="/play/checkers" element={<CheckersPage />} />
+          <Route path="/play/sudoku" element={<SudokuPage />} />
           <Route path="/play/linux" element={<><NavMeta id="linux" path="/play/linux" /><RockyLinuxPage /></>} />
           <Route path="/lotto" element={<LottoPage />} />
           <Route path="/tools" element={<ToolsPage />} />

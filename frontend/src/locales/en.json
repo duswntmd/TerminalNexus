@@ -258,6 +258,13 @@
             "login": false
           },
           {
+            "icon": "🔢",
+            "name": "Sudoku",
+            "desc": "Sudoku with a single solution, from easy to expert. A daily puzzle shared by everyone, notes, undo, hints and auto-save.",
+            "path": "/play/sudoku",
+            "login": false
+          },
+          {
             "icon": "🤖",
             "name": "ARC Raiders Info",
             "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
@@ -613,6 +620,10 @@
     "lyricquiz": {
       "name": "Lyrics Quiz",
       "desc": "Hear the hook, fill in the missing lyric"
+    },
+    "sudoku": {
+      "name": "Sudoku",
+      "desc": "Four levels and a daily puzzle, with notes and hints"
     }
   },
   "home": {
@@ -3880,5 +3891,69 @@
     "chat_ph": "Chat",
     "login_need": "Multiplayer needs a login to keep scores and rankings. Solo play works without one.",
     "login_join": "Log in to join"
+  },
+  "sudoku": {
+    "title": "Sudoku",
+    "meta_title": "Sudoku - TerminalNexus | Free online sudoku, 4 levels and a daily puzzle",
+    "meta_desc": "Free sudoku in your browser with no install. Four levels from easy to expert, a new daily puzzle, notes, undo, hints, mistake highlighting and auto-save. Every puzzle has exactly one solution.",
+    "subtitle": "Fill the 9×9 grid with the digits 1 to 9. Every puzzle has exactly one solution, and your progress is saved in this browser.",
+    "level": "Level",
+    "levels": {
+      "easy": "Easy",
+      "easy_desc": "About 40 clues, basic techniques only",
+      "normal": "Normal",
+      "normal_desc": "About 31 clues, basic techniques only",
+      "hard": "Hard",
+      "hard_desc": "About 28 clues, needs candidate elimination",
+      "expert": "Expert",
+      "expert_desc": "About 25 clues, deep reasoning"
+    },
+    "best": "Best {{time}}",
+    "daily": "Daily puzzle ({{date}}) — the same puzzle for everyone today",
+    "daily_tag": "Daily {{date}}",
+    "start": "Start",
+    "resume": "Resume ({{level}}, {{time}})",
+    "mistakes": "Mistakes {{n}}",
+    "hints_used": "Hints {{n}}",
+    "time": "Time",
+    "board_label": "Sudoku board",
+    "cell_label": "Row {{r}}, column {{c}}: {{v}}",
+    "empty": "empty",
+    "num_label": "Enter {{n}}, {{left}} left",
+    "undo": "Undo",
+    "erase": "Erase",
+    "notes": "Notes",
+    "hint": "Hint",
+    "show_errors": "Show wrong digits in red",
+    "new_game": "New game",
+    "again": "Another at this level",
+    "view_board": "View board",
+    "done": "Solved!",
+    "done_detail": "Time {{time}} · mistakes {{mistakes}} · hints {{hints}}",
+    "new_best": "New best time for this level!",
+    "keys": "Keyboard: 1–9 to enter, Backspace to erase, arrows to move, N to toggle notes, Ctrl+Z to undo",
+    "rules_title": "Rules and tips",
+    "rules": [
+      [
+        "Rules",
+        "Each row, each column and each 3×3 box outlined in bold must contain the digits 1 to 9 exactly once."
+      ],
+      [
+        "Getting started",
+        "Look at the fullest rows and boxes first. If a cell can hold only one digit, fill it in (naked single)."
+      ],
+      [
+        "Hidden spots",
+        "If 7 can go in only one cell of a box, that cell is 7 even if it has other candidates (hidden single)."
+      ],
+      [
+        "Notes",
+        "From Hard up, note the candidates and eliminate them one by one. Entering a correct digit removes it from the notes in the same row, column and box."
+      ],
+      [
+        "Hints and records",
+        "A hint fills the selected cell (or a random empty one). Best times per level are kept in this browser."
+      ]
+    ]
   }
 }

@@ -83,6 +83,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/compose-test.mjs` | docker run → compose 변환 (셸 따옴표, 옵션별 변환, 결과 YAML을 js-yaml로 다시 읽어 확인) |
 | `node scripts/log-test.mjs` | 접속 로그 분석기 (combined 형식, 이스케이프된 따옴표, 응답 시간, 5만 줄 속도) |
 | `node scripts/yaml-test.mjs` | YAML ↔ JSON 변환 (오류 줄, 중복 키, 여러 문서, YAML 1.1 함정 표시, 왕복) |
+| `node scripts/sudoku-test.mjs [--quick]` | 스도쿠 풀이, 답 하나뿐, 난이도별 힌트 수와 풀이 기법 조건, 시드 재현 |
 | `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기·새 글 분량, 내부 IP 없음)과 사이트 검색 결과 |
 | `node scripts/auth-test.mjs` | 토큰 갱신: 동시에 401이 여러 개 나도 갱신은 한 번, 429·네트워크 오류에 로그아웃하지 않음, 진짜 만료면 로그인 화면 |
 | `node src/pages/play/gostop/test/engine.test.mjs` | 고스톱 엔진 (`selfplay.test.mjs`는 AI끼리 자동 대전) |
