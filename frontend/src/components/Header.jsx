@@ -13,7 +13,7 @@ function MenuPanel({ items, t, onPick, wide }) {
   return (
     <div className={`hd-panel ${wide ? 'wide' : ''}`} role="menu">
       {items.map((it) => (
-        <Link key={it.key} to={it.path} className="hd-panel-item" role="menuitem" onClick={onPick}>
+        <Link key={it.key} to={it.path} className="hd-panel-item" role="menuitem" onClick={onPick} title={t(`nav.${it.key}.desc`)}>
           <span className="hd-glyph" aria-hidden="true">{it.glyph}</span>
           <span className="hd-panel-text">
             <span className="hd-panel-name">
