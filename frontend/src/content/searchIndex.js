@@ -1,10 +1,12 @@
-// 사이트 안 검색. 서버 없이 화면에서만 동작한다 (메뉴, 도구, 학습 글, 규칙 글).
+// 사이트 안 검색. 서버 없이 화면에서만 동작한다 (메뉴, 도구, 학습 글, 절차서, 규칙 글).
 // t: i18next의 t 함수 (시험에서는 ko.json으로 만든 함수를 넘긴다).
 import { ALL_NAV } from '../nav.js';
 import { ARTICLES } from './articles.js';
 import { RULE_GUIDES } from './rules.js';
+import { PLAYBOOKS } from './playbooks.js';
+import { DRILLS } from './drills.js';
 
-export const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
+export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
 
 const blockText = (b) => {
   if (b.h) return b.h;
@@ -25,6 +27,14 @@ export const buildIndex = (t) => [
   })),
   ...ARTICLES.map((a) => ({
     type: 'article', path: `/learn/${a.slug}`, title: a.title, desc: a.desc, text: a.body.map(blockText).join('\n'),
+  })),
+  ...PLAYBOOKS.map((p) => ({
+    type: 'playbook', path: `/playbook/${p.slug}`, title: p.title, desc: p.desc,
+    text: [...p.when, ...p.before.map((x) => x.text), ...p.steps.flatMap((s) => [s.title, s.why, s.code]), ...p.pitfalls].join('\n'),
+  })),
+  ...DRILLS.map((d) => ({
+    type: 'drill', path: `/drill/${d.slug}`, title: d.title, desc: d.desc,
+    text: d.steps.flatMap((s) => [s.cmd, s.desc, s.why || '']).join('\n'),
   })),
   ...RULE_GUIDES.map((g) => ({
     type: 'rules', path: `/rules/${g.slug}`, title: g.title, desc: g.desc,

@@ -24,8 +24,6 @@
     "admin": "Admin"
   },
   "main": {
-    "badge": "👾 Developer's Toy Sandbox",
-    "hero_desc": "It's not a real Linux terminal, but it's way more fun!\nForge RPG, Fruit AI, chat, and mini-games\nare packed into one terminal-themed sandbox for bored developers.",
     "stat_1_label": "🍎 Fruit AI Sweetness",
     "stat_1_val": "100%",
     "stat_2_label": "⚔️ Max Upgrade Tier",
@@ -41,8 +39,8 @@
     "stock_card_sub": "Virtual price simulator",
     "stock_receiving": "Receiving quotes...",
     "cli_badge": "💻 INTERACTIVE CLI TERMINAL",
-    "meta_title": "TerminalNexus | Community & mini-game playground",
-    "meta_desc": "A terminal-style playground for developers: free board, live chat, mock stock trading, Janggi, lotto results, forge and typing games — all free.",
+    "meta_title": "TerminalNexus | Linux and server guides with infra tools",
+    "meta_desc": "Free Linux and server guides, dev and infra tools (nginx, cron, YAML, subnet), Linux certification practice and an in-browser Linux shell. Board games and a community for a break.",
     "won": "₩{{v}}",
     "lotto": {
       "title_1": "Draw this week's",
@@ -133,31 +131,73 @@
   },
   "guide": {
     "title": "About TerminalNexus",
-    "subtitle": "A terminal-themed playground for developers.\nCommunity and mini games, all in one place.",
+    "subtitle": "A Korean site for learning Linux and servers by doing.\nGuides, tools and certification practice come first, with games and a community for a break.",
     "features_title": "What can you do here?",
     "login_required": "Login required",
     "groups": [
       {
-        "name": "Community",
+        "name": "Learn & Tools",
         "items": [
           {
+            "icon": "📚",
+            "name": "Server guides",
+            "desc": "Commands and concepts for server work",
+            "path": "/learn",
+            "login": false
+          },
+          {
             "icon": "📋",
-            "name": "Free Board",
-            "desc": "Post text, images and videos, and discuss with comments and replies. Like or dislike posts.",
-            "path": "/freeboard",
+            "name": "Runbooks",
+            "desc": "Step-by-step server tasks: nginx, HTTPS, deploys, DB moves, incidents",
+            "path": "/playbook",
+            "login": false
+          },
+          {
+            "icon": "⌨️",
+            "name": "Command drills",
+            "desc": "Type real task sequences (bonding, local repos, swap) until you remember them",
+            "path": "/drill",
+            "login": false
+          },
+          {
+            "icon": "🎓",
+            "name": "Linux certification practice",
+            "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
+            "path": "/cert",
+            "login": false
+          },
+          {
+            "icon": "🧰",
+            "name": "Dev and infra tools",
+            "desc": "JSON, JWT, regex and hash tools plus subnet, RAID, cron, chmod and nginx tools.",
+            "path": "/tools",
+            "login": false
+          },
+          {
+            "icon": "🍎",
+            "name": "Fruit AI",
+            "desc": "Ask about the benefits of fruits and Gemini AI answers.",
+            "path": "/fruit-ai",
             "login": true
           },
           {
-            "icon": "💬",
-            "name": "Live Chat",
-            "desc": "Public chat, an anonymous room, and whispers with /w nickname.",
-            "path": "/chat",
-            "login": true
+            "icon": "🎱",
+            "name": "Lotto results",
+            "desc": "Korean Lotto 6/45 results updated weekly, statistics, saved numbers with result alerts, and a generator.",
+            "path": "/lotto",
+            "login": false
+          },
+          {
+            "icon": "🌤️",
+            "name": "Weather",
+            "desc": "See hourly and weekly weather for your location right on the home page.",
+            "path": "/",
+            "login": false
           }
         ]
       },
       {
-        "name": "Play",
+        "name": "Take a break: games",
         "items": [
           {
             "icon": "📈",
@@ -258,6 +298,13 @@
             "login": false
           },
           {
+            "icon": "🔢",
+            "name": "Sudoku",
+            "desc": "Sudoku with a single solution, from easy to expert. A daily puzzle shared by everyone, notes, undo, hints and auto-save.",
+            "path": "/play/sudoku",
+            "login": false
+          },
+          {
             "icon": "🤖",
             "name": "ARC Raiders Info",
             "desc": "Unofficial ARC Raiders database: 26 weapons, 38 materials, 50 quests, workshop upgrades, traders, ARC weak points, maps and updates, all searchable and cross-linked with sources and check dates.",
@@ -267,49 +314,21 @@
         ]
       },
       {
-        "name": "Tools",
+        "name": "Community",
         "items": [
           {
-            "icon": "📚",
-            "name": "Server guides",
-            "desc": "Commands and concepts for server work",
-            "path": "/learn",
-            "login": false
-          },
-          {
-            "icon": "🎓",
-            "name": "Linux certification practice",
-            "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
-            "path": "/cert",
-            "login": false
-          },
-          {
-            "icon": "🧰",
-            "name": "Dev and infra tools",
-            "desc": "JSON, JWT, regex and hash tools plus subnet, RAID, cron, chmod and nginx tools.",
-            "path": "/tools",
-            "login": false
-          },
-          {
-            "icon": "🍎",
-            "name": "Fruit AI",
-            "desc": "Ask about the benefits of fruits and Gemini AI answers.",
-            "path": "/fruit-ai",
+            "icon": "📋",
+            "name": "Free Board",
+            "desc": "Post text, images and videos, and discuss with comments and replies. Like or dislike posts.",
+            "path": "/freeboard",
             "login": true
           },
           {
-            "icon": "🎱",
-            "name": "Lotto results",
-            "desc": "Korean Lotto 6/45 results updated weekly, statistics, saved numbers with result alerts, and a generator.",
-            "path": "/lotto",
-            "login": false
-          },
-          {
-            "icon": "🌤️",
-            "name": "Weather",
-            "desc": "See hourly and weekly weather for your location right on the home page.",
-            "path": "/",
-            "login": false
+            "icon": "💬",
+            "name": "Live Chat",
+            "desc": "Public chat, an anonymous room, and whispers with /w nickname.",
+            "path": "/chat",
+            "login": true
           }
         ]
       }
@@ -358,7 +377,7 @@
     "privacy": "Privacy Policy",
     "name": "Name (initials)",
     "nickname": "Nickname",
-    "desc": "A terminal-flavored playground for developers. Board, chat, mini games and a Linux lab in one place.",
+    "desc": "Free Linux and server guides, dev and infra tools and certification practice, with games and a community for a break.",
     "host": "Built and run by one person",
     "sitemap": "Site map",
     "site": "Site",
@@ -503,13 +522,14 @@
       "firewall": "Permanently allow http in the firewall",
       "curl": "Check the web server response",
       "user": "Create a user and add to wheel"
-    }
+    },
+    "tip4": "To practice real tasks (bonding, local repos, swap) step by step:"
   },
   "nav": {
     "groups": {
       "community": "Community",
       "play": "Games & Labs",
-      "tools": "Tools"
+      "tools": "Learn & Tools"
     },
     "freeboard": {
       "name": "Free Board",
@@ -613,18 +633,30 @@
     "lyricquiz": {
       "name": "Lyrics Quiz",
       "desc": "Hear the hook, fill in the missing lyric"
+    },
+    "sudoku": {
+      "name": "Sudoku",
+      "desc": "Four levels and a daily puzzle, with notes and hints"
+    },
+    "playbook": {
+      "name": "Runbooks",
+      "desc": "Step-by-step server tasks: nginx, HTTPS, deploys, DB moves, incidents"
+    },
+    "drill": {
+      "name": "Command drills",
+      "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     }
   },
   "home": {
-    "title_1": "A developer playground",
-    "title_2": "you explore by command",
-    "lead": "A free board and live chat, mini games like mock stocks, Janggi and Forge, plus a Linux shell that runs in your browser.",
-    "lead_try": "Type ls in the terminal on the right.",
-    "lead_try_m": "Type ls in the terminal below.",
+    "title_1": "Learn Linux and servers",
+    "title_2": "by doing",
+    "lead": "Practical server guides, infra tools like nginx, cron and YAML, and Linux certification practice in one place. The guides come from running this very site on a single Raspberry Pi.",
+    "lead_try": "Type rocky in the terminal on the right to open a Linux shell.",
+    "lead_try_m": "Type rocky in the terminal below to open a Linux shell.",
     "cta_join": "Sign up free",
     "cta_board": "Go to the board",
     "cta_explore": "See what is here",
-    "note": "Most games and the Linux lab work without an account.",
+    "note": "Guides, tools and the Linux shell work without signing in.",
     "chips": "Tap to run",
     "rack_title": "What you can do here",
     "rack_sub": "Green light: open to everyone. Amber light: log in first.",
@@ -652,12 +684,19 @@
     "weather_ip": "Approximate location",
     "weather_gps": "Your current location",
     "term": {
-      "intro1": "Type ls for the feature list, or a path like /forge to jump there.",
+      "intro1": "Type ls to list features, or a path (e.g. /learn) to go there.",
       "intro2": "Type rocky to open a Linux shell right here.",
       "help_more": "Also: rocky  clear  whoami  login  join",
       "not_found": "command not found. Try ls.",
       "aria": "Terminal command input"
-    }
+    },
+    "cta_learn": "Read the guides",
+    "cta_tools": "Browse tools",
+    "rack_play": "Take a break: games",
+    "guides_title": "Latest guides",
+    "guides_more": "All guides",
+    "guides_ops": "Field notes",
+    "guides_basics": "Server basics"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
@@ -1226,6 +1265,81 @@
           "a": "No. The conversion runs entirely in your browser. Still, take care when sharing screens with passwords in a command, and move secrets into an env_file in compose."
         }
       ]
+    },
+    "logs": {
+      "name": "nginx access log analyzer",
+      "desc": "Paste or open an nginx or Apache access.log to see status codes, top paths and IPs, 5xx per minute and slow requests. The log never leaves your browser.",
+      "input": "Access log (combined format)",
+      "file": "Open file",
+      "clear": "Clear",
+      "none": "No readable lines. Check that it is the default nginx (combined) format.",
+      "summary": "Read {{parsed}} of {{total}} lines. {{size}} sent, {{bots}} look like bots or scripts.",
+      "range": "Period: {{from}} to {{to}}",
+      "truncated": "Only the first {{max}} lines were analyzed. Trim big files on the server with tail -n 200000.",
+      "bad": "Skipped {{n}} lines in another format. Example:",
+      "status": "Status codes",
+      "err_minutes": "Minutes with most 5xx",
+      "errors": "Error (4xx/5xx) paths",
+      "paths": "Top paths",
+      "ips": "Top IPs",
+      "slow": "Slow requests (response time)",
+      "uas": "Top User-Agents",
+      "no_rt": "The log has no response times, so slow requests are not shown. Add $request_time to the end of your nginx log_format.",
+      "privacy": "Everything runs in your browser. Logs contain visitor IPs, so take care when sharing your screen.",
+      "guide": [
+        {
+          "q": "How do I get the log from the server?",
+          "a": "Copy the output of sudo tail -n 20000 /var/log/nginx/access.log, or download the file with scp and use Open file. Older logs are access.log.1, and compressed ones can be read with zcat access.log.2.gz."
+        },
+        {
+          "q": "502s suddenly rose. Where do I start?",
+          "a": "Find when it began in the 5xx-per-minute table, then check deploy times and app logs (docker logs, journalctl) for that moment. If one path dominates, look at that API; if every path fails, the app was probably down or restarting."
+        },
+        {
+          "q": "Lots of 404s for paths I do not recognize.",
+          "a": "Paths like /wp-login.php, /.env and /phpmyadmin come from automated vulnerability scans. A 404 means no harm, but confirm files like .env really do not open, and add fail2ban or nginx limits if the volume is high."
+        },
+        {
+          "q": "How do I log response times?",
+          "a": "Define a log_format in the http block ending with $request_time $upstream_response_time, then name that format in the server block access_log. request_time is the whole request including the client; upstream_response_time is how long the backend took."
+        }
+      ]
+    },
+    "yaml": {
+      "name": "YAML ↔ JSON converter",
+      "desc": "Convert YAML to JSON and back, with the line and column of syntax errors. It also flags values like yes, no and 0755 that older tools read differently in compose and Kubernetes files.",
+      "mode": "Direction",
+      "y2j": "YAML → JSON",
+      "j2y": "JSON → YAML",
+      "indent": "Indent",
+      "loading": "Loading the converter…",
+      "error": "Syntax error:",
+      "error_at": "Line {{line}}, column {{column}}:",
+      "docs_one": "{{count}} document",
+      "docs_other": "{{count}} documents separated by --- were turned into an array.",
+      "swap": "Convert the result back",
+      "gotcha_title": "Some values may be read differently by older YAML 1.1 tools (PyYAML, Go yaml.v2). Quote them if they are strings.",
+      "gotcha_bool": "Line {{line}} {{value}}: may become a boolean",
+      "gotcha_number": "Line {{line}} {{value}}: may become an octal or base-60 number",
+      "note": "Parsed with YAML 1.2 rules (js-yaml). Duplicate keys and tab indentation are reported as errors. Nothing is sent to a server.",
+      "guide": [
+        {
+          "q": "What are the most common YAML errors?",
+          "a": "Tabs in indentation, uneven spaces at the same level, a missing space after the colon (key:value), and the same key written twice. The real cause is often a line or two above the reported one."
+        },
+        {
+          "q": "Why are yes, no and on a problem?",
+          "a": "In YAML 1.1, unquoted yes, no, on and off are booleans; the country code NO (Norway) turning into false is a famous example. YAML 1.2 only treats true and false as booleans, but when you do not know which version a tool uses, quote your strings."
+        },
+        {
+          "q": "How do I write port 22:22 or mode 0755?",
+          "a": "Quote them: \"22:22\" and \"0755\". YAML 1.1 can read 22:22 as base-60 1342 and 0755 as octal 493."
+        },
+        {
+          "q": "What is ---?",
+          "a": "It separates several YAML documents in one file, as when a Kubernetes manifest holds a Deployment and a Service together. This tool turns multiple documents into a JSON array."
+        }
+      ]
     }
   },
   "cert": {
@@ -1325,7 +1439,8 @@
     "link_janggi": "Janggi beginner guide (Korean)",
     "link_chess": "Chess beginner guide (Korean)",
     "link_checkers": "Checkers beginner guide (Korean)",
-    "link_chess_mates": "7 basic checkmate patterns"
+    "link_chess_mates": "7 basic checkmate patterns",
+    "link_sudoku": "How to solve sudoku: singles, notes, pointing and pairs (Korean)"
   },
   "share": {
     "label": "Share",
@@ -2908,11 +3023,16 @@
     "examples": "nginx, JWT, cron, swap, subnet, RAID",
     "none": "No results for \"{{q}}\".",
     "none_tip": "Try fewer or different words. For posts by users, see",
-    "count": "{{n}} found"
+    "count": "{{n}} found",
+    "type_playbook": "Runbooks",
+    "type_drill": "Drills"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
-    "ko_only_switch": "Switch to Korean"
+    "ko_only_switch": "Switch to Korean",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_failed": "Copy failed"
   },
   "janggi": {
     "meta_title": "Janggi (Korean chess) - TerminalNexus | AI and online",
@@ -3157,7 +3277,8 @@
     "local_best": "Best in this browser",
     "daily": "Daily course",
     "practice_cat": "Practice · {{cat}}",
-    "sound": "Key sounds"
+    "sound": "Key sounds",
+    "drill_note": "To memorize real task sequences instead of speed:"
   },
   "stock": {
     "meta_title": "Mock Stock Exchange - TerminalNexus",
@@ -3805,5 +3926,164 @@
     "chat_ph": "Chat",
     "login_need": "Multiplayer needs a login to keep scores and rankings. Solo play works without one.",
     "login_join": "Log in to join"
+  },
+  "sudoku": {
+    "title": "Sudoku",
+    "meta_title": "Sudoku - TerminalNexus | Free online sudoku, 4 levels and a daily puzzle",
+    "meta_desc": "Free sudoku in your browser with no install. Four levels from easy to expert, a new daily puzzle, notes, undo, hints, mistake highlighting and auto-save. Every puzzle has exactly one solution.",
+    "subtitle": "Fill the 9×9 grid with the digits 1 to 9. Every puzzle has exactly one solution, and your progress is saved in this browser.",
+    "level": "Level",
+    "levels": {
+      "easy": "Easy",
+      "easy_desc": "About 40 clues, basic techniques only",
+      "normal": "Normal",
+      "normal_desc": "About 31 clues, basic techniques only",
+      "hard": "Hard",
+      "hard_desc": "About 28 clues, needs candidate elimination",
+      "expert": "Expert",
+      "expert_desc": "About 25 clues, deep reasoning"
+    },
+    "best": "Best {{time}}",
+    "daily": "Daily puzzle ({{date}}) — the same puzzle for everyone today",
+    "daily_tag": "Daily {{date}}",
+    "start": "Start",
+    "resume": "Resume ({{level}}, {{time}})",
+    "mistakes": "Mistakes {{n}}",
+    "hints_used": "Hints {{n}}",
+    "time": "Time",
+    "board_label": "Sudoku board",
+    "cell_label": "Row {{r}}, column {{c}}: {{v}}",
+    "empty": "empty",
+    "num_label": "Enter {{n}}, {{left}} left",
+    "undo": "Undo",
+    "erase": "Erase",
+    "notes": "Notes",
+    "hint": "Hint",
+    "show_errors": "Show wrong digits in red",
+    "new_game": "New game",
+    "again": "Another at this level",
+    "view_board": "View board",
+    "done": "Solved!",
+    "done_detail": "Time {{time}} · mistakes {{mistakes}} · hints {{hints}}",
+    "new_best": "New best time for this level!",
+    "keys": "Keyboard: 1–9 to enter, Backspace to erase, arrows to move, N to toggle notes, Ctrl+Z to undo",
+    "rules_title": "Rules and tips",
+    "rules": [
+      [
+        "Rules",
+        "Each row, each column and each 3×3 box outlined in bold must contain the digits 1 to 9 exactly once."
+      ],
+      [
+        "Getting started",
+        "Look at the fullest rows and boxes first. If a cell can hold only one digit, fill it in (naked single)."
+      ],
+      [
+        "Hidden spots",
+        "If 7 can go in only one cell of a box, that cell is 7 even if it has other candidates (hidden single)."
+      ],
+      [
+        "Notes",
+        "From Hard up, note the candidates and eliminate them one by one. Entering a correct digit removes it from the notes in the same row, column and box."
+      ],
+      [
+        "Hints and records",
+        "A hint fills the selected cell (or a random empty one). Best times per level are kept in this browser."
+      ]
+    ]
+  },
+  "playbook": {
+    "title": "Runbooks",
+    "meta_title": "Runbooks - Linux server tasks step by step | TerminalNexus",
+    "meta_desc": "Step-by-step runbooks for new server setup, nginx changes, HTTPS certificates, Spring Boot services, MySQL migration, full disks and Docker deploys with rollback.",
+    "subtitle": "Keep these open while doing real server work. Every runbook follows the same order, every command has a copy button, and your step checkmarks stay in this browser.",
+    "flow_label": "Runbook order",
+    "area_label": "Area",
+    "areas": {
+      "all": "All",
+      "server": "Server basics",
+      "web": "Web server & HTTPS",
+      "deploy": "Deploy",
+      "db": "Database",
+      "incident": "Incidents"
+    },
+    "risk": {
+      "low": "Low risk",
+      "mid": "Take care",
+      "high": "High risk"
+    },
+    "minutes": "About {{n}} min",
+    "when": "When to use",
+    "before": "Pre-checks",
+    "steps": "Steps",
+    "verify": "Verify",
+    "rollback": "Roll back",
+    "pitfalls": "Common pitfalls",
+    "expect": "Expected",
+    "step_done": "Done",
+    "progress": "{{done}}/{{total}} steps done",
+    "reset": "Clear checks",
+    "related": "Related",
+    "related_learn": "Guide",
+    "related_tool": "Tool",
+    "more": "More runbooks"
+  },
+  "drill": {
+    "title": "Command drills",
+    "meta_title": "Command drills - learn bonding, local repos and swap by typing | TerminalNexus",
+    "meta_desc": "Type real admin task sequences step by step: network bonding, ISO local repo, createrepo_c, swap file, static IP, web server, first git push. Commands run in an in-browser Linux shell.",
+    "subtitle": "Practice a whole task from start to finish, one command at a time. The hard part of server work is the order and the options. Repeat the same task at three levels until you can type it without looking.",
+    "level_1": "Copy",
+    "level_2": "Fill blanks",
+    "level_3": "From memory",
+    "level_1_desc": "Type the command while looking at it. Correct characters turn green, wrong ones red.",
+    "level_2_desc": "Key parts such as options are hidden. Type the whole command.",
+    "level_3_desc": "Only the task is shown. Hints (blanks, then answer) are available, and the answer appears after 3 misses.",
+    "level_label": "Level",
+    "area_label": "Area",
+    "areas": {
+      "all": "All",
+      "network": "Network",
+      "package": "Packages & repos",
+      "disk": "Disk",
+      "service": "Services",
+      "dev": "Dev tools"
+    },
+    "shell_badge": "Live shell",
+    "steps_n": "{{n}} commands",
+    "stars": "{{n}} of 3 levels passed",
+    "foot": "Other practice:",
+    "foot_racer": "command typing race (speed)",
+    "foot_shell": "in-browser Linux shell (free play)",
+    "foot_playbook": "runbooks",
+    "progress": "{{done}}/{{total}}",
+    "miss": "misses {{n}}",
+    "hints": "hints {{n}}",
+    "shell_note": "# Commands you type really run in a practice Rocky Linux shell inside your browser, and the output shows here.",
+    "target": "Command to type",
+    "diff_at": "Differs from character {{n}}.",
+    "left": "({{n}} more before the answer shows)",
+    "input_label": "Command input",
+    "enter": "Run (Enter)",
+    "hint_mask": "Hint: show blanks",
+    "hint_full": "Show answer",
+    "restart": "Restart",
+    "done_title": "{{level}} complete",
+    "time": "Time",
+    "miss_label": "Misses",
+    "hints_label": "Hints",
+    "cleared": "Level passed.",
+    "not_cleared": "Hints were used, so no pass was recorded. Try once more without hints.",
+    "best": "New best time.",
+    "next_level": "Next: {{level}}",
+    "again": "Again",
+    "try_shell": "Try freely in the Linux shell",
+    "sheet": "Command sheet",
+    "sheet_note": "Skim it before or after practice. Keep it closed at the From memory level.",
+    "sheet_open": "Show {{n}} commands",
+    "related": "Related",
+    "rel_playbook": "Runbook",
+    "rel_learn": "Guide",
+    "rel_tool": "Tool",
+    "pb_link": "Drill"
   }
 }

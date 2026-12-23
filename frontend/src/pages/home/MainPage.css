@@ -101,6 +101,7 @@
 .panel-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
 .panel-more { font-size: 0.84rem; color: var(--tn-text-2); text-decoration: none; }
 .panel-more:hover { color: var(--tn-tape); }
+@media (pointer: coarse) { .panel-more { display: inline-block; padding: 8px 0 8px 12px; margin: -8px 0; } }
 .panel-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .panel-empty { margin: auto 0; padding: 1.2rem 0; color: var(--tn-text-2); font-size: 0.92rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; }
 .panel-empty p { margin: 0; }
@@ -215,3 +216,18 @@
   .wx-days { grid-template-columns: repeat(7, minmax(44px, 1fr)); overflow-x: auto; }
   .wx-temp { font-size: 3rem; }
 }
+
+/* 새로 올라온 학습 글 */
+.hm-guides { padding: 3.2rem 0 0; }
+.hm-guides-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+.hm-guide { display: flex; flex-direction: column; gap: 0.45rem; height: 100%; box-sizing: border-box; padding: 1.05rem 1.1rem; background: var(--tn-panel); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius-lg); color: var(--tn-text); text-decoration: none; transition: border-color 0.15s, transform 0.15s; }
+a.hm-guide:hover, a.hm-guide:focus-visible { border-color: var(--tn-tape); transform: translateY(-2px); }
+.hm-guide strong { font-size: 1rem; line-height: 1.45; }
+.hm-guide-desc { color: var(--tn-text-2); font-size: 0.86rem; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hm-guide time { margin-top: auto; font: 0.75rem var(--tn-mono); color: var(--tn-text-3); }
+.hm-guide-tag { align-self: flex-start; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: var(--tn-blue); background: rgba(121, 184, 255, 0.12); }
+.hm-guide-tag.ops { color: var(--tn-led); background: rgba(61, 220, 132, 0.12); }
+.hm-guide.is-skeleton { min-height: 150px; background: var(--tn-panel); opacity: 0.5; }
+@media (max-width: 900px) { .hm-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .hm-guides-grid { grid-template-columns: 1fr; } .hm-guides { padding-top: 2.2rem; } }
+@media (prefers-reduced-motion: reduce) { a.hm-guide:hover { transform: none; } }

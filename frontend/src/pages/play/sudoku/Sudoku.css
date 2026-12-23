@@ -1,0 +1,76 @@
+/* ── 스도쿠 (사이트 토큰 --tn-* 사용) ── */
+.sd-page { min-height: calc(100vh - var(--tn-header-h)); background: var(--tn-bg-deep); color: var(--tn-text); font-family: var(--tn-font); padding: 10px 12px 48px; box-sizing: border-box; }
+
+/* 설정 */
+.sd-setup { width: min(620px, 100%); margin: 24px auto 0; display: flex; flex-direction: column; gap: 14px; padding: 24px; background: var(--tn-panel); border: 1px solid var(--tn-line); border-radius: var(--tn-radius-lg); box-sizing: border-box; }
+.sd-setup h1 { margin: 0; font-size: 1.6rem; }
+.sd-sub { margin: 0; color: var(--tn-text-2); line-height: 1.6; }
+.sd-label { font-size: 0.85rem; font-weight: 700; color: var(--tn-text-2); }
+.sd-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sd-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel-2); color: var(--tn-text); font: 700 0.95rem var(--tn-font); text-align: left; cursor: pointer; }
+.sd-choice small { font-weight: 500; font-size: 0.74rem; color: var(--tn-text-2); line-height: 1.35; }
+.sd-choice .sd-best { color: var(--tn-led); font-family: var(--tn-mono); }
+.sd-choice.is-active { border-color: var(--tn-tape); box-shadow: 0 0 0 1px var(--tn-tape) inset; }
+.sd-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.sd-check.small { font-size: 0.85rem; color: var(--tn-text-2); }
+.sd-check input { width: 18px; height: 18px; accent-color: var(--tn-tape); }
+.sd-setup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.sd-panel { border-top: 1px solid var(--tn-line-soft); padding-top: 10px; color: var(--tn-text-2); }
+.sd-panel summary { cursor: pointer; font-weight: 700; color: var(--tn-text); }
+.sd-panel ul { margin: 8px 0 0; padding-left: 1.2rem; line-height: 1.7; }
+
+/* 버튼 */
+.sd-btn { padding: 9px 12px; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel-2); color: var(--tn-text); font: 700 0.9rem var(--tn-font); cursor: pointer; }
+.sd-btn:hover:not(:disabled) { border-color: var(--tn-text-3); }
+.sd-btn:disabled { opacity: 0.45; cursor: default; }
+.sd-btn.primary { background: var(--tn-tape); border-color: var(--tn-tape); color: #1b1d22; }
+.sd-btn.big { padding: 12px 18px; font-size: 1rem; }
+.sd-btn.is-on { border-color: var(--tn-tape); color: var(--tn-tape); }
+.sd-link { border: 0; background: none; color: var(--tn-text-2); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; }
+
+/* 경기 */
+.sd-play { width: min(520px, 100%, max(300px, calc(100dvh - var(--tn-header-h) - 250px))); margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.sd-bar { display: flex; align-items: center; gap: 14px; font-size: 0.85rem; color: var(--tn-text-2); }
+.sd-bar strong { color: var(--tn-text); font-size: 1rem; }
+.sd-bar em { margin-left: 6px; font-style: normal; font-size: 0.75rem; color: var(--tn-tape); }
+.sd-time { margin-left: auto; font: 700 1rem var(--tn-mono); color: var(--tn-text); }
+
+.sd-board-wrap { position: relative; }
+.sd-board { display: grid; grid-template-columns: repeat(9, 1fr); aspect-ratio: 1; width: 100%; border: 2px solid var(--tn-text-2); border-radius: 6px; overflow: hidden; background: var(--tn-panel); user-select: none; }
+.sd-cell { position: relative; display: flex; align-items: center; justify-content: center; padding: 0; min-width: 0; border: 0; border-right: 1px solid var(--tn-line); border-bottom: 1px solid var(--tn-line); background: transparent; color: var(--tn-blue); font: 600 clamp(1.05rem, 5.2vw, 1.6rem) var(--tn-font); cursor: pointer; }
+.sd-cell:nth-child(9n) { border-right: 0; }
+.sd-cell:nth-child(n+73) { border-bottom: 0; }
+.sd-cell.br { border-right: 2px solid var(--tn-text-2); }
+.sd-cell.bb { border-bottom: 2px solid var(--tn-text-2); }
+.sd-cell.given { color: var(--tn-text); font-weight: 800; }
+.sd-cell.peer { background: rgba(255, 255, 255, 0.04); }
+.sd-cell.same { background: rgba(242, 193, 78, 0.18); }
+.sd-cell.sel { background: rgba(242, 193, 78, 0.34); }
+.sd-cell.wrong { color: var(--tn-red); }
+.sd-cell:focus-visible { outline: 2px solid var(--tn-tape); outline-offset: -2px; }
+.sd-notes { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; height: 100%; padding: 2px; box-sizing: border-box; }
+.sd-notes i { display: flex; align-items: center; justify-content: center; font: 500 clamp(0.5rem, 2.1vw, 0.68rem) var(--tn-mono); font-style: normal; color: var(--tn-text-3); }
+.sd-notes i.hl { color: var(--tn-tape); font-weight: 700; }
+
+.sd-pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; }
+.sd-num { display: flex; flex-direction: column; align-items: center; padding: 8px 0 5px; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel-2); color: var(--tn-text); font: 700 1.25rem var(--tn-font); cursor: pointer; }
+.sd-num small { font: 500 0.65rem var(--tn-mono); color: var(--tn-text-3); }
+.sd-num.is-on { border-color: var(--tn-tape); }
+.sd-num:disabled { opacity: 0.3; cursor: default; }
+.sd-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.sd-foot { display: flex; align-items: center; justify-content: space-between; }
+.sd-keys { margin: 0; font-size: 0.75rem; color: var(--tn-text-3); }
+
+.sd-result { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 11, 14, 0.62); border-radius: 6px; }
+.sd-result-box { width: min(320px, 88%); padding: 20px; text-align: center; background: var(--tn-panel); border: 1px solid var(--tn-tape); border-radius: var(--tn-radius-lg); }
+.sd-result-box strong { font-size: 1.3rem; }
+.sd-result-box p { margin: 8px 0; color: var(--tn-text-2); }
+.sd-new-best { color: var(--tn-led) !important; font-weight: 700; }
+.sd-result-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+
+@media (max-width: 560px) {
+  .sd-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sd-setup { padding: 18px; margin-top: 8px; }
+  .sd-bar { gap: 10px; font-size: 0.78rem; }
+  .sd-num { font-size: 1.05rem; }
+}

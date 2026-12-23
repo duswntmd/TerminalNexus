@@ -1,22 +1,22 @@
 import { Suspense } from "react";
-import { lazyPage } from "./util/lazyPage";
+import { lazyMuiPage, lazyPage } from "./util/lazyPage";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 
-const JoinPage = lazyPage(() => import("./pages/member/JoinPage"));
-const LoginPage = lazyPage(() => import("./pages/member/LoginPage"));
+const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
+const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
 const CookiePage = lazyPage(() => import("./pages/CookiePage"));
-const UserPage = lazyPage(() => import("./pages/member/UserPage"));
+const UserPage = lazyMuiPage(() => import("./pages/member/UserPage"));
 import MainPage from "./pages/MainPage";
-const GuidePage = lazyPage(() => import("./pages/GuidePage"));
+const GuidePage = lazyMuiPage(() => import("./pages/GuidePage"));
 const SearchPage = lazyPage(() => import("./pages/SearchPage"));
-const FreeBoardList = lazyPage(() => import("./pages/freeboard/FreeBoardList"));
-const FreeBoardRegister = lazyPage(() => import("./pages/freeboard/FreeBoardRegister"));
-const FreeBoardRead = lazyPage(() => import("./pages/freeboard/FreeBoardRead"));
+const FreeBoardList = lazyMuiPage(() => import("./pages/freeboard/FreeBoardList"));
+const FreeBoardRegister = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRegister"));
+const FreeBoardRead = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRead"));
 const AdminUserManagePage = lazyPage(() => import("./pages/admin/AdminUserManagePage"));
 const AdminPage = lazyPage(() => import("./pages/AdminPage"));
-const FruitAIPage = lazyPage(() => import("./pages/FruitAIPage"));
-const ChatPage = lazyPage(() => import("./pages/ChatPage"));
+const FruitAIPage = lazyMuiPage(() => import("./pages/FruitAIPage"));
+const ChatPage = lazyMuiPage(() => import("./pages/ChatPage"));
 const ForgePage = lazyPage(() => import("./pages/forge/ForgePage"));
 const DonationPage = lazyPage(() => import("./pages/donation/DonationPage"));
 const DonationSuccessPage = lazyPage(() => import("./pages/donation/DonationSuccessPage"));
@@ -33,11 +33,14 @@ const GostopPage = lazyPage(() => import("./pages/play/gostop/GostopPage"));
 const SeotdaPage = lazyPage(() => import("./pages/play/seotda/SeotdaPage"));
 const OmokPage = lazyPage(() => import("./pages/play/omok/OmokPage"));
 const ReversiPage = lazyPage(() => import("./pages/play/reversi/ReversiPage"));
+const SudokuPage = lazyPage(() => import("./pages/play/sudoku/SudokuPage"));
 const CheckersPage = lazyPage(() => import("./pages/play/checkers/CheckersPage"));
 const RockyLinuxPage = lazyPage(() => import("./pages/play/RockyLinuxPage"));
-const LottoPage = lazyPage(() => import("./pages/lotto/LottoPage"));
+const LottoPage = lazyMuiPage(() => import("./pages/lotto/LottoPage"));
 const ToolsPage = lazyPage(() => import("./pages/tools/ToolsPage"));
 const LearnPage = lazyPage(() => import("./pages/learn/LearnPage"));
+const PlaybookPage = lazyPage(() => import("./pages/playbook/PlaybookPage"));
+const DrillPage = lazyPage(() => import("./pages/drill/DrillPage"));
 const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
 const AboutPage = lazyPage(() => import("./pages/AboutPage"));
 const ArcRaidersPage = lazyPage(() => import("./pages/games/ArcRaidersPage"));
@@ -46,8 +49,8 @@ const CertPage = lazyPage(() => import("./pages/cert/CertPage"));
 const CertPractice = lazyPage(() => import("./pages/cert/CertPractice"));
 const CertMock = lazyPage(() => import("./pages/cert/CertMock"));
 const CertResult = lazyPage(() => import("./pages/cert/CertResult"));
-const PrivacyPolicyPage = lazyPage(() => import("./pages/PrivacyPolicyPage"));
-const TermsOfServicePage = lazyPage(() => import("./pages/TermsOfServicePage"));
+const PrivacyPolicyPage = lazyMuiPage(() => import("./pages/PrivacyPolicyPage"));
+const TermsOfServicePage = lazyMuiPage(() => import("./pages/TermsOfServicePage"));
 
 
 import Header from "./components/Header";
@@ -99,7 +102,7 @@ const AppContent = () => {
       <NoticeBar />
       <KoOnlyNotice />
       <main className="main-content" id="main" tabIndex={-1}>
-        <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
+        <Suspense fallback={<div className="route-loading" role="status" aria-busy="true" aria-label="Loading" />}>
         <Routes>
           <Route path="/" element={<MainPage />} />
           <Route path="/join" element={<JoinPage />} />
@@ -188,6 +191,7 @@ const AppContent = () => {
           <Route path="/play/omok" element={<OmokPage />} />
           <Route path="/play/reversi" element={<ReversiPage />} />
           <Route path="/play/checkers" element={<CheckersPage />} />
+          <Route path="/play/sudoku" element={<SudokuPage />} />
           <Route path="/play/linux" element={<><NavMeta id="linux" path="/play/linux" /><RockyLinuxPage /></>} />
           <Route path="/lotto" element={<LottoPage />} />
           <Route path="/tools" element={<ToolsPage />} />
@@ -203,6 +207,10 @@ const AppContent = () => {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
+          <Route path="/playbook" element={<PlaybookPage />} />
+          <Route path="/playbook/:slug" element={<PlaybookPage />} />
+          <Route path="/drill" element={<DrillPage />} />
+          <Route path="/drill/:slug" element={<DrillPage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/rules/:slug" element={<RulesPage />} />
           <Route path="/cert" element={<CertPage />} />

@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { ARTICLES, ARTICLE_CATS, findArticle } from '../../content/articles';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
+import CodeBlock from '../../components/CodeBlock';
 import './Learn.css';
 
 const Block = ({ block }) => {
   if (block.h) return <h2>{block.h}</h2>;
-  if (block.code) return <pre className="ln-code"><code>{block.code}</code></pre>;
+  if (block.code) return <CodeBlock code={block.code} />;
   if (block.list) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;
   return <p>{block.p}</p>;
 };

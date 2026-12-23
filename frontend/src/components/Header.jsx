@@ -13,7 +13,7 @@ function MenuPanel({ items, t, onPick, wide }) {
   return (
     <div className={`hd-panel ${wide ? 'wide' : ''}`} role="menu">
       {items.map((it) => (
-        <Link key={it.key} to={it.path} className="hd-panel-item" role="menuitem" onClick={onPick}>
+        <Link key={it.key} to={it.path} className="hd-panel-item" role="menuitem" onClick={onPick} title={t(`nav.${it.key}.desc`)}>
           <span className="hd-glyph" aria-hidden="true">{it.glyph}</span>
           <span className="hd-panel-text">
             <span className="hd-panel-name">
@@ -141,10 +141,10 @@ const Header = () => {
 
         <nav className="hd-nav" aria-label="주 메뉴">
           <ul>
+            {dropdown('tools', false)}
+            {dropdown('play', true)}
             <li className="hd-item"><NavLink to="/freeboard" className="hd-link">{t('nav.freeboard.name')}</NavLink></li>
             <li className="hd-item"><NavLink to="/chat" className="hd-link">{t('nav.chat.name')}</NavLink></li>
-            {dropdown('play', true)}
-            {dropdown('tools', false)}
             <li className="hd-item"><NavLink to="/guide" className="hd-link">{t('nav.guide')}</NavLink></li>
           </ul>
         </nav>

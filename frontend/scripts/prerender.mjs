@@ -6,6 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
+import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
+import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
 import { ALL_NAV } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
@@ -19,7 +21,7 @@ const DIST = path.join(ROOT, 'dist');
 const ko = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/ko.json'), 'utf8'));
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 
-const TOOL_IDS = ['json', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
+const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
@@ -39,7 +41,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/learn', ko.learn.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/lotto', '로또 6/45 당첨번호'], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/lotto', '로또 6/45 당첨번호'], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -49,9 +51,11 @@ add({
   url: '/',
   file: 'home.html',
   title: template.match(/<title>([^<]*)/)[1],
-  desc: '리눅스 자격증 연습, 개발·인프라 도구, 서버 학습 글, 로또 당첨번호를 한곳에서 이용하세요.',
-  body: `<h1>TerminalNexus</h1><p>리눅스 자격증 연습, 개발·인프라 도구, 서버 학습 글, 로또 당첨번호를 한곳에서 이용하세요.</p>
+  desc: ko.main.meta_desc,
+  body: `<h1>${esc(ko.home.title_1)} ${esc(ko.home.title_2)}</h1><p>${esc(ko.home.lead)}</p>
 <h2>${esc(ko.learn.title)}</h2>${links(ARTICLES.map((a) => [`/learn/${a.slug}`, a.title]))}
+<h2>${esc(ko.playbook.title)}</h2>${links(PLAYBOOKS.map((x) => [`/playbook/${x.slug}`, x.title]))}
+<h2>${esc(ko.drill.title)}</h2>${links(DRILLS.map((x) => [`/drill/${x.slug}`, x.title]))}
 <h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
 });
@@ -107,6 +111,58 @@ ${a.body.map(blockHtml).join('')}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.to
       { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),
     ],
+  });
+}
+
+// 실무 절차서
+const pbItems = (items) => `<ul>${items.map((x) => `<li>${esc(x.text)}${x.code ? `<pre><code>${esc(x.code)}</code></pre>` : ''}</li>`).join('')}</ul>`;
+add({
+  url: '/playbook',
+  title: ko.playbook.meta_title,
+  desc: ko.playbook.meta_desc,
+  body: `<h1>${esc(ko.playbook.title)}</h1><p>${esc(ko.playbook.subtitle)}</p>
+${PLAYBOOK_AREAS.map((ar) => [ar, PLAYBOOKS.filter((x) => x.area === ar)]).filter(([, l]) => l.length).map(([ar, l]) => `<h2>${esc(ko.playbook.areas[ar])}</h2><ul>${l.map((x) => `<li>${link(`/playbook/${x.slug}`, x.title)}: ${esc(x.desc)}</li>`).join('')}</ul>`).join('')}`,
+  jsonLd: [crumbs([[ko.playbook.title, '/playbook']])],
+});
+for (const x of PLAYBOOKS) {
+  const P = ko.playbook;
+  add({
+    url: `/playbook/${x.slug}`,
+    lastmod: x.updated || x.date,
+    title: `${x.title} | ${P.title} | TerminalNexus`,
+    desc: x.desc,
+    type: 'article',
+    body: `<article><p>${link('/playbook', P.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><p>${esc(P.risk[x.risk])} · ${esc(P.minutes.replace('{{n}}', x.minutes))} · ${esc(x.env)}</p>
+<h2>${esc(P.when)}</h2><ul>${x.when.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+<h2>${esc(P.before)}</h2>${pbItems(x.before)}
+<h2>${esc(P.steps)}</h2><ol>${x.steps.map((st) => `<li><h3>${esc(st.title)}</h3><p>${esc(st.why)}</p><pre><code>${esc(st.code)}</code></pre>${st.expect ? `<p>${esc(P.expect)}: ${esc(st.expect)}</p>` : ''}</li>`).join('')}</ol>
+<h2>${esc(P.verify)}</h2>${pbItems(x.verify)}
+<h2>${esc(P.rollback)}</h2>${pbItems(x.rollback)}
+<h2>${esc(P.pitfalls)}</h2><ul>${x.pitfalls.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></article>`,
+    jsonLd: [
+      { '@context': 'https://schema.org', '@type': 'HowTo', name: x.title, description: x.desc, totalTime: `PT${x.minutes}M`, inLanguage: 'ko', step: x.steps.map((st, i) => ({ '@type': 'HowToStep', position: i + 1, name: st.title, text: st.why })) },
+      crumbs([[P.title, '/playbook'], [x.title, `/playbook/${x.slug}`]]),
+    ],
+  });
+}
+
+// 실무 명령 연습: 정적 HTML에는 명령 정리표를 넣는다
+const D = ko.drill;
+add({
+  url: '/drill',
+  title: D.meta_title,
+  desc: D.meta_desc,
+  body: `<h1>${esc(D.title)}</h1><p>${esc(D.subtitle)}</p><ol>${[1, 2, 3].map((l) => `<li>${esc(D[`level_${l}`])}: ${esc(D[`level_${l}_desc`])}</li>`).join('')}</ol>
+${DRILL_AREAS.map((ar) => [ar, DRILLS.filter((x) => x.area === ar)]).filter(([, l]) => l.length).map(([ar, l]) => `<h2>${esc(D.areas[ar])}</h2><ul>${l.map((x) => `<li>${link(`/drill/${x.slug}`, x.title)}: ${esc(x.desc)}</li>`).join('')}</ul>`).join('')}`,
+  jsonLd: [crumbs([[D.title, '/drill']])],
+});
+for (const x of DRILLS) {
+  add({
+    url: `/drill/${x.slug}`,
+    title: `${x.title} | ${D.title} | TerminalNexus`,
+    desc: x.desc,
+    body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol></article>`,
+    jsonLd: [crumbs([[D.title, '/drill'], [x.title, `/drill/${x.slug}`]])],
   });
 }
 
@@ -166,6 +222,14 @@ add({
   desc: ko.checkers.meta_desc,
   body: `<h1>${esc(ko.checkers.title)}</h1><p>${esc(ko.checkers.meta_desc)}</p>
 <h2>${esc(ko.checkers.rules_title)}</h2><ul>${ko.checkers.rules.map(([n, d]) => `<li><b>${esc(n)}</b>: ${esc(d)}</li>`).join('')}</ul><p>${esc(ko.checkers.tip)}</p>`,
+});
+
+add({
+  url: '/play/sudoku',
+  title: ko.sudoku.meta_title,
+  desc: ko.sudoku.meta_desc,
+  body: `<h1>${esc(ko.sudoku.title)}</h1><p>${esc(ko.sudoku.meta_desc)}</p>
+<h2>${esc(ko.sudoku.rules_title)}</h2><ul>${ko.sudoku.rules.map(([n, d]) => `<li><b>${esc(n)}</b>: ${esc(d)}</li>`).join('')}</ul>`,
 });
 
 add({

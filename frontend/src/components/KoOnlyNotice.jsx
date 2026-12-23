@@ -5,7 +5,7 @@ import { setLanguage } from '../i18n';
 
 // 영어로 옮기지 않은 화면 (영어 모드에서도 한국어로 보임). 번역을 마치면 여기서 뺀다.
 // 목록은 docs/HANDOFF.md "남은 일"과 맞춘다.
-const KO_ONLY = ['/admin', '/learn/', '/rules/'];
+const KO_ONLY = ['/admin', '/learn/', '/rules/', '/playbook/', '/drill/'];
 
 const isKoOnly = (path) => KO_ONLY.some((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(`${p}/`)));
 

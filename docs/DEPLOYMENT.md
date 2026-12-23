@@ -32,6 +32,8 @@
 
 중요한 변경은 배포 전에 다른 포트로 임시 nginx를 띄워 실제 요청으로 시험합니다.
 
+접속 로그는 `tn_timed` 형식(기본 combined 뒤에 `$request_time $upstream_response_time`)으로 남습니다. 사이트의 접속 로그 분석 도구(`/tools/logs`)에 붙여 넣으면 느린 요청도 보입니다.
+
 ### 되돌리기
 
 문제가 생기면 이전 커밋으로 되돌린 내용을 `main`에 다시 푸시합니다. nginx 설정은 서버의 `/etc/nginx/sites-available/default.bak-jenkins`에 직전 버전이 남아 있습니다.

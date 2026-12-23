@@ -9,16 +9,18 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 서버 학습 글 | `/learn` | - | 37편. 운영기 11편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 26편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
+| 실무 절차서 | `/playbook` | - | 7편. 실제 서버 작업을 "이럴 때 → 사전 점검 → 단계 → 확인 → 되돌리기 → 자주 막히는 곳" 순서로 정리 (`content/playbooks.js`). 명령마다 복사 버튼, 단계 완료 체크는 브라우저에 저장(`tn.playbook.<slug>`), 분야 필터(서버 기본·웹 서버·배포·DB·장애 대응), HowTo 구조화 데이터 |
+| 서버 학습 글 | `/learn` | - | 39편. 운영기 12편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 27편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
 | 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문, 체스 체크메이트 패턴(국면은 `CHESS_MATES`, rules-test가 엔진으로 메이트 확인). 원문 `frontend/src/content/rules.js` |
 | 리눅스마스터 2급 | `/cert` | - | 3과목 150문항, 미니 모의고사. 이용권 결제는 기본 꺼짐 |
-| 리눅스 실습 | `/play/linux` | - | 브라우저에서 동작하는 Rocky Linux 9.6 셸 |
+| 실무 명령 연습 | `/drill` | - | 9개 (본딩, ISO 로컬 저장소, createrepo_c 저장소, 스왑 파일, 고정 IP, LVM 붙이기·늘리기, 웹 서버+방화벽, NFS 공유, Git 첫 푸시). 작업 하나를 명령 순서대로 "보고 치기 → 빈칸 채우기 → 외워서 치기" 3단계로 반복. 셸 연동 연습은 친 명령이 체험 셸에서 실제 실행돼 결과가 나옴. 힌트 없이 끝낸 단계만 ★ 기록(브라우저 저장 `tn.drill.<slug>`). 데이터 `content/drills.js` |
+| 리눅스 실습 | `/play/linux` | - | 브라우저에서 동작하는 Rocky Linux 9.6 셸. 실무 명령(`lib/rocky/ops.js`): nmcli 본딩·고정 IP(상태 유지, `/proc/net/bonding`), ISO·DVD 마운트·umount·`mount -a`, `.repo` 파일을 읽는 dnf repolist·download·config-manager --set-disabled, createrepo_c, dd·mkswap·swapon, LVM(새 디스크 sdb 20G·sdc 10G, pvcreate~lvextend -r·xfs_growfs·lvreduce xfs 거절, mkfs·blkid, fstab UUID=), NFS(/etc/exports·exportfs·showmount·mount -t nfs, 공유 폴더 내용이 실제로 보임), 여러 줄 입력 `cat > 파일 <<EOF` |
 
 ## 도구
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 개발·인프라 도구 | `/tools` | - | 18종 (JSON, Base64, JWT, 타임스탬프, 정규식, 해시, 텍스트 비교(diff), 비밀번호·UUID 생성, 서브넷, 포트 번호 조회, HTTP 상태 코드, RAID, cron, chmod, nginx 설정·systemd 서비스 파일 생성, docker run→compose 변환 등). 입력값을 서버로 보내지 않음 |
+| 개발·인프라 도구 | `/tools` | - | 20종 (JSON, YAML↔JSON 변환, Base64, JWT, 타임스탬프, 정규식, 해시, 텍스트 비교(diff), 비밀번호·UUID 생성, 서브넷, 포트 번호 조회, HTTP 상태 코드, 접속 로그 분석, RAID, cron, chmod, nginx 설정·systemd 서비스 파일 생성, docker run→compose 변환 등). 입력값을 서버로 보내지 않음 |
 | 로또 6/45 | `/lotto` | 쓰기 | 당첨번호 자동 갱신, 통계, 번호 생성. 내 번호 저장·결과 알림은 로그인 |
 | ARC Raiders 정보 | `/games/arc-raiders` | - | 맵·적·무기·재료·퀘스트 (MetaForge 중계) |
 | 롤 전적 검색 | `/games/lol` | - | 소환사 전적·랭크·챔피언 (Riot API, 서버에 키가 있어야 동작) |
@@ -43,6 +45,7 @@
 | 오목 | `/play/omok` | 3단계 | ✓ | ✓ | [omok/RULES.md](../frontend/src/pages/play/omok/RULES.md) (렌주·일반·자유룰, 묘수풀이 150문제, 늘릴 때는 `omok-puzzles-gen.mjs 300 --append 씨앗`으로 번호 유지) |
 | 리버시 | `/play/reversi` | 3단계 | ✓ | ✓ | [reversi/RULES.md](../frontend/src/pages/play/reversi/RULES.md) |
 | 체커 | `/play/checkers` | 3단계 | ✓ | ✓ | [checkers/RULES.md](../frontend/src/pages/play/checkers/RULES.md). 온라인(`?mode=online`)은 리버시 온라인과 같은 방식: 서버 `domain/checkers`(`CheckersRules`가 `engine.js`와 같은 규칙으로 수 검사), STOMP `/app/checkers/room/{id}/action` (START·MOVE{from,path}·RESIGN·REMATCH·CHAT·LEAVE), 한 수 15·30·60초, 재대국은 흑백 바꿈 |
+| 스도쿠 | `/play/sudoku` | 4단계 | - | - | 혼자 하기만. `sudoku/engine.js`: 답이 하나뿐인지 확인하며 칸을 뚫는 생성기, 쉬움·보통은 싱글 기법만으로 풀림·어려움·최고는 안 풀림을 보장(`sudoku-test.mjs`). 오늘의 문제는 날짜 시드라 모두 같은 문제. 진행·최고 기록은 localStorage(`tn.sudoku.*`) |
 | 고스톱 맞고 | `/play/gostop` | ✓ | | ✓ | [gostop/RULES.md](../frontend/src/pages/play/gostop/RULES.md) (가상 포인트) |
 | 섯다 | `/play/seotda` | 1~3명 | | 2~4명 | [seotda/RULES.md](../frontend/src/pages/play/seotda/RULES.md) (가상 포인트) |
 | 강화 | `/forge` | | | 필요 | 무기 +20까지, 랭킹 |
@@ -75,7 +78,7 @@
 
 ## 공통
 
-- 사이트 검색 (`/search`): 머리글의 돋보기 또는 `/` 키(게임 화면 제외), `Ctrl+K`. 학습 글 본문, 규칙 글, 도구, 메뉴를 화면에서만 찾음 (서버 요청 없음, `content/searchIndex.js`). 검색 결과 페이지는 검색엔진 색인 제외
+- 사이트 검색 (`/search`): 머리글의 돋보기 또는 `/` 키(게임 화면 제외), `Ctrl+K`. 학습 글 본문, 실무 절차서, 규칙 글, 도구, 메뉴를 화면에서만 찾음 (서버 요청 없음, `content/searchIndex.js`). 검색 결과 페이지는 검색엔진 색인 제외
 - 상태 확인 (`/api/health`): 외부 감시용, 로그인 불필요 ([OPERATIONS.md](OPERATIONS.md))
 - 회원가입과 로그인: JWT(액세스·리프레시 토큰), Google·Naver 로그인
 - 한국어와 영어 (i18next). 일부 화면은 아직 한국어만이고, 영어 모드에서 그 화면을 열면 위에 "한국어로만 제공" 안내와 한국어 전환 버튼이 뜸 (`components/KoOnlyNotice.jsx`, 목록은 [HANDOFF.md](HANDOFF.md#남은-일))

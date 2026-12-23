@@ -80,7 +80,7 @@ public class ArcRaidersLiveService {
             JsonNode src = get("/traders");
             ObjectNode out = om.createObjectNode();
             ArrayNode list = out.putArray("traders");
-            src.path("data").fields().forEachRemaining((t) -> {
+            src.path("data").properties().forEach((t) -> {
                 ObjectNode tr = list.addObject();
                 tr.put("name", t.getKey().equals("TianWen") ? "Tian Wen" : t.getKey());
                 ArrayNode items = tr.putArray("items");

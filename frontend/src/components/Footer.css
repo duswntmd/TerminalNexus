@@ -35,3 +35,10 @@
 @media (max-width: 900px) {
   .ft-col-wide { grid-column: 1 / -1; }
 }
+
+/* 터치 화면: 보이는 간격은 비슷하게 두고 손가락으로 누르는 영역을 33px 이상으로 */
+@media (pointer: coarse) {
+  .ft-col ul { gap: 0; }
+  .ft-col a { display: inline-block; padding: 6px 0; }
+  .ft-mail a { display: inline-block; padding: 6px 0; }
+}

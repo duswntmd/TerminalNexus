@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
 import RockyTerminal from '../../components/rocky/RockyTerminal';
@@ -103,6 +104,7 @@ const RockyLinuxPage = () => {
               <li>{t('linux.tip1', 'Tab 자동완성 · ↑↓ 이전 명령 · Ctrl+L 화면 지우기 · Ctrl+C 취소')}</li>
               <li>{t('linux.tip2', '파일과 설정은 이 브라우저에 저장돼요. 처음부터 하려면 tn-reset')}</li>
               <li>{t('linux.tip3', '외부 인터넷 접속, vi 편집기, 실시간 top은 지원하지 않아요')}</li>
+              <li>{t('linux.tip4')} <Link to="/drill">{t('nav.drill.name')} →</Link></li>
             </ul>
           </div>
         </aside>

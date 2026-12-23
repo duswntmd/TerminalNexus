@@ -161,4 +161,5 @@ export const PACKAGES = {
   'docker-ce': ['28.1.1-1.el9', '22 M', 'The open-source application container engine', false, 'docker-ce-stable'],
   tcpdump: ['4.99.0-9.el9', '542 k', 'A network traffic monitoring tool', false, 'appstream'],
   lsof: ['4.94.0-3.el9', '237 k', 'A utility which lists open files on a Linux/UNIX system', false, 'baseos'],
+  createrepo_c: ['0.20.1-2.el9', '73 k', 'Creates a common metadata repository', false, 'appstream'],
 };

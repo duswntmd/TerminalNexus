@@ -1,5 +1,4 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { createRockyShell } from '../../lib/rocky/shell';
 import './RockyTerminal.css';
 
 // Rocky Linux 9.6 체험 터미널 (브라우저 안에서만 동작)
@@ -80,10 +79,19 @@ const RockyTerminal = forwardRef(function RockyTerminal({ user = 'guest', onExit
     tick();
   }, [onChange]);
 
+  // 명령어 처리 코드(약 100KB)는 첫 화면 파일에 넣지 않고 터미널이 켜질 때 받는다. 받는 동안은 입력 줄이 안 보임(busy)
   useEffect(() => {
-    shellRef.current = createRockyShell({ user: safeUser, saved: loadSaved(safeUser) });
-    setLines([]);
-    boot(false);
+    let alive = true;
+    setBusy(true);
+    import('../../lib/rocky/shell').then(({ createRockyShell }) => {
+      if (!alive) return;
+      shellRef.current = createRockyShell({ user: safeUser, saved: loadSaved(safeUser) });
+      setLines([]);
+      boot(false);
+    }).catch(() => {
+      if (alive) setLines(['terminal: failed to load. Please refresh the page.']);
+    });
+    return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [safeUser]);
 

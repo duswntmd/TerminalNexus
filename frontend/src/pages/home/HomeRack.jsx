@@ -53,10 +53,11 @@ function Rack({ sections, start }) {
 const HomeRack = () => {
   const { t } = useTranslation();
   const g = (k) => NAV_GROUPS.find((x) => x.key === k);
-  const play = [{ key: 'play', label: t('nav.groups.play'), items: g('play').items }];
+  // 왼쪽: 학습·도구(사이트 중심)와 커뮤니티·사이트 안내, 오른쪽: 쉬어 가는 게임
+  const play = [{ key: 'play', label: t('home.rack_play'), items: g('play').items }];
   const side = [
-    { key: 'community', label: t('nav.groups.community'), items: g('community').items },
     { key: 'tools', label: t('nav.groups.tools'), items: g('tools').items },
+    { key: 'community', label: t('nav.groups.community'), items: g('community').items },
     {
       key: 'site', label: t('home.rack_extra'), items: [
         { key: 'guide', path: '/guide', glyph: 'i', name: t('nav.guide'), desc: t('home.guide_desc') },
@@ -72,8 +73,8 @@ const HomeRack = () => {
           <p>{t('home.rack_sub')}</p>
         </header>
         <div className="racks">
-          <Rack sections={play} start={0} />
-          <Rack sections={side} start={7} />
+          <Rack sections={side} start={0} />
+          <Rack sections={play} start={8} />
         </div>
       </div>
     </section>

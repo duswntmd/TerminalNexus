@@ -2,20 +2,21 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2026-12-19)
+## 지금 상태 (2026-12-20)
 
-- 운영: `main` `e2c98bf` (2026-12-13 배포)
-- `dev`에만 있음(배포 전, 12-19 작업):
+- 운영: `main` `75c7cb7` (2026-12-20 배포)
+- 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
   - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
-  - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`). 둘 다 정적 HTML에도 목록이 들어감
+  - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-23 dev: 체험 셸 LVM·NFS + 연습 2개(LVM 붙이기·늘리기, NFS 공유), df·lsblk 이름 칸 자동 폭. **실무 명령 연습**(`/drill`, 7개, 3단계 반복·셸에서 실제 실행), 체험 셸에 본딩·ISO 마운트·로컬 저장소·createrepo_c·스왑·heredoc 추가(`lib/rocky/ops.js`), `rocky-test`(연습을 셸에서 처음부터 끝까지 실행), 타자 게임·리눅스 셸·절차서에서 연습으로 가는 링크. **실무 절차서**(`/playbook`, 7편: 새 서버 초기 설정·nginx 설정 변경·HTTPS 인증서·Spring Boot systemd·MySQL 이전·디스크 꽉 참·Docker 버전 교체), 명령 상자 복사 버튼(학습 글에도), `playbook-test`, 운영기 "라이브러리 취약점 정리 기록"(`/learn/dependency-audit-spring-npm`), **사이트 방향을 리눅스·서버 학습 중심으로**(홈 문구·새 학습 글 6개, 메뉴 순서 학습·도구→게임→커뮤니티, 소개·검색 문구; MONETIZATION.md), 게임 메뉴 3열·작은 노트북은 설명 숨김(1024×768~1920 모두 화면 안), 스도쿠 입문 글(`/rules/sudoku-guide`, 판 그림 블록 `sudoku`는 rules-test가 엔진으로 검증), 첫 화면 JS 압축 220→162KB(MUI 테마를 MUI 화면만, 리눅스 체험 명령어 코드는 터미널 켤 때 받기), 폰 사용성(푸터·더 보기 링크 누르는 영역 넓힘, 360px 폰 오목 상단 줄 잘림, 페이지 받는 중 표시), `npm test`, npm 취약점 6→0(dompurify·i18next 26·js-yaml), pom.xml 정리(Boot 3.5.16, QueryDSL 취약점 수정판으로 교체, 안 쓰는 라이브러리 제거 → docs/DEPENDENCIES.md), 스도쿠(`/play/sudoku`, 난이도 4단계·오늘의 문제·메모·힌트·자동 저장), YAML 문법 함정 글(`/learn/yaml-pitfalls`, 예시는 js-yaml로 실제 파싱해 확인)
   - 강화 명예의 전당 상세에서 무기 접두어가 두 번 붙던 문제 수정
   - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨
 - 12-13 배포 뒤 확인함: 새 글·수정일·sitemap 153개, `/api/health` UP, CSP 헤더, 게시판 목록. 사람이 볼 것: 게시판 이미지·영상 첨부 표시, 영어 선택 상태에서 새로고침, Jenkins 빌드의 Health Check 단계 통과
-- 사용자가 서버에서 할 일: DB 백업 설치, 외부 감시 가입·설정 ([OPERATIONS.md](OPERATIONS.md))
+- DB 백업은 지금은 하지 않음(사용자 결정, 12-23). 자동 설치는 만들었다가 뺐음. 필요해지면 [OPERATIONS.md](OPERATIONS.md)의 수동 절차대로. 외부 감시 가입·설정은 사용자 몫
 - 배포 뒤 사람이 확인해야 할 것: 리버시 온라인 대국(두 계정), 관리자 바·대시보드의 실제 수치, 모의 주식 큰 주문
 
 ## 작업 방법
