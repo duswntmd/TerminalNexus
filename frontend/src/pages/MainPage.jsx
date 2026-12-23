@@ -5,11 +5,12 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import TerminalHero from '../components/TerminalHero';
 import HomeRack from './home/HomeRack';
+import LatestGuides from './home/LatestGuides';
 import { LottoPanel, PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
 import './home/MainPage.css';
 
-const CHIPS = ['ls', 'rocky', '/linux', '/play/typeracer'];
+const CHIPS = ['ls', 'rocky', '/learn', '/tools'];
 
 const MainPage = () => {
   const { t } = useTranslation();
@@ -35,12 +36,12 @@ const MainPage = () => {
               <span className="hm-try hm-try-m">{t('home.lead_try_m')}</span>
             </p>
             <div className="hm-actions">
-              {isLoggedIn
-                ? <Link to="/freeboard" className="tn-btn tn-btn-primary hm-cta">{t('home.cta_board')}</Link>
-                : <Link to="/join" className="tn-btn tn-btn-primary hm-cta">{t('home.cta_join')}</Link>}
-              <a href="#features" className="tn-btn tn-btn-ghost hm-cta">{t('home.cta_explore')}</a>
+              <Link to="/learn" className="tn-btn tn-btn-primary hm-cta">{t('home.cta_learn')}</Link>
+              <Link to="/tools" className="tn-btn tn-btn-ghost hm-cta">{t('home.cta_tools')}</Link>
             </div>
-            {!isLoggedIn && <p className="hm-note">{t('home.note')}</p>}
+            <p className="hm-note">
+              {t('home.note')} {!isLoggedIn && <Link to="/join">{t('home.cta_join')}</Link>}
+            </p>
           </div>
 
           <div className="hm-console">
@@ -54,6 +55,8 @@ const MainPage = () => {
           </div>
         </div>
       </section>
+
+      <LatestGuides />
 
       <HomeRack />
 

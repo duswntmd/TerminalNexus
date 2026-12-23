@@ -24,8 +24,6 @@
     "admin": "Admin"
   },
   "main": {
-    "badge": "👾 Developer's Toy Sandbox",
-    "hero_desc": "It's not a real Linux terminal, but it's way more fun!\nForge RPG, Fruit AI, chat, and mini-games\nare packed into one terminal-themed sandbox for bored developers.",
     "stat_1_label": "🍎 Fruit AI Sweetness",
     "stat_1_val": "100%",
     "stat_2_label": "⚔️ Max Upgrade Tier",
@@ -41,8 +39,8 @@
     "stock_card_sub": "Virtual price simulator",
     "stock_receiving": "Receiving quotes...",
     "cli_badge": "💻 INTERACTIVE CLI TERMINAL",
-    "meta_title": "TerminalNexus | Community & mini-game playground",
-    "meta_desc": "A terminal-style playground for developers: free board, live chat, mock stock trading, Janggi, lotto results, forge and typing games — all free.",
+    "meta_title": "TerminalNexus | Linux and server guides with infra tools",
+    "meta_desc": "Free Linux and server guides, dev and infra tools (nginx, cron, YAML, subnet), Linux certification practice and an in-browser Linux shell. Board games and a community for a break.",
     "won": "₩{{v}}",
     "lotto": {
       "title_1": "Draw this week's",
@@ -133,31 +131,59 @@
   },
   "guide": {
     "title": "About TerminalNexus",
-    "subtitle": "A terminal-themed playground for developers.\nCommunity and mini games, all in one place.",
+    "subtitle": "A Korean site for learning Linux and servers by doing.\nGuides, tools and certification practice come first, with games and a community for a break.",
     "features_title": "What can you do here?",
     "login_required": "Login required",
     "groups": [
       {
-        "name": "Community",
+        "name": "Learn & Tools",
         "items": [
           {
-            "icon": "📋",
-            "name": "Free Board",
-            "desc": "Post text, images and videos, and discuss with comments and replies. Like or dislike posts.",
-            "path": "/freeboard",
+            "icon": "📚",
+            "name": "Server guides",
+            "desc": "Commands and concepts for server work",
+            "path": "/learn",
+            "login": false
+          },
+          {
+            "icon": "🎓",
+            "name": "Linux certification practice",
+            "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
+            "path": "/cert",
+            "login": false
+          },
+          {
+            "icon": "🧰",
+            "name": "Dev and infra tools",
+            "desc": "JSON, JWT, regex and hash tools plus subnet, RAID, cron, chmod and nginx tools.",
+            "path": "/tools",
+            "login": false
+          },
+          {
+            "icon": "🍎",
+            "name": "Fruit AI",
+            "desc": "Ask about the benefits of fruits and Gemini AI answers.",
+            "path": "/fruit-ai",
             "login": true
           },
           {
-            "icon": "💬",
-            "name": "Live Chat",
-            "desc": "Public chat, an anonymous room, and whispers with /w nickname.",
-            "path": "/chat",
-            "login": true
+            "icon": "🎱",
+            "name": "Lotto results",
+            "desc": "Korean Lotto 6/45 results updated weekly, statistics, saved numbers with result alerts, and a generator.",
+            "path": "/lotto",
+            "login": false
+          },
+          {
+            "icon": "🌤️",
+            "name": "Weather",
+            "desc": "See hourly and weekly weather for your location right on the home page.",
+            "path": "/",
+            "login": false
           }
         ]
       },
       {
-        "name": "Play",
+        "name": "Take a break: games",
         "items": [
           {
             "icon": "📈",
@@ -274,49 +300,21 @@
         ]
       },
       {
-        "name": "Tools",
+        "name": "Community",
         "items": [
           {
-            "icon": "📚",
-            "name": "Server guides",
-            "desc": "Commands and concepts for server work",
-            "path": "/learn",
-            "login": false
-          },
-          {
-            "icon": "🎓",
-            "name": "Linux certification practice",
-            "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
-            "path": "/cert",
-            "login": false
-          },
-          {
-            "icon": "🧰",
-            "name": "Dev and infra tools",
-            "desc": "JSON, JWT, regex and hash tools plus subnet, RAID, cron, chmod and nginx tools.",
-            "path": "/tools",
-            "login": false
-          },
-          {
-            "icon": "🍎",
-            "name": "Fruit AI",
-            "desc": "Ask about the benefits of fruits and Gemini AI answers.",
-            "path": "/fruit-ai",
+            "icon": "📋",
+            "name": "Free Board",
+            "desc": "Post text, images and videos, and discuss with comments and replies. Like or dislike posts.",
+            "path": "/freeboard",
             "login": true
           },
           {
-            "icon": "🎱",
-            "name": "Lotto results",
-            "desc": "Korean Lotto 6/45 results updated weekly, statistics, saved numbers with result alerts, and a generator.",
-            "path": "/lotto",
-            "login": false
-          },
-          {
-            "icon": "🌤️",
-            "name": "Weather",
-            "desc": "See hourly and weekly weather for your location right on the home page.",
-            "path": "/",
-            "login": false
+            "icon": "💬",
+            "name": "Live Chat",
+            "desc": "Public chat, an anonymous room, and whispers with /w nickname.",
+            "path": "/chat",
+            "login": true
           }
         ]
       }
@@ -365,7 +363,7 @@
     "privacy": "Privacy Policy",
     "name": "Name (initials)",
     "nickname": "Nickname",
-    "desc": "A terminal-flavored playground for developers. Board, chat, mini games and a Linux lab in one place.",
+    "desc": "Free Linux and server guides, dev and infra tools and certification practice, with games and a community for a break.",
     "host": "Built and run by one person",
     "sitemap": "Site map",
     "site": "Site",
@@ -516,7 +514,7 @@
     "groups": {
       "community": "Community",
       "play": "Games & Labs",
-      "tools": "Tools"
+      "tools": "Learn & Tools"
     },
     "freeboard": {
       "name": "Free Board",
@@ -627,15 +625,15 @@
     }
   },
   "home": {
-    "title_1": "A developer playground",
-    "title_2": "you explore by command",
-    "lead": "A free board and live chat, mini games like mock stocks, Janggi and Forge, plus a Linux shell that runs in your browser.",
-    "lead_try": "Type ls in the terminal on the right.",
-    "lead_try_m": "Type ls in the terminal below.",
+    "title_1": "Learn Linux and servers",
+    "title_2": "by doing",
+    "lead": "Practical server guides, infra tools like nginx, cron and YAML, and Linux certification practice in one place. The guides come from running this very site on a single Raspberry Pi.",
+    "lead_try": "Type rocky in the terminal on the right to open a Linux shell.",
+    "lead_try_m": "Type rocky in the terminal below to open a Linux shell.",
     "cta_join": "Sign up free",
     "cta_board": "Go to the board",
     "cta_explore": "See what is here",
-    "note": "Most games and the Linux lab work without an account.",
+    "note": "Guides, tools and the Linux shell work without signing in.",
     "chips": "Tap to run",
     "rack_title": "What you can do here",
     "rack_sub": "Green light: open to everyone. Amber light: log in first.",
@@ -663,12 +661,19 @@
     "weather_ip": "Approximate location",
     "weather_gps": "Your current location",
     "term": {
-      "intro1": "Type ls for the feature list, or a path like /forge to jump there.",
+      "intro1": "Type ls to list features, or a path (e.g. /learn) to go there.",
       "intro2": "Type rocky to open a Linux shell right here.",
       "help_more": "Also: rocky  clear  whoami  login  join",
       "not_found": "command not found. Try ls.",
       "aria": "Terminal command input"
-    }
+    },
+    "cta_learn": "Read the guides",
+    "cta_tools": "Browse tools",
+    "rack_play": "Take a break: games",
+    "guides_title": "Latest guides",
+    "guides_more": "All guides",
+    "guides_ops": "Field notes",
+    "guides_basics": "Server basics"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",

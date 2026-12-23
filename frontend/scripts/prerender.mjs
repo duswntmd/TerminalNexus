@@ -49,8 +49,8 @@ add({
   url: '/',
   file: 'home.html',
   title: template.match(/<title>([^<]*)/)[1],
-  desc: '리눅스 자격증 연습, 개발·인프라 도구, 서버 학습 글, 로또 당첨번호를 한곳에서 이용하세요.',
-  body: `<h1>TerminalNexus</h1><p>리눅스 자격증 연습, 개발·인프라 도구, 서버 학습 글, 로또 당첨번호를 한곳에서 이용하세요.</p>
+  desc: ko.main.meta_desc,
+  body: `<h1>${esc(ko.home.title_1)} ${esc(ko.home.title_2)}</h1><p>${esc(ko.home.lead)}</p>
 <h2>${esc(ko.learn.title)}</h2>${links(ARTICLES.map((a) => [`/learn/${a.slug}`, a.title]))}
 <h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
