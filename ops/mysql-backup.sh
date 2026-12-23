@@ -15,12 +15,7 @@
 #   KEEP_DAYS   보관 일수 (기본 14)
 #   COPY_TO     두 번째 사본을 둘 폴더 (USB 디스크 등). 비우면 복사하지 않음
 #   MY_CNF      접속 설정 파일 (기본 /etc/tn-backup/my.cnf)
-# 위 값은 /etc/tn-backup/env 파일에 적어 둘 수도 있다 (예: COPY_TO=/mnt/usb-backup/tn-mysql)
 set -euo pipefail
-
-# 서버별 설정 (선택): COPY_TO=... 같은 줄. cron에서도 읽히도록 여기서 불러온다
-# shellcheck disable=SC1091
-if [ -r /etc/tn-backup/env ]; then . /etc/tn-backup/env; fi
 
 DB_NAME="${DB_NAME:-tn}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/tn-mysql}"

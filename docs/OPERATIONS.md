@@ -9,7 +9,6 @@
 
 | 파일 | 어디서 실행 | 하는 일 |
 |---|---|---|
-| [`ops/install-server.sh`](../ops/install-server.sh) | 운영 서버 (Jenkins가 배포 때마다) | 아래 백업 스크립트·접속 설정·cron·로그 정리를 설치하고 맞춤 |
 | [`ops/mysql-backup.sh`](../ops/mysql-backup.sh) | 운영 서버 (cron, 매일) | `mysqldump` → gzip, 끝까지 쓰였는지 확인, 14일 지난 파일 삭제, 두 번째 사본 복사 |
 | [`ops/restore-test.sh`](../ops/restore-test.sh) | 운영 서버 (한 달에 한 번) | 가장 최근 백업을 임시 DB에 넣어 보고 주요 표 행 수 확인, 임시 DB 삭제 |
 | [`ops/check-site.sh`](../ops/check-site.sh) | 운영 서버가 **아닌** 장비 (cron, 5분마다) | `/api/health` 확인, 상태가 바뀔 때만 기록·알림. 외부 감시 서비스를 쓰면 필요 없음 |
@@ -43,11 +42,9 @@ GET https://tnhub.kr/api/health
 
 알림이 왔을 때 확인 순서는 [TROUBLESHOOTING.md](TROUBLESHOOTING.md)의 정기 점검표와 같습니다: 다른 통신망에서도 안 열리는지 → `docker ps` → `docker logs --tail 100 tn_container` → `df -h`, `free -h`.
 
-## DB 백업 설치
+## DB 백업 설치 (운영 서버에서 한 번)
 
-**자동입니다.** `main` 배포 때 Jenkins의 Server Ops 단계가 `ops/install-server.sh`로 스크립트, 접속 설정 파일(앱과 같은 `tn` 계정), 매일 cron, 로그 정리를 설치합니다 ([DEPLOYMENT.md](DEPLOYMENT.md#서버-백업-설정-자동-적용-server-ops)). 결과는 Jenkins 빌드 로그의 `[install-server]` 줄과 서버의 `/var/log/tn-mysql-backup.log`에서 봅니다.
-
-아래 수동 절차는 Jenkins 없이 설치하거나, 읽기 권한만 있는 백업 전용 계정으로 바꾸고 싶을 때 참고합니다. 전용 계정을 쓰려면 Jenkins의 Server Ops 단계에서 넘기는 사용자와 Credential도 함께 바꿔야 합니다(그렇지 않으면 다음 배포 때 `tn` 계정으로 되돌아감).
+아래는 서버에 SSH로 접속해 직접 실행합니다. 비밀번호는 직접 정해서 넣습니다.
 
 ### 1. 백업 전용 DB 계정
 
@@ -83,10 +80,10 @@ ls -lh /var/backups/tn-mysql/
 
 ### 4. 매일 자동 실행
 
-`ops/cron.d/tn-backup`이 `/etc/cron.d/`에 설치됩니다(매일 4시 10분). 예전에 `sudo crontab -e`로 같은 줄을 넣었다면 하루에 두 번 돌게 되니 그 줄은 지웁니다. 두 번째 사본은 서버의 `/etc/tn-backup/env`에 적습니다.
-
 ```bash
-echo 'COPY_TO=/mnt/usb-backup/tn-mysql' | sudo tee /etc/tn-backup/env
+sudo crontab -e
+# 매일 새벽 4시 10분. 두 번째 사본을 USB 디스크에 둔다면 COPY_TO를 지정
+10 4 * * * COPY_TO=/mnt/usb-backup/tn-mysql /usr/local/bin/tn-mysql-backup >> /var/log/tn-mysql-backup.log 2>&1
 ```
 
 - 같은 SD카드·디스크에만 두면 장치가 고장 날 때 백업도 같이 사라집니다. USB 디스크, 집의 다른 PC, 무료 클라우드 저장소 중 한 곳에 사본을 둡니다

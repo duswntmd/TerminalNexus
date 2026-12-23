@@ -16,7 +16,6 @@ pipeline {
         CONTAINER_NAME = "tn_container"
         NGINX_WEB_ROOT = "/var/www/html"
         JWT_SECRET_FILE = "/home/ubuntu/.tn_jwt_secret"
-        DB_HOST = "192.168.0.6"
     }
 
     stages {
@@ -153,7 +152,7 @@ pipeline {
                                 --restart unless-stopped \\
                                 --add-host=host.docker.internal:host-gateway \\
                                 -e "UPLOAD_PATH=${CONTAINER_UPLOAD_DIR}" \\
-                                -e "SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:3306/tn?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=UTC" \\
+                                -e "SPRING_DATASOURCE_URL=jdbc:mysql://192.168.0.6:3306/tn?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&serverTimezone=UTC" \\
                                 -e "SPRING_DATASOURCE_USERNAME=tn" \\
                                 -e "SPRING_DATASOURCE_PASSWORD=\${DB_PASS}" \\
                                 -e "SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_NAVER_REDIRECT_URI=https://tnhub.kr/login/oauth2/code/naver" \\
@@ -190,22 +189,6 @@ pipeline {
                     docker logs --tail 80 ${CONTAINER_NAME} || true
                     exit 1
                 """
-            }
-        }
-
-        // 서버 백업 설정(ops/)을 저장소 내용에 맞춘다: 스크립트 설치, 접속 정보 파일, 매일 cron.
-        // 실패해도 사이트 배포는 이미 끝났으므로 빌드는 '불안정'으로만 표시한다.
-        stage('Server Ops') {
-            steps {
-                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
-                    withCredentials([string(credentialsId: 'DB_PASSWORD', variable: 'DB_PASS')]) {
-                        // 비밀번호는 표준 입력으로만 넘긴다 (명령줄·로그에 남지 않게)
-                        sh '''
-                            { set +x; } 2>/dev/null
-                            printf '%s\\n' "$DB_PASS" | sudo bash ops/install-server.sh "$DB_HOST" tn
-                        '''
-                    }
-                }
             }
         }
     }
