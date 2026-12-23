@@ -15,7 +15,7 @@
   - 배포 뒤 볼 것: 체커 온라인(두 계정), 영어 모드에서 위 화면들, 강화 명예의 전당 상세
 - 노래 가사 맞히기(`/play/lyrics`)는 운영에 나갔지만 문제는 0개. 관리자가 공식 뮤직비디오로 문제를 등록해야 게임이 돌아감(처음엔 "등록된 문제가 없어요"). `lyric_quiz.channel` 열은 ddl-auto로 추가됨
 - 12-13 배포 뒤 확인함: 새 글·수정일·sitemap 153개, `/api/health` UP, CSP 헤더, 게시판 목록. 사람이 볼 것: 게시판 이미지·영상 첨부 표시, 영어 선택 상태에서 새로고침, Jenkins 빌드의 Health Check 단계 통과
-- 사용자가 서버에서 할 일: DB 백업 설치, 외부 감시 가입·설정 ([OPERATIONS.md](OPERATIONS.md))
+- DB 백업은 배포 때 Jenkins가 자동 설치(Server Ops 단계, `ops/install-server.sh`). 사용자가 할 일: 외부 감시 가입·설정, 두 번째 사본을 둘 USB 디스크를 정하면 서버 `/etc/tn-backup/env`에 COPY_TO 한 줄 ([OPERATIONS.md](OPERATIONS.md))
 - 배포 뒤 사람이 확인해야 할 것: 리버시 온라인 대국(두 계정), 관리자 바·대시보드의 실제 수치, 모의 주식 큰 주문
 
 ## 작업 방법

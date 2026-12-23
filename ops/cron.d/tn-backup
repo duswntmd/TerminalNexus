@@ -1,0 +1,5 @@
+# TN DB 매일 백업 (ops/install-server.sh 가 설치, 고칠 때는 저장소의 이 파일을 고친다)
+# 두 번째 사본 위치는 /etc/tn-backup/env 의 COPY_TO 로 정한다
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+10 4 * * * root /usr/local/bin/tn-mysql-backup >> /var/log/tn-mysql-backup.log 2>&1

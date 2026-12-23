@@ -21,6 +21,7 @@
 | Build Docker Image | `eclipse-temurin:21-jre` 기반 이미지 생성 |
 | Run Docker Container | 기존 컨테이너 교체, 비밀값은 Jenkins Credentials에서 주입 |
 | Health Check | 5초마다 `/api/health` 확인. 3분 안에 UP이 안 되면 컨테이너 로그 80줄을 남기고 빌드 실패 (자동 되돌리기는 없음) |
+| Server Ops | `ops/install-server.sh`로 DB 백업 설정을 저장소에 맞춤 (아래). 실패해도 빌드는 "불안정"으로만 표시 |
 
 ### nginx 설정 자동 적용
 
@@ -31,6 +32,20 @@
 3. 검사에 성공하면 `reload`, 실패하면 백업으로 되돌리고 빌드를 실패 처리
 
 중요한 변경은 배포 전에 다른 포트로 임시 nginx를 띄워 실제 요청으로 시험합니다.
+
+접속 로그는 `tn_timed` 형식(기본 combined 뒤에 `$request_time $upstream_response_time`)으로 남습니다. 사이트의 접속 로그 분석 도구에 붙여 넣으면 느린 요청도 보입니다.
+
+### 서버 백업 설정 자동 적용 (Server Ops)
+
+서버에 들어가서 하던 백업 설치를 배포 때마다 Jenkins가 맞춥니다. 여러 번 돌아도 결과가 같습니다.
+
+1. `mysqldump`가 없으면 설치
+2. `/etc/tn-backup/my.cnf`(권한 600)를 Jenkins의 `DB_PASSWORD` Credential과 `DB_HOST`로 만듦. 비밀번호는 표준 입력으로만 넘겨 로그·명령줄에 남지 않음
+3. `ops/mysql-backup.sh`, `ops/restore-test.sh`를 `/usr/local/bin/tn-mysql-backup`, `tn-restore-test`로 설치
+4. `ops/cron.d/tn-backup`(매일 4시 10분)과 `ops/logrotate.d/tn-backup`을 `/etc`에 설치
+5. 백업이 하나도 없으면 한 번 떠 봄
+
+백업 시각을 바꾸려면 서버가 아니라 `ops/cron.d/tn-backup`을 고쳐 배포합니다. 두 번째 사본 위치(USB 디스크 등)는 서버마다 다르므로 서버의 `/etc/tn-backup/env`에 `COPY_TO=/mnt/...` 한 줄로 둡니다.
 
 ### 되돌리기
 
