@@ -153,6 +153,13 @@
             "login": false
           },
           {
+            "icon": "⌨️",
+            "name": "실무 명령 연습",
+            "desc": "본딩·로컬 저장소·스왑 같은 작업을 명령 순서대로 치며 외우기",
+            "path": "/drill",
+            "login": false
+          },
+          {
             "icon": "🎓",
             "name": "리눅스 자격증 연습",
             "desc": "리눅스마스터 2급 대비 과목별 문제와 해설, 모의고사, 오답노트.",
@@ -510,7 +517,8 @@
       "firewall": "방화벽에 http 영구 허용하기",
       "curl": "웹서버 응답 확인하기",
       "user": "새 사용자 만들고 wheel 그룹 추가"
-    }
+    },
+    "tip4": "실무 작업(본딩, 로컬 저장소, 스왑 등)을 순서대로 쳐 보는 연습은"
   },
   "nav": {
     "groups": {
@@ -628,6 +636,10 @@
     "playbook": {
       "name": "실무 절차서",
       "desc": "nginx 변경, HTTPS, 배포, DB 이전, 장애 대응을 순서대로"
+    },
+    "drill": {
+      "name": "실무 명령 연습",
+      "desc": "본딩·로컬 저장소·스왑 같은 작업을 명령 순서대로 치며 외우기"
     }
   },
   "home": {
@@ -3006,7 +3018,8 @@
     "none": "\"{{q}}\"에 맞는 결과가 없습니다.",
     "none_tip": "낱말을 줄이거나 다른 말로 찾아보세요. 사람들이 쓴 글은",
     "count": "{{n}}개 찾음",
-    "type_playbook": "절차서"
+    "type_playbook": "절차서",
+    "type_drill": "명령 연습"
   },
   "common": {
     "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
@@ -3258,7 +3271,8 @@
     "local_best": "이 브라우저의 최고 기록",
     "daily": "오늘의 코스",
     "practice_cat": "연습 · {{cat}}",
-    "sound": "타건음 켜기"
+    "sound": "타건음 켜기",
+    "drill_note": "속도 말고 실무 작업 순서를 외우고 싶다면"
   },
   "stock": {
     "meta_title": "모의 주식 거래소 - TerminalNexus",
@@ -4006,5 +4020,64 @@
     "related_learn": "학습 글",
     "related_tool": "도구",
     "more": "다른 절차서"
+  },
+  "drill": {
+    "title": "실무 명령 연습",
+    "meta_title": "실무 명령 연습 - 본딩, 로컬 저장소, 스왑을 직접 쳐 보며 외우기 | TerminalNexus",
+    "meta_desc": "네트워크 본딩, ISO 로컬 저장소, createrepo_c, 스왑 파일, 고정 IP, 웹 서버, Git 첫 푸시를 명령 순서대로 직접 쳐 보며 외우는 연습. 친 명령은 브라우저 리눅스 셸에서 실제로 실행됩니다.",
+    "subtitle": "작업 하나를 처음부터 끝까지 명령 순서대로 쳐 보는 연습입니다. 서버 작업은 명령 하나보다 순서와 옵션을 외우는 게 어렵습니다. 같은 작업을 세 단계로 반복하면 나중엔 보지 않고 칠 수 있습니다.",
+    "level_1": "보고 치기",
+    "level_2": "빈칸 채우기",
+    "level_3": "외워서 치기",
+    "level_1_desc": "명령을 보면서 그대로 칩니다. 맞게 친 글자는 초록, 틀린 글자는 빨강.",
+    "level_2_desc": "옵션 같은 핵심 부분이 가려집니다. 전체 명령을 칩니다.",
+    "level_3_desc": "할 일 설명만 보고 칩니다. 막히면 힌트(빈칸 → 정답)를 볼 수 있고, 3번 틀리면 정답이 나옵니다.",
+    "level_label": "연습 단계",
+    "area_label": "분야",
+    "areas": {
+      "all": "전체",
+      "network": "네트워크",
+      "package": "패키지·저장소",
+      "disk": "디스크",
+      "service": "서비스",
+      "dev": "개발 도구"
+    },
+    "shell_badge": "터미널 연동",
+    "steps_n": "명령 {{n}}개",
+    "stars": "세 단계 중 {{n}}단계 통과",
+    "foot": "다른 연습:",
+    "foot_racer": "명령어 타자 게임(속도)",
+    "foot_shell": "브라우저 리눅스 셸(자유 실습)",
+    "foot_playbook": "실무 절차서",
+    "progress": "{{done}}/{{total}}",
+    "miss": "틀림 {{n}}",
+    "hints": "힌트 {{n}}",
+    "shell_note": "# 친 명령은 브라우저 안의 연습용 Rocky Linux 셸에서 실제로 실행되고 결과가 여기에 나옵니다.",
+    "target": "칠 명령",
+    "diff_at": "{{n}}번째 글자부터 다릅니다.",
+    "left": "(정답 보기까지 {{n}}번)",
+    "input_label": "명령 입력",
+    "enter": "실행 (Enter)",
+    "hint_mask": "힌트: 빈칸으로 보기",
+    "hint_full": "정답 보기",
+    "restart": "처음부터",
+    "done_title": "{{level}} 완료",
+    "time": "걸린 시간",
+    "miss_label": "틀린 횟수",
+    "hints_label": "힌트",
+    "cleared": "이 단계를 통과했습니다.",
+    "not_cleared": "힌트를 봐서 통과 기록은 남기지 않았습니다. 힌트 없이 한 번 더 해 보세요.",
+    "best": "최고 기록입니다.",
+    "next_level": "다음: {{level}}",
+    "again": "다시 하기",
+    "try_shell": "리눅스 셸에서 자유롭게 해 보기",
+    "sheet": "명령 정리표",
+    "sheet_note": "연습 전후로 훑어보는 정리표입니다. 외워서 치기 단계에서는 닫아 두세요.",
+    "sheet_open": "명령 {{n}}개 펼치기",
+    "related": "함께 보면 좋은 것",
+    "rel_playbook": "절차서",
+    "rel_learn": "학습 글",
+    "rel_tool": "도구",
+    "pb_link": "명령 연습"
   }
 }

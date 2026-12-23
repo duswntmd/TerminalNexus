@@ -40,6 +40,7 @@
 }
 .sr-type-article { color: #7ee2a0; border-color: rgba(126, 226, 160, 0.4); }
 .sr-type-playbook { color: var(--tn-tape); border-color: rgba(242, 194, 48, 0.4); }
+.sr-type-drill { color: var(--tn-led); border-color: rgba(61, 220, 132, 0.4); }
 .sr-type-rules { color: #f5b971; border-color: rgba(245, 185, 113, 0.4); }
 .sr-type-tool { color: #8ab4ff; border-color: rgba(138, 180, 255, 0.4); }
 

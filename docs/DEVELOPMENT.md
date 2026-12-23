@@ -84,6 +84,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/log-test.mjs` | 접속 로그 분석기 (combined 형식, 이스케이프된 따옴표, 응답 시간, 5만 줄 속도) |
 | `node scripts/yaml-test.mjs` | YAML ↔ JSON 변환 (오류 줄, 중복 키, 여러 문서, YAML 1.1 함정 표시, 왕복) |
 | `node scripts/sudoku-test.mjs [--quick]` | 스도쿠 풀이, 답 하나뿐, 난이도별 힌트 수와 풀이 기법 조건, 시드 재현 |
+| `node scripts/rocky-test.mjs` | 체험 셸 기본 동작, 실무 명령(본딩·마운트·저장소·스왑) 오류 안내, 그리고 셸 연동 실무 명령 연습을 새 셸에서 처음부터 끝까지 실행해 오류가 없는지(대체 명령 포함). 연습을 추가하면 여기서 자동으로 검사됨 |
 | `node scripts/playbook-test.mjs` | 실무 절차서 형식(모든 단계에 이유·명령, 확인·되돌리기 있음), 관련 글·도구가 실제로 있는지, 내부 IP·실제 주소·파괴적 명령 없음, heredoc 짝 |
 | `node scripts/content-test.mjs` | 학습 글 형식(분류, 도구 이름, 운영기·새 글 분량, 내부 IP 없음)과 사이트 검색 결과 |
 | `node scripts/auth-test.mjs` | 토큰 갱신: 동시에 401이 여러 개 나도 갱신은 한 번, 429·네트워크 오류에 로그아웃하지 않음, 진짜 만료면 로그인 화면 |

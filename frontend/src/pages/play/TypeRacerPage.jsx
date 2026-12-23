@@ -309,6 +309,7 @@ const TypeRacerPage = () => {
                 <span className="tr-hint">{t('typeracer.hint')}</span>
               </div>
               {ghostBest > 0 && <p className="tr-ghost-note">{t('typeracer.ghost_note', { wpm: ghostBest })}</p>}
+              <p className="tr-ghost-note">{t('typeracer.drill_note')} <Link to="/drill">{t('nav.drill.name')} →</Link></p>
             </section>
           )}
 

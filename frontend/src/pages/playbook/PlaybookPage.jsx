@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { PLAYBOOKS, PLAYBOOK_AREAS, findPlaybook } from '../../content/playbooks';
 import { ARTICLES } from '../../content/articles';
+import { DRILLS } from '../../content/drills';
 import CodeBlock from '../../components/CodeBlock';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
@@ -105,6 +106,7 @@ const PlaybookDetail = ({ pb }) => {
     setDone(new Set());
     try { localStorage.removeItem(DONE_KEY(pb.slug)); } catch { /* 저장 불가 */ }
   };
+  const drills = DRILLS.filter((d) => d.related?.playbook === pb.slug);
   const learn = useMemo(() => (pb.related?.learn || []).map((s) => ARTICLES.find((a) => a.slug === s)).filter(Boolean), [pb]);
   const others = PLAYBOOKS.filter((p) => p.slug !== pb.slug).sort((a, b) => (a.area === pb.area ? -1 : 0) - (b.area === pb.area ? -1 : 0)).slice(0, 3);
   const jsonLd = {
@@ -185,10 +187,11 @@ const PlaybookDetail = ({ pb }) => {
         <ul className="pb-pitfalls">{pb.pitfalls.map((x) => <li key={x}>{x}</li>)}</ul>
       </section>
 
-      {(learn.length > 0 || pb.related?.tools?.length > 0) && (
+      {(learn.length > 0 || drills.length > 0 || pb.related?.tools?.length > 0) && (
         <section className="pb-sec">
           <h2>{t('playbook.related')}</h2>
           <div className="pb-related">
+            {drills.map((d) => <Link key={d.slug} to={`/drill/${d.slug}`}><span>{t('drill.pb_link')}</span>{d.title}</Link>)}
             {learn.map((a) => <Link key={a.slug} to={`/learn/${a.slug}`}><span>{t('playbook.related_learn')}</span>{a.title}</Link>)}
             {(pb.related?.tools || []).map((id) => <Link key={id} to={`/tools/${id}`}><span>{t('playbook.related_tool')}</span>{t(`tools.${id}.name`)}</Link>)}
           </div>

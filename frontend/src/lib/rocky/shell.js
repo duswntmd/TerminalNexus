@@ -3,6 +3,7 @@
 //   lines: 출력 줄 배열. 각 줄은 string 또는 { t, c } (c: CSS 클래스) 또는 그 배열
 //   ask: { prompt, mask } 가 있으면 다음 입력은 그 질문의 답으로 처리된다
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
+import { installOps } from './ops.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
 const BOOT_EPOCH = Date.UTC(2026, 9, 28, 0, 0, 1); // 09:00:01 KST
@@ -16,6 +17,7 @@ const CMD_PKG = {
   tree: 'tree', ifconfig: 'net-tools', netstat: 'net-tools', route: 'net-tools',
   dig: 'bind-utils', nslookup: 'bind-utils', host: 'bind-utils', wget: 'wget', git: 'git',
   htop: 'htop', lsof: 'lsof', tcpdump: 'tcpdump', mysql: 'mariadb-server', docker: 'docker-ce',
+  createrepo_c: 'createrepo_c', createrepo: 'createrepo_c', exportfs: 'nfs-utils', showmount: 'nfs-utils',
 };
 
 // 패키지 설치 시 생기는 파일
@@ -32,10 +34,11 @@ export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill systemctl journalctl'],
-  ['패키지', 'dnf yum rpm   (예: sudo dnf install -y httpd)'],
+  ['디스크/마운트', 'mount umount lsblk df free dd fallocate mkswap swapon swapoff'],
+  ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
   ['보안/계정', 'firewall-cmd getenforce setenforce sestatus useradd userdel usermod groupadd passwd su sudo'],
-  ['셸', 'history alias export env which type man clear exit reboot tn-reset'],
+  ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
 
@@ -48,7 +51,11 @@ const MAN = {
   systemctl: 'systemctl - 서비스 관리 (status|start|stop|restart|enable|disable|is-active|is-enabled|list-units)',
   dnf: 'dnf - 패키지 관리 (install|remove|list installed|search|info|repolist|update)',
   'firewall-cmd': 'firewall-cmd - 방화벽 (--state, --list-all, --add-service=, --add-port=, --remove-service=, --permanent, --reload)',
-  ip: 'ip - 네트워크 (ip a, ip r, ip link)', ss: 'ss - 소켓 상태 (ss -tulnp)',
+  ip: 'ip - 네트워크 (ip a, ip -br a, ip r, ip link, ip a show bond0)', ss: 'ss - 소켓 상태 (ss -tulnp)',
+  nmcli: 'nmcli - NetworkManager (nmcli device status, nmcli con show, nmcli con add type bond ..., nmcli con mod ..., nmcli con up ...)',
+  mount: 'mount - 마운트 (mount -o loop,ro 파일.iso /mnt/iso, mount /dev/sr0 /mnt/iso, mount -a, mount 만 치면 목록)',
+  createrepo_c: 'createrepo_c - 폴더의 RPM으로 저장소 정보(repodata) 만들기 (createrepo_c /srv/repo, --update)',
+  swapon: 'swapon - 스왑 켜기 (swapon /swapfile, swapon --show, swapon -a)',
   useradd: 'useradd - 사용자 추가 (useradd -m user)', passwd: 'passwd - 비밀번호 변경',
   su: 'su - 사용자 전환 (su -, su - user)', sudo: 'sudo - root 권한으로 실행',
   journalctl: 'journalctl - 로그 조회 (journalctl -u sshd, journalctl -n 20)',
@@ -228,7 +235,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   };
   const modeStr = (n) => (n.type === 'dir' ? 'd' : n.type === 'link' ? 'l' : '-') +
     n.mode.padStart(3, '0').slice(-3).split('').map((x) => { const b = +x; return (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-'); }).join('') + '.';
-  const sizeOf = (n) => (n.type === 'dir' ? (Object.keys(n.children).length * 24 + 6) : new TextEncoder().encode(n.content || '').length);
+  const sizeOf = (n) => (n.type === 'dir' ? (Object.keys(n.children).length * 24 + 6) : n.size ?? new TextEncoder().encode(n.content || '').length);
   const human = (b) => (b < 1024 ? String(b) : b < 1048576 ? (b / 1024).toFixed(1) + 'K' : (b / 1048576).toFixed(1) + 'M');
   const nameCls = (n, name) => (n.type === 'dir' ? 'dir' : /x/.test(modeStr(n).slice(1, 10)) ? 'exec' : /\.(tar|gz|zip|rpm)$/.test(name) ? 'arch' : null);
   const svcName = (s) => (s || '').replace(/\.service$/, '');
@@ -1045,6 +1052,8 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     return { out, err: [], code };
   }
 
+  installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
+
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
     let toks = words;
@@ -1067,7 +1076,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     try { return fn(args, stdin); } catch (e) { return E(`${cmd}: 내부 오류 (${e.message})`); }
   }
 
-  function run(line, nested = false, depth = 0) {
+  function run(line, nested = false, depth = 0, here = null) {
     const tk = tokenize(line);
     if (tk.error) { S.last = 2; return { lines: [{ t: `-bash: ${tk.error}`, c: 'err' }] }; }
     const lines = []; const flags = {};
@@ -1081,7 +1090,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       if (cop === '||' && S.last === 0) continue;
       // | 로 분리
       const segs = [[]]; toks.forEach((t) => (t.t === 'o' && t.v === '|' ? segs.push([]) : segs[segs.length - 1].push(t)));
-      let stdin = null; let res = R();
+      let stdin = here; here = null; let res = R();
       for (let i = 0; i < segs.length; i++) {
         const seg = segs[i]; const words = []; let redir = null; let errNull = false;
         for (let k = 0; k < seg.length; k++) {
@@ -1137,6 +1146,18 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       let line = input.replace(/\s+$/, '');
       if (line.trim() === '!!') { line = S.history[S.history.length - 1] || ''; if (!line) return { lines: [{ t: '-bash: !!: event not found', c: 'err' }] }; }
       if (line.trim()) { S.history.push(line); if (S.history.length > 500) S.history.shift(); }
+      // 여러 줄 입력: cat > 파일 <<EOF ... EOF
+      const hd = line.match(/^(.*?)\s*<<-?\s*(['"]?)(\w+)\2\s*(.*)$/);
+      if (hd && hd[1].trim()) {
+        const body = []; const quoted = !!hd[2]; const cmd = (hd[1] + ' ' + hd[4]).trim();
+        const ask = { prompt: '> ', handle: (l) => {
+          if (l.replace(/^\t+/, '') === hd[3]) { const r = run(cmd, false, 0, body); return { out: r.lines, err: [], code: S.last, ask: r.ask, clear: r.clear }; }
+          body.push(quoted ? l : l.replace(/\$(\{(\w+)\}|(\w+))/g, (m0, m1, a1, b1) => envGet(a1 || b1)));
+          return { out: [], err: [], code: 0, ask };
+        } };
+        pending = ask;
+        return { lines: [] };
+      }
       const r = run(line);
       if (r.ask) pending = r.ask;
       return r;

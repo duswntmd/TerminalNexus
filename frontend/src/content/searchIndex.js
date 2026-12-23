@@ -4,6 +4,7 @@ import { ALL_NAV } from '../nav.js';
 import { ARTICLES } from './articles.js';
 import { RULE_GUIDES } from './rules.js';
 import { PLAYBOOKS } from './playbooks.js';
+import { DRILLS } from './drills.js';
 
 export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
 
@@ -30,6 +31,10 @@ export const buildIndex = (t) => [
   ...PLAYBOOKS.map((p) => ({
     type: 'playbook', path: `/playbook/${p.slug}`, title: p.title, desc: p.desc,
     text: [...p.when, ...p.before.map((x) => x.text), ...p.steps.flatMap((s) => [s.title, s.why, s.code]), ...p.pitfalls].join('\n'),
+  })),
+  ...DRILLS.map((d) => ({
+    type: 'drill', path: `/drill/${d.slug}`, title: d.title, desc: d.desc,
+    text: d.steps.flatMap((s) => [s.cmd, s.desc, s.why || '']).join('\n'),
   })),
   ...RULE_GUIDES.map((g) => ({
     type: 'rules', path: `/rules/${g.slug}`, title: g.title, desc: g.desc,

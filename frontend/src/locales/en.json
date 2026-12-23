@@ -153,6 +153,13 @@
             "login": false
           },
           {
+            "icon": "⌨️",
+            "name": "Command drills",
+            "desc": "Type real task sequences (bonding, local repos, swap) until you remember them",
+            "path": "/drill",
+            "login": false
+          },
+          {
             "icon": "🎓",
             "name": "Linux certification practice",
             "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
@@ -515,7 +522,8 @@
       "firewall": "Permanently allow http in the firewall",
       "curl": "Check the web server response",
       "user": "Create a user and add to wheel"
-    }
+    },
+    "tip4": "To practice real tasks (bonding, local repos, swap) step by step:"
   },
   "nav": {
     "groups": {
@@ -633,6 +641,10 @@
     "playbook": {
       "name": "Runbooks",
       "desc": "Step-by-step server tasks: nginx, HTTPS, deploys, DB moves, incidents"
+    },
+    "drill": {
+      "name": "Command drills",
+      "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     }
   },
   "home": {
@@ -3012,7 +3024,8 @@
     "none": "No results for \"{{q}}\".",
     "none_tip": "Try fewer or different words. For posts by users, see",
     "count": "{{n}} found",
-    "type_playbook": "Runbooks"
+    "type_playbook": "Runbooks",
+    "type_drill": "Drills"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
@@ -3264,7 +3277,8 @@
     "local_best": "Best in this browser",
     "daily": "Daily course",
     "practice_cat": "Practice · {{cat}}",
-    "sound": "Key sounds"
+    "sound": "Key sounds",
+    "drill_note": "To memorize real task sequences instead of speed:"
   },
   "stock": {
     "meta_title": "Mock Stock Exchange - TerminalNexus",
@@ -4012,5 +4026,64 @@
     "related_learn": "Guide",
     "related_tool": "Tool",
     "more": "More runbooks"
+  },
+  "drill": {
+    "title": "Command drills",
+    "meta_title": "Command drills - learn bonding, local repos and swap by typing | TerminalNexus",
+    "meta_desc": "Type real admin task sequences step by step: network bonding, ISO local repo, createrepo_c, swap file, static IP, web server, first git push. Commands run in an in-browser Linux shell.",
+    "subtitle": "Practice a whole task from start to finish, one command at a time. The hard part of server work is the order and the options. Repeat the same task at three levels until you can type it without looking.",
+    "level_1": "Copy",
+    "level_2": "Fill blanks",
+    "level_3": "From memory",
+    "level_1_desc": "Type the command while looking at it. Correct characters turn green, wrong ones red.",
+    "level_2_desc": "Key parts such as options are hidden. Type the whole command.",
+    "level_3_desc": "Only the task is shown. Hints (blanks, then answer) are available, and the answer appears after 3 misses.",
+    "level_label": "Level",
+    "area_label": "Area",
+    "areas": {
+      "all": "All",
+      "network": "Network",
+      "package": "Packages & repos",
+      "disk": "Disk",
+      "service": "Services",
+      "dev": "Dev tools"
+    },
+    "shell_badge": "Live shell",
+    "steps_n": "{{n}} commands",
+    "stars": "{{n}} of 3 levels passed",
+    "foot": "Other practice:",
+    "foot_racer": "command typing race (speed)",
+    "foot_shell": "in-browser Linux shell (free play)",
+    "foot_playbook": "runbooks",
+    "progress": "{{done}}/{{total}}",
+    "miss": "misses {{n}}",
+    "hints": "hints {{n}}",
+    "shell_note": "# Commands you type really run in a practice Rocky Linux shell inside your browser, and the output shows here.",
+    "target": "Command to type",
+    "diff_at": "Differs from character {{n}}.",
+    "left": "({{n}} more before the answer shows)",
+    "input_label": "Command input",
+    "enter": "Run (Enter)",
+    "hint_mask": "Hint: show blanks",
+    "hint_full": "Show answer",
+    "restart": "Restart",
+    "done_title": "{{level}} complete",
+    "time": "Time",
+    "miss_label": "Misses",
+    "hints_label": "Hints",
+    "cleared": "Level passed.",
+    "not_cleared": "Hints were used, so no pass was recorded. Try once more without hints.",
+    "best": "New best time.",
+    "next_level": "Next: {{level}}",
+    "again": "Again",
+    "try_shell": "Try freely in the Linux shell",
+    "sheet": "Command sheet",
+    "sheet_note": "Skim it before or after practice. Keep it closed at the From memory level.",
+    "sheet_open": "Show {{n}} commands",
+    "related": "Related",
+    "rel_playbook": "Runbook",
+    "rel_learn": "Guide",
+    "rel_tool": "Tool",
+    "pb_link": "Drill"
   }
 }

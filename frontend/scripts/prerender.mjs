@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
+import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
 import { ALL_NAV } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
@@ -40,7 +41,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/lotto', '로또 6/45 당첨번호'], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/lotto', '로또 6/45 당첨번호'], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -54,6 +55,7 @@ add({
   body: `<h1>${esc(ko.home.title_1)} ${esc(ko.home.title_2)}</h1><p>${esc(ko.home.lead)}</p>
 <h2>${esc(ko.learn.title)}</h2>${links(ARTICLES.map((a) => [`/learn/${a.slug}`, a.title]))}
 <h2>${esc(ko.playbook.title)}</h2>${links(PLAYBOOKS.map((x) => [`/playbook/${x.slug}`, x.title]))}
+<h2>${esc(ko.drill.title)}</h2>${links(DRILLS.map((x) => [`/drill/${x.slug}`, x.title]))}
 <h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
 });
@@ -141,6 +143,26 @@ for (const x of PLAYBOOKS) {
       { '@context': 'https://schema.org', '@type': 'HowTo', name: x.title, description: x.desc, totalTime: `PT${x.minutes}M`, inLanguage: 'ko', step: x.steps.map((st, i) => ({ '@type': 'HowToStep', position: i + 1, name: st.title, text: st.why })) },
       crumbs([[P.title, '/playbook'], [x.title, `/playbook/${x.slug}`]]),
     ],
+  });
+}
+
+// 실무 명령 연습: 정적 HTML에는 명령 정리표를 넣는다
+const D = ko.drill;
+add({
+  url: '/drill',
+  title: D.meta_title,
+  desc: D.meta_desc,
+  body: `<h1>${esc(D.title)}</h1><p>${esc(D.subtitle)}</p><ol>${[1, 2, 3].map((l) => `<li>${esc(D[`level_${l}`])}: ${esc(D[`level_${l}_desc`])}</li>`).join('')}</ol>
+${DRILL_AREAS.map((ar) => [ar, DRILLS.filter((x) => x.area === ar)]).filter(([, l]) => l.length).map(([ar, l]) => `<h2>${esc(D.areas[ar])}</h2><ul>${l.map((x) => `<li>${link(`/drill/${x.slug}`, x.title)}: ${esc(x.desc)}</li>`).join('')}</ul>`).join('')}`,
+  jsonLd: [crumbs([[D.title, '/drill']])],
+});
+for (const x of DRILLS) {
+  add({
+    url: `/drill/${x.slug}`,
+    title: `${x.title} | ${D.title} | TerminalNexus`,
+    desc: x.desc,
+    body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol></article>`,
+    jsonLd: [crumbs([[D.title, '/drill'], [x.title, `/drill/${x.slug}`]])],
   });
 }
 

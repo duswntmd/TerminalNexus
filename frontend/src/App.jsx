@@ -40,6 +40,7 @@ const LottoPage = lazyMuiPage(() => import("./pages/lotto/LottoPage"));
 const ToolsPage = lazyPage(() => import("./pages/tools/ToolsPage"));
 const LearnPage = lazyPage(() => import("./pages/learn/LearnPage"));
 const PlaybookPage = lazyPage(() => import("./pages/playbook/PlaybookPage"));
+const DrillPage = lazyPage(() => import("./pages/drill/DrillPage"));
 const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
 const AboutPage = lazyPage(() => import("./pages/AboutPage"));
 const ArcRaidersPage = lazyPage(() => import("./pages/games/ArcRaidersPage"));
@@ -208,6 +209,8 @@ const AppContent = () => {
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/playbook" element={<PlaybookPage />} />
           <Route path="/playbook/:slug" element={<PlaybookPage />} />
+          <Route path="/drill" element={<DrillPage />} />
+          <Route path="/drill/:slug" element={<DrillPage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/rules/:slug" element={<RulesPage />} />
           <Route path="/cert" element={<CertPage />} />

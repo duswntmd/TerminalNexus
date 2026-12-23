@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { buildIndex, search, terms, highlight } from '../content/searchIndex';
 import './SearchPage.css';
 
-const TYPES = ['all', 'article', 'playbook', 'rules', 'tool', 'menu'];
+const TYPES = ['all', 'article', 'playbook', 'drill', 'rules', 'tool', 'menu'];
 
 const Marked = ({ text, ws }) => highlight(text, ws).map((p, i) => (p.hit ? <mark key={i}>{p.s}</mark> : <React.Fragment key={i}>{p.s}</React.Fragment>));
 
