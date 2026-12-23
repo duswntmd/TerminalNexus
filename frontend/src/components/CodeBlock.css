@@ -1,0 +1,13 @@
+.cb { position: relative; margin: 0 0 1rem; min-width: 0; max-width: 100%; }
+.cb-pre {
+  margin: 0; padding: 0.85rem 1rem; padding-right: 4.6rem; overflow-x: auto; border-radius: var(--tn-radius);
+  background: var(--tn-bg-deep); border: 1px solid var(--tn-line-soft); font: 0.85rem/1.6 var(--tn-mono); color: var(--tn-text);
+}
+.cb-copy {
+  position: absolute; top: 0.45rem; right: 0.45rem; padding: 0.3rem 0.6rem; min-height: 30px;
+  border: 1px solid var(--tn-line); border-radius: 8px; background: var(--tn-panel); color: var(--tn-text-2);
+  font: 600 0.75rem var(--tn-font); cursor: pointer;
+}
+.cb-copy:hover { color: var(--tn-text); border-color: var(--tn-text-3); }
+.cb-copy.ok { color: var(--tn-led); border-color: var(--tn-led); }
+.cb-copy.fail { color: var(--tn-red); border-color: var(--tn-red); }

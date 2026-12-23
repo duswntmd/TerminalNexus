@@ -6,6 +6,7 @@ export const NAV_GROUPS = [
     key: 'tools',
     items: [
       { key: 'learn', path: '/learn', glyph: '¶' },
+      { key: 'playbook', path: '/playbook', glyph: '▶' },
       { key: 'infra', path: '/tools', glyph: '%' },
       { key: 'cert', path: '/cert', glyph: 'A+' },
       { key: 'linux', path: '/play/linux', glyph: '~' },

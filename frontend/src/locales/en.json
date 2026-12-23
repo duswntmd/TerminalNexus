@@ -146,6 +146,13 @@
             "login": false
           },
           {
+            "icon": "📋",
+            "name": "Runbooks",
+            "desc": "Step-by-step server tasks: nginx, HTTPS, deploys, DB moves, incidents",
+            "path": "/playbook",
+            "login": false
+          },
+          {
             "icon": "🎓",
             "name": "Linux certification practice",
             "desc": "Practice questions with explanations, mock exams and a review list for Linux Master Level 2.",
@@ -622,6 +629,10 @@
     "sudoku": {
       "name": "Sudoku",
       "desc": "Four levels and a daily puzzle, with notes and hints"
+    },
+    "playbook": {
+      "name": "Runbooks",
+      "desc": "Step-by-step server tasks: nginx, HTTPS, deploys, DB moves, incidents"
     }
   },
   "home": {
@@ -3000,11 +3011,15 @@
     "examples": "nginx, JWT, cron, swap, subnet, RAID",
     "none": "No results for \"{{q}}\".",
     "none_tip": "Try fewer or different words. For posts by users, see",
-    "count": "{{n}} found"
+    "count": "{{n}} found",
+    "type_playbook": "Runbooks"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
-    "ko_only_switch": "Switch to Korean"
+    "ko_only_switch": "Switch to Korean",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copy_failed": "Copy failed"
   },
   "janggi": {
     "meta_title": "Janggi (Korean chess) - TerminalNexus | AI and online",
@@ -3961,5 +3976,41 @@
         "A hint fills the selected cell (or a random empty one). Best times per level are kept in this browser."
       ]
     ]
+  },
+  "playbook": {
+    "title": "Runbooks",
+    "meta_title": "Runbooks - Linux server tasks step by step | TerminalNexus",
+    "meta_desc": "Step-by-step runbooks for new server setup, nginx changes, HTTPS certificates, Spring Boot services, MySQL migration, full disks and Docker deploys with rollback.",
+    "subtitle": "Keep these open while doing real server work. Every runbook follows the same order, every command has a copy button, and your step checkmarks stay in this browser.",
+    "flow_label": "Runbook order",
+    "area_label": "Area",
+    "areas": {
+      "all": "All",
+      "server": "Server basics",
+      "web": "Web server & HTTPS",
+      "deploy": "Deploy",
+      "db": "Database",
+      "incident": "Incidents"
+    },
+    "risk": {
+      "low": "Low risk",
+      "mid": "Take care",
+      "high": "High risk"
+    },
+    "minutes": "About {{n}} min",
+    "when": "When to use",
+    "before": "Pre-checks",
+    "steps": "Steps",
+    "verify": "Verify",
+    "rollback": "Roll back",
+    "pitfalls": "Common pitfalls",
+    "expect": "Expected",
+    "step_done": "Done",
+    "progress": "{{done}}/{{total}} steps done",
+    "reset": "Clear checks",
+    "related": "Related",
+    "related_learn": "Guide",
+    "related_tool": "Tool",
+    "more": "More runbooks"
   }
 }
