@@ -65,7 +65,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `FruitControllerTest` | 과일 AI 질문이 빈 값·200자 초과면 400(AI 호출 없음), 1인 하루 30회 넘으면 429 |
 
 ### 프론트엔드 (게임 엔진·글)
-
+`frontend/`에서 실행합니다. **`npm test`** 하나로 아래 시험을 모두 빠른 모드로 돌립니다(약 1분, 하나라도 실패하면 종료 코드 1). 오래 걸리는 탐색까지 보려면 `npm run test:full`, 일부만 보려면 `npm test -- sudoku yaml`.
 `frontend/`에서 실행합니다.
 
 | 명령 | 확인하는 것 |
