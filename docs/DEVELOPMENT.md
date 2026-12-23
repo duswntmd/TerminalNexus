@@ -76,7 +76,7 @@ npm run build                   # Vite 빌드 + 사전 렌더링 (페이지별 H
 | `node scripts/seotda-test.mjs` | 섯다 족보·규칙 |
 | `node scripts/janggi-ai-test.mjs` | 장기 AI 전술·빅장·탐색 깊이 |
 | `node scripts/chess-perft.mjs` | 체스 수 생성 (perft) |
-| `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 |
+| `node scripts/rules-test.mjs` | 규칙 글의 그림·숫자가 엔진과 맞는지 (스도쿠 그림은 답 하나뿐·적힌 기법으로 그 숫자가 정해지는지) |
 | `node scripts/diff-test.mjs` | 텍스트 비교 도구의 줄·단어 비교, unified 형식 |
 | `node scripts/random-test.mjs` | 비밀번호·UUID 생성 (분포, 문자 종류, UUID 형식) |
 | `node scripts/systemd-test.mjs` | systemd 서비스 파일 생성기 (구역 순서, % 이스케이프, /home 아래면 ProtectHome 뺌) |

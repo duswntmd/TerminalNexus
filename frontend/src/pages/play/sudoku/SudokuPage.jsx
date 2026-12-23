@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LEVELS, PEERS, boxOf, colOf, dailySeed, generate, rowOf } from './engine';
 import './Sudoku.css';
@@ -238,6 +239,7 @@ const SudokuPage = () => {
             <summary>{t('sudoku.rules_title')}</summary>
             <ul>{Array.isArray(rules) && rules.map(([name, desc]) => <li key={name}><b>{name}</b>: {desc}</li>)}</ul>
           </details>
+          <Link className="tn-guide-link" to="/rules/sudoku-guide">{t('rules.link_sudoku')} →</Link>
         </div>
       </div>
     );

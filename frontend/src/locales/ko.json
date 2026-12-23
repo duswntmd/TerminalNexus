@@ -1405,7 +1405,8 @@
     "link_janggi": "장기 입문: 기물 움직임·상차림·빅장 정리",
     "link_chess": "체스 입문: 특수 규칙과 첫 10수 원칙",
     "link_checkers": "체커 입문: 잡기 의무·연속 잡기와 기본 전략",
-    "link_chess_mates": "체스 체크메이트 패턴 7가지"
+    "link_chess_mates": "체스 체크메이트 패턴 7가지",
+    "link_sudoku": "스도쿠 푸는 법: 네이키드·히든 싱글부터 페어까지"
   },
   "share": {
     "label": "공유",

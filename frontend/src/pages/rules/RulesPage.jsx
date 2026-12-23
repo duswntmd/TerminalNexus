@@ -58,6 +58,52 @@ const OmokDiagram = ({ rows, verdict, note }) => {
   );
 };
 
+/** 스도쿠 판 그림. grid: 81글자(. 빈칸), target: 칸 번호(0~80), digit: 답, unit: 강조할 묶음(row·col·box·peers) */
+const SudokuDiagram = ({ grid, target, digit, unit, note }) => {
+  const C = 32;
+  const P = 4;
+  const r0 = Math.floor(target / 9);
+  const c0 = target % 9;
+  const b0 = Math.floor(r0 / 3) * 3 + Math.floor(c0 / 3);
+  const inUnit = (r, c) => {
+    const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+    if (unit === 'row') return r === r0;
+    if (unit === 'col') return c === c0;
+    if (unit === 'box') return b === b0;
+    if (unit === 'peers') return r === r0 || c === c0 || b === b0;
+    return false;
+  };
+  const W = P * 2 + C * 9;
+  return (
+    <figure className="ru-sudoku">
+      <svg viewBox={`0 0 ${W} ${W}`} role="img" aria-label={note}>
+        <rect width={W} height={W} rx="6" fill="#1f232b" />
+        {[...grid].map((ch, i) => {
+          const r = Math.floor(i / 9);
+          const c = i % 9;
+          const x = P + c * C;
+          const y = P + r * C;
+          const isT = i === target;
+          return (
+            <g key={i}>
+              {(isT || inUnit(r, c)) && <rect x={x} y={y} width={C} height={C} fill={isT ? 'rgba(61,220,132,0.28)' : 'rgba(242,194,48,0.13)'} />}
+              {ch !== '.' && <text x={x + C / 2} y={y + C / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="700" fill="#e6e6e6">{ch}</text>}
+              {isT && <text x={x + C / 2} y={y + C / 2 + 6} textAnchor="middle" fontSize="17" fontWeight="800" fill="#3ddc84">{digit}</text>}
+            </g>
+          );
+        })}
+        {Array.from({ length: 10 }, (_, k) => (
+          <g key={k} stroke={k % 3 === 0 ? '#9aa0aa' : '#3a3f49'} strokeWidth={k % 3 === 0 ? 2 : 1}>
+            <line x1={P + k * C} y1={P} x2={P + k * C} y2={P + 9 * C} />
+            <line x1={P} y1={P + k * C} x2={P + 9 * C} y2={P + k * C} />
+          </g>
+        ))}
+      </svg>
+      <figcaption>{note}</figcaption>
+    </figure>
+  );
+};
+
 /* ───────────── 화투 ───────────── */
 
 const HwatuGrid = () => (
@@ -256,6 +302,7 @@ const Block = ({ block }) => {
   if (block.list) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;
   if (block.table) return <Table {...block.table} />;
   if (block.omok) return <OmokDiagram {...block.omok} />;
+  if (block.sudoku) return <SudokuDiagram {...block.sudoku} />;
   if (block.widget) {
     const W = WIDGETS[block.widget];
     return W ? <W /> : null;

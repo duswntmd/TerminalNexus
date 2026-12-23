@@ -4,6 +4,7 @@ import { RULE_GUIDES } from '../src/content/rules.js';
 import { newGame as ckNew, legalMoves as ckMoves, BLACK as CK_BLACK } from '../src/pages/play/checkers/engine.js';
 import { SIZE, CELLS, BLACK, WHITE, toIdx, forbiddenReason, winLineAt } from '../src/pages/play/omok/engine.js';
 import { fivePoints } from '../src/pages/play/omok/puzzle.js';
+import { parse as sdParse, candidates as sdCand, countSolutions, solveWithSingles, UNITS as SD_UNITS } from '../src/pages/play/sudoku/engine.js';
 
 let pass = 0;
 let fail = 0;
@@ -67,6 +68,27 @@ check(JSON.stringify(ckGuide.body).includes(`${ckMoves(ckNew().board, CK_BLACK).
     check(g.reason === (result === 'mate' ? 'checkmate' : 'stalemate'), `체스 ${name}: ${g.reason}`);
     const last = g.moves[g.moves.length - 1].san;
     check(san.includes(last.replace('#', '')), `체스 ${name}: 기보 ${last}`);
+  }
+}
+
+// 스도쿠 그림: 답이 하나뿐, target 칸의 답이 digit, 적힌 기법으로 실제로 그 숫자가 정해지는지
+const SD_UNIT_OF = { 'hidden-row': (i) => SD_UNITS[Math.floor(i / 9)], 'hidden-col': (i) => SD_UNITS[9 + (i % 9)], 'hidden-box': (i) => SD_UNITS[18 + Math.floor(i / 27) * 3 + Math.floor((i % 9) / 3)] };
+for (const g of RULE_GUIDES) {
+  for (const b of g.body.filter((x) => x.sudoku)) {
+    const { grid, target, digit, technique, note } = b.sudoku;
+    const board = sdParse(grid);
+    const bit = 1 << digit;
+    check(board.length === 81 && board[target] === 0, `${note}: 81칸, 목표 칸은 빈칸`);
+    const sol = countSolutions(board, 2);
+    check(sol.count === 1 && sol.first[target] === digit, `${note}: 답 하나뿐, 답은 ${digit}`);
+    const cand = sdCand(board, target);
+    if (technique === 'naked') check(cand === bit, `${note}: 후보가 ${digit} 하나`);
+    else if (SD_UNIT_OF[technique]) {
+      const unit = SD_UNIT_OF[technique](target);
+      check(unit.every((j) => j === target || board[j] || !(sdCand(board, j) & bit)), `${note}: 묶음에서 ${digit} 자리는 하나`);
+      check(cand !== bit, `${note}: 네이키드 싱글은 아님 (히든 싱글 예시)`);
+    } else check(false, `${note}: 모르는 기법 ${technique}`);
+    if (g.slug === 'sudoku-guide') check(solveWithSingles(board).solved, `${note}: 싱글만으로 끝까지 풀림 (글의 설명)`);
   }
 }
 
