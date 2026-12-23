@@ -21,4 +21,9 @@ body {
 }
 
 /* 화면 코드를 받는 동안 (페이지별로 나눠 받음) */
-.route-loading { min-height: 60vh; }
+.route-loading { min-height: 60vh; display: flex; align-items: center; justify-content: center; }
+/* 0.3초 넘게 걸릴 때만 보이는 터미널 커서 (빠르면 깜빡임 없음) */
+.route-loading::after { content: "loading_"; font: 600 0.9rem var(--tn-mono); color: var(--tn-text-3); opacity: 0; animation: route-fade 0.2s ease 0.3s forwards, route-blink 1s steps(2) 0.5s infinite; }
+@keyframes route-fade { to { opacity: 1; } }
+@keyframes route-blink { 50% { color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .route-loading::after { animation: route-fade 0s 0.3s forwards; } }

@@ -100,7 +100,7 @@ const AppContent = () => {
       <NoticeBar />
       <KoOnlyNotice />
       <main className="main-content" id="main" tabIndex={-1}>
-        <Suspense fallback={<div className="route-loading" aria-busy="true" />}>
+        <Suspense fallback={<div className="route-loading" role="status" aria-busy="true" aria-label="Loading" />}>
         <Routes>
           <Route path="/" element={<MainPage />} />
           <Route path="/join" element={<JoinPage />} />

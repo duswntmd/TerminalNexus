@@ -672,3 +672,11 @@
 .om-pz.is-solved { background: color-mix(in srgb, #2fa86a 25%, var(--tn-panel-2)); color: #9ff0c4; }
 .om-pz.is-current { outline: 2px solid var(--tn-tape); outline-offset: 1px; }
 .om-pz:hover { border-color: var(--tn-tape); }
+
+/* 아주 좁은 폰(400px 이하): 상단 줄이 한 줄에 들어가도록 간격만 줄임 */
+@media (max-width: 400px) {
+  .om-topbar { gap: 4px; padding: 0 6px; }
+  .om-tab { padding: 5px 6px; font-size: 0.72rem; }
+  .om-opts { gap: 3px; }
+  .om-opt { width: 28px; height: 28px; }
+}

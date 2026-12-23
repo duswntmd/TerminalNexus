@@ -101,6 +101,7 @@
 .panel-head h3 { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
 .panel-more { font-size: 0.84rem; color: var(--tn-text-2); text-decoration: none; }
 .panel-more:hover { color: var(--tn-tape); }
+@media (pointer: coarse) { .panel-more { display: inline-block; padding: 8px 0 8px 12px; margin: -8px 0; } }
 .panel-body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .panel-empty { margin: auto 0; padding: 1.2rem 0; color: var(--tn-text-2); font-size: 0.92rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.8rem; }
 .panel-empty p { margin: 0; }
