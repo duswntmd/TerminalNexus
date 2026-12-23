@@ -14,3 +14,7 @@ export const lazyPage = (load) => lazy(() => load().catch((err) => {
   }
   throw err;
 }));
+
+/** MUI를 쓰는 화면: 화면 코드와 MUI 테마를 함께 받아 테마로 감싼다 */
+export const lazyMuiPage = (load) => lazyPage(() => Promise.all([load(), import('../components/MuiTheme')])
+  .then(([page, mui]) => ({ default: mui.withMui(page.default) })));
