@@ -115,5 +115,5 @@ node scripts/checkers-fixture.mjs > ../src/test/resources/checkers/games.json
 
 ## 프론트 코드 규칙
 
-- 화면은 `App.jsx`에서 `lazyPage`로 나눠 받습니다. **MUI(`@mui/*`)를 쓰는 화면은 `lazyMuiPage`로 등록**합니다. MUI 테마는 그 화면들만 감싸서, 첫 화면 파일에는 MUI가 들어가지 않습니다(2026-12-23 기준 첫 화면 JS 압축 191KB). 새 화면은 가능하면 MUI 없이 사이트 CSS 토큰(`--tn-*`)으로 만듭니다.
+- 화면은 `App.jsx`에서 `lazyPage`로 나눠 받습니다. **MUI(`@mui/*`)를 쓰는 화면은 `lazyMuiPage`로 등록**합니다. MUI 테마는 그 화면들만 감싸서, 첫 화면 파일에는 MUI가 들어가지 않습니다(2026-12-23 기준 첫 화면 JS 압축 162KB). 리눅스 체험 셸(`lib/rocky/shell.js`)도 터미널이 켜질 때 받습니다. 새 화면은 가능하면 MUI 없이 사이트 CSS 토큰(`--tn-*`)으로 만듭니다.
 - 첫 화면 파일 구성을 보려면 `npx vite build --sourcemap --outDir <임시 폴더>` 뒤 `index-*.js.map`의 `sources`를 확인합니다.
