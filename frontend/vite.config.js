@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -23,11 +24,8 @@ export default defineConfig({
       "/login": {
         target: "http://localhost:8080",
         changeOrigin: true,
-        bypass: function(req, res, proxyOptions) {
-          if (req.headers.accept.indexOf('html') !== -1) {
-            return '/index.html';
-          }
-        }
+        // 브라우저가 /login 페이지를 열 때는 React 화면을, API 호출은 백엔드로
+        bypass: (req) => (req.headers.accept?.includes('html') ? '/index.html' : undefined),
       },
       "/logout": {
         target: "http://localhost:8080",

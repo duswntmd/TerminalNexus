@@ -1,4 +1,4 @@
-# 백엔드 의존성 관리 (pom.xml)
+# 의존성 관리 (pom.xml, frontend/package.json)
 
 ## 원칙
 
@@ -29,6 +29,21 @@
 ```
 
 올린 뒤에는 `./mvnw clean test`와 `./mvnw clean package -DskipTests` 후 jar를 8091 포트로 띄워 확인한다.
+
+## 프론트엔드 (npm)
+
+- 설치는 Jenkins와 같이 `npm install --legacy-peer-deps`. 글쓰기 에디터(@toast-ui/react-editor 3.2.3)가 React 17까지만 적어 두어서 생기는 표기 충돌 때문이고, React 19에서 실제로는 잘 돈다.
+- 점검은 `npm audit` (운영 코드만 보려면 `--omit=dev`). 고칠 때는 같은 큰 버전 안에서 올리고, 큰 버전을 넘어야 하면 짝이 되는 라이브러리(react-i18next 등)의 지원 범위를 먼저 확인한다.
+- 에디터가 끌고 오는 dompurify는 `overrides`로 3.x 최신을 강제한다 (에디터는 2.x를 적어 둠).
+
+### 2026-12-23 정리 (취약점 6건 → 0건)
+
+| 라이브러리 | 전 | 후 | 내용 |
+|---|---|---|---|
+| dompurify | 3.4.17 | 3.5.2 | HTML 정화 우회(SAFE_FOR_TEMPLATES). 게시판 글 표시에 쓰임 |
+| i18next / react-i18next | 25.7.2 / 16.4.1 | 26.7.2 / 16.6.6 | 번역 파일을 합칠 때 프로토타입 오염. 복수형·배열·영어 지연 로드 확인 |
+| js-yaml | 4.1.0 | 4.3.3 | merge 키로 CPU 과다 사용·프로토타입 오염 (YAML 도구) |
+| websocket-driver | 0.7.5 | 0.8.3 | sockjs-client가 끌고 오는 서버용 모듈. 브라우저에선 안 쓰지만 같이 올림 |
 
 ## 남은 것
 
