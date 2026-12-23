@@ -33,8 +33,6 @@ import java.nio.file.Paths;
 @Slf4j
 public class FreeBoardService {
 
-    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(FreeBoardService.class);
-
     @Value("${org.zerock.upload.path}")
     private String uploadPath;
 
@@ -209,7 +207,7 @@ public class FreeBoardService {
 
                     if (targetFile.exists()) {
                         targetFile.delete();
-                        log.info("Deleted file: " + targetFile.getAbsolutePath());
+                        log.info("Deleted file: {}", targetFile.getAbsolutePath());
                     }
 
                     // 썸네일이 있다면 삭제 (Optional)
@@ -220,7 +218,7 @@ public class FreeBoardService {
                     }
 
                 } catch (Exception e) {
-                    log.error("Failed to delete file: " + file.getOriginalName(), e);
+                    log.error("Failed to delete file: {}", file.getOriginalName(), e);
                 }
             });
         }
