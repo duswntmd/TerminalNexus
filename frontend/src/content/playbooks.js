@@ -6,9 +6,11 @@
 //   verify: [{ text, code? }], rollback: [{ text, code? }], pitfalls: [문장],
 //   related: { learn: [글 slug], tools: [도구 id] } }
 
-export const PLAYBOOK_AREAS = ['server', 'web', 'deploy', 'db', 'incident'];
+import { FIELD_PLAYBOOKS } from './playbooks-field.js';
 
-export const PLAYBOOKS = [
+export const PLAYBOOK_AREAS = ['server', 'security', 'web', 'deploy', 'db', 'hardware', 'storage', 'virt', 'windows', 'homelab', 'incident'];
+
+const BASE_PLAYBOOKS = [
   {
     slug: 'new-server-setup',
     title: '새 리눅스 서버 받으면 처음 할 일: 업데이트, 작업 계정, SSH 키, 방화벽',
@@ -462,5 +464,8 @@ export const PLAYBOOKS = [
     related: { learn: ['docker-compose-basics', 'docker-basic-commands', 'deploy-not-reflected-checklist'], tools: ['compose', 'yaml'] },
   },
 ];
+
+// 현장 절차서는 분야별로 기본 절차서 뒤에 이어 붙인다
+export const PLAYBOOKS = [...BASE_PLAYBOOKS, ...FIELD_PLAYBOOKS];
 
 export const findPlaybook = (slug) => PLAYBOOKS.find((p) => p.slug === slug);

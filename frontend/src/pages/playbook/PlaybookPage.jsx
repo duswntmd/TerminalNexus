@@ -78,7 +78,7 @@ const PlaybookIndex = () => {
         {shown.map((p) => (
           <li key={p.slug}>
             <Link to={`/playbook/${p.slug}`} className="pb-card">
-              <span className="pb-card-area">{t(`playbook.areas.${p.area}`)}</span>
+              <span className="pb-card-area">{t(`playbook.areas.${p.area}`)}{p.source === 'field' && <em className="pb-field">{t('playbook.field_badge')}</em>}</span>
               <strong>{p.title}</strong>
               <span className="pb-card-desc">{p.desc}</span>
               <Meta pb={p} />
@@ -135,6 +135,7 @@ const PlaybookDetail = ({ pb }) => {
         <h1>{pb.title}</h1>
         <p>{pb.desc}</p>
         <Meta pb={pb} />
+        {pb.source === 'field' && <p className="pb-field-note"><em className="pb-field">{t('playbook.field_badge')}</em> {t('playbook.field_note')}</p>}
       </header>
 
       <section className="pb-sec">

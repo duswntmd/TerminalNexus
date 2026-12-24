@@ -3998,7 +3998,13 @@
       "web": "웹 서버·HTTPS",
       "deploy": "배포",
       "db": "데이터베이스",
-      "incident": "장애 대응"
+      "incident": "장애 대응",
+      "security": "보안 점검",
+      "hardware": "서버 하드웨어",
+      "storage": "스토리지",
+      "virt": "가상화",
+      "windows": "Windows Server",
+      "homelab": "홈랩·NAS"
     },
     "risk": {
       "low": "위험 낮음",
@@ -4019,7 +4025,9 @@
     "related": "함께 보면 좋은 것",
     "related_learn": "학습 글",
     "related_tool": "도구",
-    "more": "다른 절차서"
+    "more": "다른 절차서",
+    "field_badge": "현장 절차",
+    "field_note": "실제 현장 작업을 바탕으로 정리했습니다. 고객사 정보와 실제 주소는 예시로 바꿨습니다. 장비 모델과 버전에 따라 메뉴 이름이 다를 수 있으니 작업 전에 해당 장비 문서를 함께 확인하세요."
   },
   "drill": {
     "title": "실무 명령 연습",

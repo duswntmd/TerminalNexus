@@ -42,7 +42,10 @@ for (const p of PLAYBOOKS) {
   check(!PRIVATE_IP.test(all), `${id}: 내부 IP 없음`);
   check(!/tnhub\.kr/.test(all), `${id}: 실제 운영 주소 대신 example.com`);
   // 위험한 명령은 되돌리기·경고 없이 쓰지 않는다
-  check(!/rm -rf \/(\s|$)|mkfs|dd if=/.test(all), `${id}: 파괴적인 명령 없음`);
+  check(!/rm -rf \/(\s|$)/.test(all), `${id}: rm -rf / 없음`);
+  // 포맷·디스크 덮어쓰기는 위험도 high 절차서에서만
+  check(p.risk === 'high' || !/mkfs|dd if=/.test(all), `${id}: 파괴적인 명령은 high 에서만`);
+  check(p.source == null || p.source === 'field', `${id}: source 값`);
   const heredocs = (all.match(/<<\\?'EOF\\?'/g) || []).length;
   const ends = (all.match(/\\nEOF(\\n|")/g) || []).length;
   check(heredocs === ends, `${id}: heredoc 시작(${heredocs})과 끝(${ends}) 짝`);

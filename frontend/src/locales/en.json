@@ -4004,7 +4004,13 @@
       "web": "Web server & HTTPS",
       "deploy": "Deploy",
       "db": "Database",
-      "incident": "Incidents"
+      "incident": "Incidents",
+      "security": "Security audit",
+      "hardware": "Server hardware",
+      "storage": "Storage",
+      "virt": "Virtualization",
+      "windows": "Windows Server",
+      "homelab": "Homelab & NAS"
     },
     "risk": {
       "low": "Low risk",
@@ -4025,7 +4031,9 @@
     "related": "Related",
     "related_learn": "Guide",
     "related_tool": "Tool",
-    "more": "More runbooks"
+    "more": "More runbooks",
+    "field_badge": "Field",
+    "field_note": "Written from real on-site work, with customer details and real addresses replaced by examples. Menu names can differ by model and version, so check the vendor documentation as well."
   },
   "drill": {
     "title": "Command drills",
