@@ -8,7 +8,7 @@ import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
-import { ALL_NAV } from '../src/nav.js';
+import { ALL_NAV, isHiddenPath } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
 import { PAGE_DETAILS, DESC_OVERRIDES, TOOL_DESC_SUFFIX } from './pageDetails.mjs';
@@ -41,7 +41,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/lotto', '로또 6/45 당첨번호'], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -56,7 +56,7 @@ add({
 <h2>${esc(ko.learn.title)}</h2>${links(ARTICLES.map((a) => [`/learn/${a.slug}`, a.title]))}
 <h2>${esc(ko.playbook.title)}</h2>${links(PLAYBOOKS.map((x) => [`/playbook/${x.slug}`, x.title]))}
 <h2>${esc(ko.drill.title)}</h2>${links(DRILLS.map((x) => [`/drill/${x.slug}`, x.title]))}
-<h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.map((g) => [`/rules/${g.slug}`, g.title]))}
+<h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
 });
 
@@ -186,7 +186,7 @@ add({
   title: ko.rules.meta_title,
   desc: ko.rules.meta_desc,
   body: `<h1>${esc(ko.rules.title)}</h1><p>${esc(ko.rules.subtitle)}</p>
-<ul>${RULE_GUIDES.map((g) => `<li>${link(`/rules/${g.slug}`, g.title)}: ${esc(g.desc)}</li>`).join('')}</ul>`,
+<ul>${RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => `<li>${link(`/rules/${g.slug}`, g.title)}: ${esc(g.desc)}</li>`).join('')}</ul>`,
   jsonLd: [crumbs([[ko.rules.title, '/rules']])],
 });
 
@@ -271,7 +271,7 @@ const legalBody = (file) => {
 add({ url: '/privacy', title: '개인정보처리방침 | TerminalNexus', desc: 'TerminalNexus의 개인정보처리방침입니다.', body: legalBody('PrivacyPolicyPage.jsx') });
 add({ url: '/terms', title: '이용약관 | TerminalNexus', desc: 'TerminalNexus의 이용약관입니다.', body: legalBody('TermsOfServicePage.jsx') });
 
-add({ url: '/guide', title: '기능 안내 | TerminalNexus', desc: '터미널넥서스에서 이용할 수 있는 기능을 소개합니다.', body: `<h1>기능 안내</h1>${ko.guide.groups.map((g) => `<h2>${esc(g.name || g.title || '')}</h2><ul>${g.items.map((i) => `<li>${link(i.path, i.name)}: ${esc(i.desc)}</li>`).join('')}</ul>`).join('')}` });
+add({ url: '/guide', title: '기능 안내 | TerminalNexus', desc: '터미널넥서스에서 이용할 수 있는 기능을 소개합니다.', body: `<h1>기능 안내</h1>${ko.guide.groups.map((g) => `<h2>${esc(g.name || g.title || '')}</h2><ul>${g.items.filter((i) => !isHiddenPath(i.path)).map((i) => `<li>${link(i.path, i.name)}: ${esc(i.desc)}</li>`).join('')}</ul>`).join('')}` });
 
 // 체스: 화면 문구(ko.chess)로 규칙 설명까지 본문에 넣는다
 add({
@@ -434,7 +434,8 @@ const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
     html = html.replace(from, to);
   }
   const ld = jsonLd.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
-  return html.replace('</head>', `${ld}</head>`).replace('<div id="root"></div>', `<div id="root"><main class="pr-page">${body}${siteLinks}</main></div>`);
+  const robots = isHiddenPath(url) ? '<meta name="robots" content="noindex, follow">' : '';
+  return html.replace('</head>', `${robots}${ld}</head>`).replace('<div id="root"></div>', `<div id="root"><main class="pr-page">${body}${siteLinks}</main></div>`);
 };
 
 for (const page of pages) {
@@ -446,7 +447,7 @@ for (const page of pages) {
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((p) => `  <url>\n    <loc>${SITE}${p.url}</loc>${p.lastmod ? `\n    <lastmod>${p.lastmod}</lastmod>` : ''}\n  </url>`).join('\n')}
+${pages.filter((p) => !isHiddenPath(p.url)).map((p) => `  <url>\n    <loc>${SITE}${p.url}</loc>${p.lastmod ? `\n    <lastmod>${p.lastmod}</lastmod>` : ''}\n  </url>`).join('\n')}
 </urlset>
 `;
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);

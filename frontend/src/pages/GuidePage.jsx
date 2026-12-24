@@ -15,6 +15,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { useNavigate } from 'react-router-dom';
+import { isHiddenPath } from '../nav';
 
 // 카테고리별 강조 색상
 const GROUP_COLORS = ['var(--tn-tape)', '#34d399', '#f9ca24'];
@@ -125,7 +126,7 @@ const GuidePage = () => {
                         gap: 2.5,
                       }}
                     >
-                      {group.items.map((item) => (
+                      {group.items.filter((item) => !isHiddenPath(item.path)).map((item) => (
                         <Box
                           key={item.name}
                           component="button"

@@ -2,7 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { RULE_GUIDES, findGuide } from '../../content/rules';
+import { RULE_GUIDES as ALL_GUIDES, findGuide } from '../../content/rules';
+import { isHiddenPath } from '../../nav';
+
+const RULE_GUIDES = ALL_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`));
 import HwatuCard from '../../components/hwatu/HwatuCard';
 import { CARDS, MONTH_NAMES_KO, cardLabel } from '../../components/hwatu/cards';
 import { classify, handLabel, toHwatuId, PAIRS_OF_THREE } from '../play/seotda/engine';

@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { lazyMuiPage, lazyPage } from "./util/lazyPage";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { HelmetProvider } from "react-helmet-async";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { HelmetProvider, Helmet } from "react-helmet-async";
+import { isHiddenPath } from "./nav";
 
 const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
 const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
@@ -67,6 +68,12 @@ import KoOnlyNotice from './components/KoOnlyNotice';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
+// 숨긴 페이지(nav.js HIDDEN_PATHS)는 검색엔진에 올리지 않는다
+const HiddenNoIndex = () => {
+  const { pathname } = useLocation();
+  return isHiddenPath(pathname) ? <Helmet><meta name="robots" content="noindex, follow" /></Helmet> : null;
+};
+
 const AppContent = () => {
   const { loading } = useAuth();
 
@@ -96,6 +103,7 @@ const AppContent = () => {
   return (
     <div className="app-container">
       <ScrollToTop />
+      <HiddenNoIndex />
       <VisitTracker />
       <AdminBar />
       <Header />

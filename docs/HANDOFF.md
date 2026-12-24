@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-25 dev: 숨김 결정 — 섯다·고스톱·로또·롤·ARC Raiders(와 화투·섯다·고스톱 규칙 글)를 메뉴·푸터·홈(로또 패널)·기능 안내·사이트 검색·sitemap 에서 빼고 noindex(`nav.js` HIDDEN_PATHS, `isHiddenPath`). 주소로는 접속 가능. sitemap 230→147
   - 12-24 배포 `995ca83`(main). 구글 서치콘솔: sitemap 재제출 230개, rss.xml 추가, 색인 요청(/playbook, /drill, SELinux 글, 폐쇄망 커널 패치, SSH 포트 연습). 네이버 서치어드바이저는 도구로 접속 불가 → 사용자가 직접
   - 12-24 dev: 연습 windows-baseline-ps(net accounts, auditpol GUID, wevtutil, AutoShareServer, secedit 전후) → 20개
   - 12-24 dev: 명령 연습 목록 검색(`?q=`), 연습 페이지 검색 노출 문구를 지금 내용(LVM·SSH 포트·fstab·보안 점검·Proxmox)으로

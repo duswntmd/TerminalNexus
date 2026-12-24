@@ -39,7 +39,8 @@ check(index.every((i) => i.title && !i.title.startsWith('nav.') && !i.title.star
 check(new Set(index.map((i) => i.path)).size === index.length, '검색 항목 주소 중복 없음');
 
 const top = (q) => search(index, q)[0]?.path;
-check(top('섯다 족보') === '/rules/seotda-jokbo', `"섯다 족보" 첫 결과 (${top('섯다 족보')})`);
+check(!search(index, '섯다 족보').some((r) => r.path.startsWith('/rules/seotda')), '숨긴 섯다 족보 글은 사이트 검색에 안 나옴');
+check(Boolean(top('체스')), '"체스" 검색 결과 있음');
 check(top('서브넷') === '/tools/subnet' || top('서브넷') === '/learn/subnet-mask-basics', `"서브넷" 첫 결과 (${top('서브넷')})`);
 check(search(index, 'swap').some((r) => r.path === '/learn/jenkins-fork-failed-swap'), '"swap"으로 운영기 글을 찾음');
 check(search(index, 'NGINX').length >= 3, '대소문자 무시');
