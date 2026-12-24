@@ -696,7 +696,12 @@
     "guides_title": "Latest guides",
     "guides_more": "All guides",
     "guides_ops": "Field notes",
-    "guides_basics": "Server basics"
+    "guides_basics": "Server basics",
+    "practice_title": "Hands-on runbooks and drills",
+    "practice_pb": "Runbooks",
+    "practice_dr": "Drills",
+    "practice_pb_tag": "Runbook",
+    "practice_dr_tag": "Drill"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",

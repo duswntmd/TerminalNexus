@@ -691,7 +691,12 @@
     "guides_title": "새로 올라온 학습 글",
     "guides_more": "학습 글 전체",
     "guides_ops": "운영기",
-    "guides_basics": "서버 기초"
+    "guides_basics": "서버 기초",
+    "practice_title": "현장에서 바로 쓰는 실무",
+    "practice_pb": "실무 절차서",
+    "practice_dr": "명령 연습",
+    "practice_pb_tag": "절차서",
+    "practice_dr_tag": "명령 연습"
   },
   "tools": {
     "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",
