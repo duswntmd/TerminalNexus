@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { markRead } from '../../lib/pathProgress';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +55,14 @@ const LearnArticle = ({ article }) => {
   const { t } = useTranslation();
   const rest = ARTICLES.filter((a) => a.slug !== article.slug);
   const toc = article.body.map((b, i) => (b.h ? { id: `s${i}`, label: b.h } : null)).filter(Boolean);
+  const endRef = useRef(null);
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { markRead(article.slug); io.disconnect(); } });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [article.slug]);
   const others = [...rest.filter((a) => a.cat === article.cat), ...rest.filter((a) => a.cat !== article.cat)].slice(0, 4);
   return (
     <article>
@@ -81,6 +90,7 @@ const LearnArticle = ({ article }) => {
           <span aria-hidden="true">→</span>
         </Link>
       )}
+      <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
       <nav className="ln-more" aria-label={t('learn.more')}>

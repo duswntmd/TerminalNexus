@@ -13,7 +13,7 @@ class LearnProgressServiceTest {
 
     @Test
     void 학습_기록_키만_받는다() {
-        assertThatCode(() -> service.validate("{\"tn.playbook.ssh-port-change\":\"[0,1]\",\"tn.playbook.plan.xfs-repair\":\"{}\",\"tn.drill.fstab-check\":\"{}\",\"tn.bookmarks\":\"[]\"}"))
+        assertThatCode(() -> service.validate("{\"tn.playbook.ssh-port-change\":\"[0,1]\",\"tn.playbook.plan.xfs-repair\":\"{}\",\"tn.drill.fstab-check\":\"{}\",\"tn.bookmarks\":\"[]\",\"tn.read\":\"[]\"}"))
                 .doesNotThrowAnyException();
         assertThatCode(() -> service.validate("{}")).doesNotThrowAnyException();
     }

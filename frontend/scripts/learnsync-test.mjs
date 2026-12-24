@@ -10,6 +10,8 @@ ok(LEARN_KEY.test('tn.playbook.ssh-port-change'), '절차서 키');
 ok(LEARN_KEY.test('tn.playbook.plan.xfs-repair'), '계획서 키');
 ok(LEARN_KEY.test('tn.drill.fstab-check'), '연습 키');
 ok(LEARN_KEY.test('tn.bookmarks'), '저장 키');
+ok(LEARN_KEY.test('tn.read'), '읽음 키');
+ok(mergeValue('tn.read', '["a","b"]', '["b","c"]') === '["a","b","c"]', '읽은 글 합집합');
 ok(!LEARN_KEY.test('accessToken') && !LEARN_KEY.test('tn.theme') && !LEARN_KEY.test('tn.learn.synced'), '다른 키는 안 받음');
 
 // 절차서 완료 단계: 합집합, 정렬

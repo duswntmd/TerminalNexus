@@ -9,6 +9,7 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
+| 학습 경로 | `/paths` | - | 6개 주제(처음 서버를 맡았을 때, 보안 점검 조치, 폐쇄망 운영, 스토리지·디스크 장애, 웹 서비스 배포, 가상화·홈랩)별로 글·절차서·연습을 보는 순서(`content/paths.js`). 끝낸 단계는 자동 표시: 글은 끝까지 읽으면(`tn.read`), 절차서는 모든 단계 체크, 연습은 ★ 하나 이상(`lib/pathProgress.js`). 홈 "어디서부터 볼까요"에 경로 카드와 다음 할 것(시작한 경로가 앞으로). 없는 slug 는 content-test 가 잡음 |
 | 실무 절차서 | `/playbook` | - | 33편 (기본 7 + 현장 26). 실제 서버 작업을 "이럴 때 → 사전 점검 → 단계 → 확인 → 되돌리기 → 자주 막히는 곳" 순서로 정리 (`content/playbooks.js`). 목록에 검색 상자(제목·설명·환경·단계 제목·명령까지, 띄어 쓴 낱말 모두 포함, 주소 `?q=`), 명령마다 복사 버튼, 단계 완료 체크는 브라우저에 저장(`tn.playbook.<slug>`), "작업 계획서로 인쇄"(고객사·일시·대상 장비·작업자·확인자·비고를 채우면 표지 표 + 단계별 ☐ 체크 양식으로 인쇄/PDF, 입력값은 `tn.playbook.plan.<slug>`에만), 분야 필터 11개(서버 기본·보안 점검·웹·배포·DB·하드웨어·스토리지·가상화·Windows Server·홈랩·장애 대응), HowTo 구조화 데이터. 현장 절차서(`content/playbooks-field.js`, `source: 'field'`, "현장 절차" 표시)는 실제 유지보수 작업(폐쇄망 커널 패치·RPM 의존성, 보안 점검 조치, 폐쇄망 NTP, HPE SPP, RAID 재구성, 3PAR 디스크 교체, MSA FC 조닝, ESXi 패치, VMware 스토리지 교체, Windows 티밍·오프라인 패치, 본딩 장애, Proxmox, NAS 침해 점검, root 비밀번호 재설정, SSH 포트 변경, Windows 기본 보안·원격 접속·업데이트 복구, nginx 413, fstab 응급 모드, SAN LUN multipath, 지원용 로그 수집, iLO IP 설정, XFS 복구)을 고객사 정보 없이 일반화한 것 |
 | 서버 학습 글 | `/learn` | - | 42편. 운영기 12편(이 사이트를 운영하며 겪은 장애와 해결, `content/opsArticles.js`)과 서버 기초 30편(명령어 글 `content/linuxArticles.js`, 그 외 `content/articles.js`) |
 | 게임 규칙·족보 | `/rules` | - | 화투 48장, 섯다 족보·확률(확인기), 고스톱 점수 계산기, 렌주룰 금수, 리버시·장기·체스·체커 입문, 체스 체크메이트 패턴(국면은 `CHESS_MATES`, rules-test가 엔진으로 메이트 확인). 원문 `frontend/src/content/rules.js` |

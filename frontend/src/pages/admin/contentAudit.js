@@ -3,6 +3,7 @@ import { ARTICLES } from '../../content/articles.js';
 import { PLAYBOOKS } from '../../content/playbooks.js';
 import { DRILLS } from '../../content/drills.js';
 import { TOOL_IDS } from '../../content/searchIndex.js';
+import { PATHS } from '../../content/paths.js';
 
 export const STALE_DAYS = 180;
 
@@ -25,6 +26,9 @@ export const auditContent = () => {
     if (d.related?.playbook && !pb.has(d.related.playbook)) add(path, d.title, `없는 절차서 연결: ${d.related.playbook}`);
     (d.related?.learn || []).filter((s) => !art.has(s)).forEach((s) => add(path, d.title, `없는 글 연결: ${s}`));
   }
+  const drs = new Set(DRILLS.map((d) => d.slug));
+  const has = { learn: art, playbook: pb, drill: drs };
+  for (const p of PATHS) for (const [k, s] of p.steps) if (!has[k]?.has(s)) add(`/paths#${p.slug}`, p.title, `없는 ${k} 연결: ${s}`);
   const all = [
     ...ARTICLES.map((a) => ({ kind: '글', path: `/learn/${a.slug}`, title: a.title, date: a.date, updated: a.updated })),
     ...PLAYBOOKS.map((p) => ({ kind: '절차서', path: `/playbook/${p.slug}`, title: p.title, date: p.date, updated: p.updated })),

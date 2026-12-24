@@ -647,7 +647,11 @@
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     },
     "theme_light": "Read in light mode",
-    "theme_dark": "Read in dark mode"
+    "theme_dark": "Read in dark mode",
+    "paths": {
+      "name": "Learning paths",
+      "desc": "Ordered articles, runbooks and drills by topic"
+    }
   },
   "home": {
     "title_1": "Learn Linux and servers",
@@ -692,8 +696,8 @@
       "not_found": "command not found. Try ls.",
       "aria": "Terminal command input"
     },
-    "cta_learn": "Read the guides",
-    "cta_tools": "Browse tools",
+    "cta_learn": "Pick a learning path",
+    "cta_tools": "Runbooks",
     "rack_play": "Take a break: games",
     "guides_title": "Latest guides",
     "guides_more": "All guides",
@@ -4149,5 +4153,24 @@
     "kind_learn": "Article",
     "kind_playbook": "Runbook",
     "kind_drill": "Drill"
+  },
+  "paths": {
+    "title": "Learning paths",
+    "meta_desc": "Ordered paths through articles, runbooks and drills: your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
+    "desc": "Pick a path when you are not sure where to start. Read to understand, follow a runbook to learn the workflow, then drill the commands. Finished items are marked automatically (articles when read to the end, runbooks when every step is checked, drills when any level is cleared).",
+    "tip": "No path started yet. If you are new, start with your first Linux server.",
+    "progress": "{{n}} of {{total}} done",
+    "done": "Done",
+    "todo": "Not yet",
+    "kind_learn": "Article",
+    "kind_playbook": "Runbook",
+    "kind_drill": "Drill",
+    "foot": "Progress is saved in this browser, and to your account when you log in.",
+    "home_title": "Where to start",
+    "all": "All learning paths",
+    "steps": "{{n}} steps",
+    "next": "Next",
+    "start": "Start",
+    "complete": "All done"
   }
 }

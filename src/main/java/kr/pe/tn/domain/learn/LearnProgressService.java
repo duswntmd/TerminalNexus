@@ -19,7 +19,7 @@ public class LearnProgressService {
     static final int MAX_BYTES = 200 * 1024;
     static final int MAX_KEYS = 600;
     /** 브라우저 저장 키 중 학습 기록만 받는다 */
-    static final Pattern KEY = Pattern.compile("^tn\\.(playbook|playbook\\.plan|drill)\\.[a-z0-9-]{1,80}$|^tn\\.bookmarks$");
+    static final Pattern KEY = Pattern.compile("^tn\\.(playbook|playbook\\.plan|drill)\\.[a-z0-9-]{1,80}$|^tn\\.(bookmarks|read)$");
 
     private final LearnProgressRepository repository;
     private final ObjectMapper objectMapper;

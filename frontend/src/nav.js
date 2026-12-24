@@ -10,6 +10,7 @@ const RAW_GROUPS = [
   {
     key: 'tools',
     items: [
+      { key: 'paths', path: '/paths', glyph: '⇢' },
       { key: 'learn', path: '/learn', glyph: '¶' },
       { key: 'playbook', path: '/playbook', glyph: '▶' },
       { key: 'drill', path: '/drill', glyph: '⌨' },

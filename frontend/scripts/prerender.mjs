@@ -8,6 +8,7 @@ import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
+import { PATHS } from '../src/content/paths.js';
 import { ALL_NAV, isHiddenPath } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
@@ -41,7 +42,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -111,6 +112,22 @@ ${a.body.map(blockHtml).join('')}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.to
       { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),
     ],
+  });
+}
+
+// 학습 경로
+{
+  const T = {};
+  ARTICLES.forEach((a) => { T[`learn/${a.slug}`] = a.title; });
+  PLAYBOOKS.forEach((p) => { T[`playbook/${p.slug}`] = p.title; });
+  DRILLS.forEach((d) => { T[`drill/${d.slug}`] = d.title; });
+  add({
+    url: '/paths',
+    title: `${ko.paths.title} | TerminalNexus`,
+    desc: ko.paths.meta_desc,
+    body: `<h1>${esc(ko.paths.title)}</h1><p>${esc(ko.paths.desc)}</p>
+${PATHS.map((p) => `<h2 id="${p.slug}">${esc(p.title)}</h2><p>${esc(p.desc)}</p><ol>${p.steps.map(([k, s, why]) => `<li>${link(`/${k}/${s}`, T[`${k}/${s}`])}: ${esc(why)}</li>`).join('')}</ol>`).join('')}`,
+    jsonLd: [crumbs([[ko.paths.title, '/paths']])],
   });
 }
 

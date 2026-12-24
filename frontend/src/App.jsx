@@ -13,6 +13,7 @@ import MainPage from "./pages/MainPage";
 const GuidePage = lazyMuiPage(() => import("./pages/GuidePage"));
 const SearchPage = lazyPage(() => import("./pages/SearchPage"));
 const MyLearnPage = lazyPage(() => import("./pages/my/MyLearnPage"));
+const PathsPage = lazyPage(() => import("./pages/paths/PathsPage"));
 const FreeBoardList = lazyMuiPage(() => import("./pages/freeboard/FreeBoardList"));
 const FreeBoardRegister = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRegister"));
 const FreeBoardRead = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRead"));
@@ -225,6 +226,7 @@ const AppContent = () => {
           <Route path="/games/lol/:section/:platform/:riotId" element={<LolPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/my" element={<MyLearnPage />} />
+          <Route path="/paths" element={<PathsPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/playbook" element={<PlaybookPage />} />

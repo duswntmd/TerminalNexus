@@ -3,7 +3,7 @@
 // 처음 불러올 때만 서버 것과 합친다: 완료 단계는 합집합, 연습은 더 좋은 기록, 계획서는 이 기기 값 우선, 저장한 글은 나중에 바뀐 쪽.
 import { fetchWithAccess } from '../util/fetchUtil.js';
 
-export const LEARN_KEY = /^tn\.(playbook|playbook\.plan|drill)\.[a-z0-9-]{1,80}$|^tn\.bookmarks$/;
+export const LEARN_KEY = /^tn\.(playbook|playbook\.plan|drill)\.[a-z0-9-]{1,80}$|^tn\.(bookmarks|read)$/;
 export const CHANGE_EVENT = 'tn-learn-change';
 const SYNCED = 'tn.learn.synced';
 const API = '/api/learn/progress';
@@ -34,6 +34,9 @@ export const mergeValue = (key, a, b) => {
   if (key === 'tn.bookmarks') {
     const x = parse(a, { at: 0 }); const y = parse(b, { at: 0 });
     return (x.at || 0) >= (y.at || 0) ? a : b;
+  }
+  if (key === 'tn.read') {
+    return JSON.stringify([...new Set([...parse(a, []), ...parse(b, [])].filter((x) => typeof x === 'string'))]);
   }
   if (key.startsWith('tn.playbook.plan.')) {
     const x = parse(a, {}); const y = parse(b, {});
