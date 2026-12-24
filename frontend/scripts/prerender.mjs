@@ -159,6 +159,7 @@ ${DRILL_AREAS.map((ar) => [ar, DRILLS.filter((x) => x.area === ar)]).filter(([, 
 for (const x of DRILLS) {
   add({
     url: `/drill/${x.slug}`,
+    lastmod: x.updated || x.date,
     title: `${x.title} | ${D.title} | TerminalNexus`,
     desc: x.desc,
     body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol></article>`,
@@ -450,18 +451,24 @@ ${pages.map((p) => `  <url>\n    <loc>${SITE}${p.url}</loc>${p.lastmod ? `\n    
 `;
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), sitemap);
 const xml = (s) => esc(s).replace(/'/g, '&apos;');
-const rssItems = [...ARTICLES].sort((a, b) => b.date.localeCompare(a.date)).map((a) => `    <item>
+// RSS: 학습 글과 실무 절차서를 날짜순으로 (네이버 서치어드바이저 RSS 제출용)
+const pbHtml = (x) => `<p>${esc(x.desc)}</p><h2>${esc(ko.playbook.steps)}</h2><ol>${x.steps.map((st) => `<li><b>${esc(st.title)}</b> ${esc(st.why)}<pre><code>${esc(st.code)}</code></pre></li>`).join('')}</ol>`;
+const feed = [
+  ...ARTICLES.map((a) => ({ date: a.date, title: a.title, path: `/learn/${a.slug}`, desc: a.desc, html: a.body.map(blockHtml).join('') })),
+  ...PLAYBOOKS.map((x) => ({ date: x.date, title: `${x.title} (${ko.playbook.title})`, path: `/playbook/${x.slug}`, desc: x.desc, html: pbHtml(x) })),
+];
+const rssItems = feed.sort((a, b) => b.date.localeCompare(a.date)).map((a) => `    <item>
       <title>${xml(a.title)}</title>
-      <link>${SITE}/learn/${a.slug}</link>
-      <guid isPermaLink="true">${SITE}/learn/${a.slug}</guid>
+      <link>${SITE}${a.path}</link>
+      <guid isPermaLink="true">${SITE}${a.path}</guid>
       <description>${xml(a.desc)}</description>
-      <content:encoded><![CDATA[${a.body.map(blockHtml).join('').replace(/]]>/g, ']]]]><![CDATA[>')}]]></content:encoded>
+      <content:encoded><![CDATA[${a.html.replace(/]]>/g, ']]]]><![CDATA[>')}]]></content:encoded>
       <pubDate>${new Date(`${a.date}T09:00:00+09:00`).toUTCString()}</pubDate>
     </item>`).join('\n');
 fs.writeFileSync(path.join(DIST, 'rss.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>${xml(ko.learn.title)} - TerminalNexus</title>
+    <title>TerminalNexus - ${xml(ko.learn.title)}·${xml(ko.playbook.title)}</title>
     <link>${SITE}/learn</link>
     <description>${xml(ko.learn.meta_desc)}</description>
     <language>ko</language>

@@ -3994,7 +3994,7 @@
   "playbook": {
     "title": "Runbooks",
     "meta_title": "Runbooks - Linux server tasks step by step | TerminalNexus",
-    "meta_desc": "Step-by-step runbooks for new server setup, nginx changes, HTTPS certificates, Spring Boot services, MySQL migration, full disks and Docker deploys with rollback.",
+    "meta_desc": "Step-by-step runbooks with commands, from basic server setup to offline kernel patching, security hardening, HPE firmware and RAID, 3PAR and MSA storage, ESXi and VMware, Windows Server and homelab, each with checks, verification and rollback.",
     "subtitle": "Keep these open while doing real server work. Every runbook follows the same order, every command has a copy button, and your step checkmarks stay in this browser.",
     "flow_label": "Runbook order",
     "area_label": "Area",

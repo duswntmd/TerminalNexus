@@ -12,6 +12,7 @@ const REPO_KEY = 'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9';
 export const DRILLS = [
   {
     slug: 'network-bonding',
+    date: '2026-12-22',
     title: '네트워크 본딩 (active-backup) 만들고 장애 시험',
     desc: 'NIC 두 개를 bond0 하나로 묶어 한쪽 선이 끊겨도 통신이 이어지게 합니다. nmcli로 만들고, 실제로 한쪽을 끊어 넘어가는지까지 확인합니다.',
     area: 'network',
@@ -55,6 +56,7 @@ export const DRILLS = [
   },
   {
     slug: 'local-repo-iso',
+    date: '2026-12-22',
     title: '설치 ISO로 로컬 저장소 만들기 (인터넷 없는 서버)',
     desc: '폐쇄망 서버에서 DVD ISO를 마운트하고 .repo 파일을 써서 dnf install 이 되게 합니다. 재부팅 후에도 유지되게 fstab까지 등록합니다.',
     area: 'package',
@@ -107,6 +109,7 @@ export const DRILLS = [
   },
   {
     slug: 'offline-rpm-repo',
+    date: '2026-12-22',
     title: '받은 RPM으로 나만의 저장소 만들기 (createrepo_c)',
     desc: '인터넷 되는 서버에서 패키지를 의존성까지 받아 두고, createrepo_c로 저장소 정보를 만들어 폐쇄망 서버에서 dnf로 설치합니다.',
     area: 'package',
@@ -138,6 +141,7 @@ export const DRILLS = [
   },
   {
     slug: 'swap-file',
+    date: '2026-12-22',
     title: '스왑 파일 추가하고 재부팅 후에도 유지하기',
     desc: '메모리가 모자란 작은 서버에 2GB 스왑 파일을 만들어 켜고, fstab에 등록해 재부팅 후에도 쓰게 합니다.',
     area: 'disk',
@@ -159,6 +163,7 @@ export const DRILLS = [
   },
   {
     slug: 'static-ip-nmcli',
+    date: '2026-12-22',
     title: 'nmcli로 고정 IP 바꾸기',
     desc: 'DHCP나 예전 주소를 쓰던 NIC에 고정 IP, 게이트웨이, DNS를 nmcli 한 줄로 넣고 적용합니다. 원격에서 바꿀 때 조심할 점도 함께 봅니다.',
     area: 'network',
@@ -180,6 +185,7 @@ export const DRILLS = [
   },
   {
     slug: 'web-server-firewall',
+    date: '2026-12-22',
     title: '웹 서버 올리고 방화벽 열어 접속 확인',
     desc: 'httpd를 설치해 켜고, 부팅 때 자동 시작, 방화벽 허용, 첫 페이지 작성, 접속 확인까지 한 번에 합니다. 서버 실기 문제의 기본 흐름입니다.',
     area: 'service',
@@ -199,6 +205,7 @@ export const DRILLS = [
   },
   {
     slug: 'lvm-add-extend',
+    date: '2026-12-23',
     title: 'LVM으로 새 디스크 붙이고, 공간 모자라면 늘리기',
     desc: '새 디스크를 PV → VG → LV로 만들어 /data에 붙이고, 나중에 디스크를 하나 더 넣어 서비스를 멈추지 않고 용량을 늘립니다. 리눅스마스터 실기와 실무에서 가장 자주 나오는 작업입니다.',
     area: 'disk',
@@ -224,6 +231,7 @@ export const DRILLS = [
   },
   {
     slug: 'nfs-share',
+    date: '2026-12-23',
     title: 'NFS로 폴더 공유하고 다른 서버에서 붙이기',
     desc: '한 서버의 폴더를 네트워크로 공유하고, 다른 서버에서 내 디스크처럼 붙여 씁니다. 연습에서는 같은 서버가 서버와 클라이언트 역할을 함께 합니다.',
     area: 'service',
@@ -254,6 +262,7 @@ export const DRILLS = [
   },
   {
     slug: 'git-first-push',
+    date: '2026-12-22',
     title: 'Git 로컬 저장소 만들고 원격에 처음 올리기',
     desc: '프로젝트 폴더를 git 저장소로 만들고 첫 커밋을 한 뒤, GitHub 같은 원격 저장소에 올리기까지의 순서입니다.',
     area: 'dev',
