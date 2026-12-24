@@ -440,6 +440,73 @@ export function installSec(ctx) {
     return R(lines, 0, { noNl });
   };
 
+  // ---------- 현황 점검: df -T, systemctl --failed, last, dmidecode, journalctl -p ----------
+  const origDf = C.df;
+  C.df = (a, stdin) => {
+    const wantT = a.some((x) => /^-\w*T/.test(x));
+    const r = origDf(a.map((x) => (/^-\w*T/.test(x) ? x.replace('T', '') : x)).filter((x) => x !== '-'), stdin);
+    if (!wantT || r.code) return r;
+    const types = {};
+    C.mount([]).out.forEach((l) => { const m = l.match(/^\S+ on (\S+) type (\S+)/); if (m) types[m[1]] = m[2]; });
+    return R(r.out.map((l, i) => {
+      if (i === 0) return l.replace(/^(Filesystem\s+)/, (m) => `${m}Type     `);
+      const fs = l.split(/\s+/)[0]; const target = l.split(/\s+/).pop();
+      const ty = /^(devtmpfs|tmpfs)$/.test(fs) ? fs : types[target] || 'xfs';
+      const head = l.match(/^\S+\s+/)[0];
+      return head + ty.padEnd(8) + ' ' + l.slice(head.length);
+    }), 0);
+  };
+
+  const origSystemctl2 = C.systemctl;
+  C.systemctl = (a) => {
+    if (a.includes('--failed') || a.includes('--state=failed') || a[0] === 'list-units' && a.includes('--failed')) {
+      const failed = Object.entries(S.services).filter(([, s]) => s.failed);
+      return R(['  UNIT                        LOAD   ACTIVE SUB    DESCRIPTION', ...failed.map(([n, s]) => `● ${pad(n + '.service', 27)} loaded failed failed ${s.desc}`), '', `${failed.length} loaded units listed.`]);
+    }
+    const r = origSystemctl2(a);
+    const sub = a.find((x) => !x.startsWith('-'));
+    a.filter((x) => !x.startsWith('-') && x !== sub).map((u) => u.replace(/\.service$/, '')).forEach((u) => {
+      const sv = S.services[u]; if (!sv) return;
+      if (['start', 'restart', 'reload', 'try-restart', 'reload-or-restart'].includes(sub)) sv.failed = r.code !== 0;
+      if (['stop', 'reset-failed'].includes(sub) && r.code === 0) sv.failed = false;
+    });
+    if (sub === 'reset-failed') { Object.values(S.services).forEach((s) => { s.failed = false; }); return R(); }
+    return r;
+  };
+
+  C.last = (a) => {
+    const ni = a.indexOf('-n'); const n = ni >= 0 ? +a[ni + 1] || 10 : 10;
+    const rows = [
+      `${pad(S.base, 8)} pts/0        192.168.10.2     Wed Oct 28 09:00   still logged in`,
+      `reboot   system boot  ${KERNEL.slice(0, 16)} Wed Oct 28 09:00   still running`,
+      `root     tty1                          Mon Oct 26 17:42 - 17:55  (00:13)`,
+      `${pad(S.base, 8)} pts/0        192.168.10.2     Mon Oct 26 17:40 - 17:58  (00:18)`,
+      `reboot   system boot  ${KERNEL.slice(0, 16)} Mon Oct 26 17:39 - 09:00 (1+15:21)`,
+    ];
+    return R([...rows.slice(0, n), '', 'wtmp begins Mon Oct 26 17:39:12 2026']);
+  };
+
+  C.dmidecode = (a) => {
+    if (!isRoot()) return E('/sys/firmware/dmi/tables/smbios_entry_point: Permission denied\nScanning /dev/mem for entry point.\n/dev/mem: Permission denied');
+    const si = a.indexOf('-s');
+    const vals = { 'system-manufacturer': 'QEMU', 'system-product-name': 'Standard PC (Q35 + ICH9, 2009)', 'system-serial-number': 'Not Specified', 'bios-version': '4.2023.08-4', 'bios-vendor': 'Proxmox distribution of EDK II' };
+    if (si >= 0) { const k = a[si + 1]; return k in vals ? R([vals[k]]) : E(`Invalid string keyword: ${k}`, 2); }
+    return R(['# dmidecode 3.6', 'Getting SMBIOS data from sysfs.', 'SMBIOS 3.0.0 present.', '', 'Handle 0x0100, DMI type 1, 27 bytes', 'System Information', `\tManufacturer: ${vals['system-manufacturer']}`, `\tProduct Name: ${vals['system-product-name']}`, '\tVersion: pc-q35-9.0', `\tSerial Number: ${vals['system-serial-number']}`, '\tUUID: 9a3f0c1e-2b7d-4e8f-9a1b-2c3d4e5f6a7b', '\tWake-up Type: Power Switch', '', '# 물리 서버라면 여기에 HPE, ProLiant DL380 Gen10, 서버 시리얼이 나옵니다 (유지보수 계약 확인용).']);
+  };
+
+  const origJournal = C.journalctl;
+  C.journalctl = (a, stdin) => {
+    const pi = a.indexOf('-p');
+    if (pi < 0) return origJournal(a, stdin);
+    const lvl = a[pi + 1] || '';
+    const rest = a.filter((x, i) => i !== pi && i !== pi + 1);
+    const r = origJournal(rest.includes('-n') ? rest : [...rest, '-n', '200'], stdin);
+    if (r.code) return r;
+    const re = /^(err|3|crit|2|alert|1|emerg|0)$/.test(lvl) ? /error|fail|fatal|denied|cannot|bad |invalid/i : /^(warning|4)$/.test(lvl) ? /warn|error|fail|fatal|denied|cannot|bad |invalid/i : /./;
+    const lines = r.out.filter((l) => re.test(l));
+    return R(lines.length ? lines : ['-- No entries --']);
+  };
+
   // ---------- 커널 부팅 항목 ----------
   const kernels = () => Object.keys(getNode(['boot'])?.children || {}).filter((n) => n.startsWith('vmlinuz-') && !n.includes('rescue')).map((n) => n.replace('vmlinuz-', '')).sort().reverse();
   C.grubby = (a) => {

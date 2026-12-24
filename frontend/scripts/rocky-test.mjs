@@ -204,6 +204,22 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   bad(s, 'setsebool -P no_such_bool on', /not defined/, '없는 boolean');
 }
 
+// ---------- 현황 점검 명령 ----------
+{
+  const s = sh();
+  ok(s, 'sudo -i');
+  check(/^Filesystem\s+Type\s+Size/.test(ok(s, 'df -hT')) && /\/dev\/mapper\/rl-root\s+xfs\s/.test(ok(s, 'df -hT')), 'df -hT 종류 칸');
+  check(/0 loaded units listed/.test(ok(s, 'systemctl --failed')), '실패한 서비스 없음');
+  ok(s, "echo 'Bogus yes' > /etc/ssh/sshd_config.d/99-x.conf");
+  bad(s, 'systemctl restart sshd', /failed/, 'sshd 실패');
+  check(/● sshd\.service\s+loaded failed failed/.test(ok(s, 'systemctl --failed')), 'systemctl --failed 에 sshd');
+  check(/Bad configuration option: Bogus/.test(ok(s, 'journalctl -p err -b')), 'journalctl -p err 에 오류만');
+  ok(s, 'rm -f /etc/ssh/sshd_config.d/99-x.conf'); ok(s, 'systemctl restart sshd');
+  check(/0 loaded units listed/.test(ok(s, 'systemctl --failed')), '고친 뒤 실패 목록 비움');
+  check(/wtmp begins/.test(ok(s, 'last -n 3')), 'last');
+  check(ok(s, 'dmidecode -s system-manufacturer') === 'QEMU', 'dmidecode -s');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;

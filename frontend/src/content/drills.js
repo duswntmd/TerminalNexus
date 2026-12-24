@@ -484,6 +484,33 @@ export const DRILLS = [
       { cmd: 'qmrestore /var/lib/vz/dump/vzdump-qemu-120-2026_12_24-21_15_40.vma.zst 121 --storage local-lvm', desc: '백업을 새 번호(121)로 복원해 백업이 진짜 되는지 시험', why: '복원해 본 적 없는 백업은 믿을 수 없습니다. 다른 번호로 복원하면 원래 VM 을 건드리지 않고 시험할 수 있습니다.', blanks: ['qmrestore'], out: ['restore vma archive: zstd -q -d -c /var/lib/vz/dump/vzdump-qemu-120-2026_12_24-21_15_40.vma.zst | vma extract -v -r /var/tmp/vzdumptmp1234.fifo - /var/tmp/vzdumptmp1234', '  Logical volume "vm-121-disk-0" created.', 'rescan volumes...'] },
     ],
   },
+  {
+    slug: 'server-first-check',
+    date: '2026-12-24',
+    title: '처음 보는 서버 현황 파악: 작업 전에 치는 명령 15개 (실제 셸)',
+    desc: '유지보수나 장애 대응으로 처음 들어간 서버에서 OS·장비·자원·네트워크·서비스·최근 오류를 순서대로 훑어봅니다. 결과를 작업 전 기록으로 남겨 두면 작업 뒤 비교할 때 씁니다.',
+    area: 'service',
+    shell: true,
+    related: { learn: [], tools: [] },
+    steps: [
+      { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
+      { cmd: 'hostnamectl', desc: '호스트 이름, OS, 커널, 물리·가상 여부', why: 'Chassis 가 vm 이면 가상 서버, server 나 rack 이면 물리 서버입니다. 맞는 서버에 들어왔는지 이름부터 확인합니다.' },
+      { cmd: 'cat /etc/redhat-release', desc: 'OS 버전 정확히' },
+      { cmd: 'dmidecode -t system', desc: '제조사, 모델, 시리얼 (물리 서버면 유지보수 계약 확인용)', blanks: ['-t system'] },
+      { cmd: 'uptime', desc: '언제 재부팅했는지, 부하 평균' },
+      { cmd: 'lscpu | head -5', desc: 'CPU 구조와 개수' },
+      { cmd: 'free -h', desc: '메모리와 스왑 사용량' },
+      { cmd: 'df -hT', desc: '파일시스템 종류와 남은 공간', why: '-T 를 붙이면 xfs·ext4·nfs 같은 종류가 함께 나옵니다. 90% 가 넘는 곳이 있으면 작업 전에 먼저 알립니다.', blanks: ['-hT'] },
+      { cmd: 'lsblk', desc: '디스크와 파티션, LVM 구조' },
+      { cmd: 'ip -br a', desc: 'NIC 와 IP 를 한 줄씩', blanks: ['-br'] },
+      { cmd: 'ip r', desc: '기본 게이트웨이' },
+      { cmd: 'ss -tnlp', desc: '열려 있는 포트와 프로그램', why: '어떤 서비스가 돌고 있는지 가장 빨리 알 수 있습니다. 작업 뒤 같은 목록이 나오는지 비교합니다.', blanks: ['-tnlp'] },
+      { cmd: 'systemctl --failed', desc: '실패 상태인 서비스', blanks: ['--failed'] },
+      { cmd: 'journalctl -p err -b', desc: '이번 부팅 뒤의 오류 로그만', why: '-p err 는 오류 이상, -b 는 이번 부팅부터입니다. 작업 전부터 있던 오류를 알아 두면 작업 때문에 생긴 문제와 구분할 수 있습니다.', blanks: ['-p err'] },
+      { cmd: 'last -n 5', desc: '최근 로그인과 재부팅 기록' },
+      { cmd: 'getenforce', desc: 'SELinux 상태 (작업 중 권한 문제의 원인 후보)' },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);

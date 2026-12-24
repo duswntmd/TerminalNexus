@@ -41,7 +41,7 @@ export const HELP = [
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
   ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon sshd useradd userdel usermod groupadd passwd chage su sudo'],
-  ['보안 점검', 'authselect faillock lastlog grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
+  ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
@@ -65,6 +65,8 @@ const MAN = {
   setsebool: 'setsebool - SELinux 스위치 켜기 (setsebool -P httpd_can_network_connect on, -P 는 재부팅 후에도 유지)',
   ausearch: 'ausearch - 감사 로그 검색 (ausearch -m avc -ts recent: SELinux 거부 기록)',
   audit2why: 'audit2why - 거부 이유 설명 (ausearch -m avc -ts recent | audit2why)',
+  last: 'last - 로그인·재부팅 기록 (last -n 5)',
+  dmidecode: 'dmidecode - 장비 정보 (dmidecode -t system, dmidecode -s system-serial-number)',
   restorecon: 'restorecon - SELinux 표시 다시 붙이기 (restorecon -Rv /web)',
   authselect: 'authselect - 인증 프로필 (authselect current, authselect enable-feature with-faillock)',
   faillock: 'faillock - 로그인 실패 잠금 (faillock --user root, faillock --user root --reset)',
