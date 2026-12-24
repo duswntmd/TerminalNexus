@@ -35,7 +35,7 @@ export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill systemctl journalctl'],
-  ['디스크/마운트', 'mount umount lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['디스크/마운트', 'mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
@@ -47,6 +47,7 @@ export const HELP = [
 ];
 
 const MAN = {
+  findmnt: 'findmnt - 마운트 목록 (findmnt /data, findmnt -s 는 fstab, findmnt --verify 는 재부팅 전 fstab 검사)',
   sed: "sed - 줄 단위 편집 (sed -n 5,10p 파일, sed -i 's/이전/새것/g' 파일, sed -i.bak '/^#/d' 파일, sed -i '/찾을줄/a 넣을줄' 파일)",
   printf: "printf - 형식 출력 (printf 'Port 22\\nPort 2222\\n' > 파일)",
   ls: 'ls - 디렉터리 내용 표시  (-l 자세히, -a 숨김 포함, -h 사람이 읽기 쉬운 크기)',

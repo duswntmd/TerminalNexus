@@ -308,6 +308,51 @@ export function installOps(ctx) {
     }
     return doMount(posArgs[0], posArgs[1], opts, type);
   };
+  // findmnt: 마운트 목록(-s 는 fstab), --verify 는 fstab 을 재부팅 전에 검사 (없는 UUID·장치, 없는 마운트 지점, 틀린 종류, 칸 수)
+  const FS_TYPES = ['xfs', 'ext4', 'ext3', 'ext2', 'swap', 'nfs', 'nfs4', 'iso9660', 'vfat', 'tmpfs', 'auto', 'cifs'];
+  const BASE_SRC = /^(\/dev\/mapper\/rl-(root|swap)|UUID=3f1c2a7e-9b1d-4c55-8a4e-2d5e7b6a9c01)$/;
+  C.findmnt = (a) => {
+    if (a.includes('--verify')) {
+      const lines = (getNode(['etc', 'fstab'])?.content || '').split('\n');
+      const out = []; let parse = 0; let errs = 0; let warns = 0;
+      lines.forEach((raw, i) => {
+        const l = raw.trim(); if (!l || l.startsWith('#')) return;
+        const f = l.split(/\s+/);
+        if (f.length < 3) { parse++; out.push(`/etc/fstab: parse error at line ${i + 1} -- ignored`); return; }
+        const [src, target, type] = f; const msgs = [];
+        if (type !== 'swap' && target !== 'none') {
+          const tn = getNode(resolve(target));
+          if (!tn) msgs.push(['W', 'target does not exist']);
+        }
+        if (!FS_TYPES.includes(type)) msgs.push(['E', `unknown filesystem type '${type}'`]);
+        if (!BASE_SRC.test(src) && !/^[\w.-]+:\//.test(src) && !/^(tmpfs|none)$/.test(src)) {
+          let b = null;
+          if (/^UUID=/.test(src)) { b = blkByUuid(src.slice(5).replace(/"/g, '')); if (!b) msgs.push(['E', `unreachable source: ${src}: No such file or directory`]); }
+          else if (src.startsWith('/dev/')) { b = blk(src); if (!b && !/^\/dev\/(sr0|cdrom|sda\d)$/.test(src)) msgs.push(['E', `unreachable source: ${src}: No such file or directory`]); }
+          else if (!getNode(resolve(src))) msgs.push(['E', `unreachable source: ${src}: No such file or directory`]);
+          if (b && b.obj.fs && FS_TYPES.includes(type) && type !== 'auto' && b.obj.fs !== type) msgs.push(['W', `${type} does not match with on-disk ${b.obj.fs}`]);
+          if (b && !b.obj.fs && type !== 'swap') msgs.push(['E', `cannot detect on-disk filesystem type`]);
+        }
+        if (msgs.length) {
+          out.push(target);
+          msgs.forEach(([k, m]) => { out.push(`   [${k}] ${m}`); if (k === 'E') errs++; else warns++; });
+        }
+      });
+      if (!parse && !errs && !warns) return R(['Success, no errors or warnings detected']);
+      out.push('', `${parse} parse errors, ${errs} error${errs === 1 ? '' : 's'}, ${warns} warning${warns === 1 ? '' : 's'}`);
+      return parse || errs ? E([], 1, out) : R(out);
+    }
+    if (a.includes('-s') || a.includes('--fstab')) {
+      return R(['TARGET SOURCE FSTYPE OPTIONS', ...fstabEntries().map(([s, t, ty, o]) => `${t} ${s} ${ty} ${o || 'defaults'}`)]);
+    }
+    const want = a.filter((x) => !x.startsWith('-'))[0];
+    const rows = C.mount([]).out.map((l) => { const m = l.match(/^(\S+) on (\S+) type (\S+) \((.*)\)$/); return m ? [m[2], m[1], m[3], m[4]] : null; }).filter(Boolean);
+    const sel = want ? rows.filter(([t, s]) => t === want || s === want) : rows;
+    if (want && !sel.length) return E([], 1);
+    const w = (i) => Math.max(...sel.map((r) => r[i].length), ['TARGET', 'SOURCE', 'FSTYPE'][i]?.length || 0);
+    return R([`${pad('TARGET', w(0))} ${pad('SOURCE', w(1))} ${pad('FSTYPE', w(2))} OPTIONS`, ...sel.map((r) => `${pad(r[0], w(0))} ${pad(r[1], w(1))} ${pad(r[2], w(2))} ${r[3]}`)]);
+  };
+
   C.umount = (a) => {
     const t = a.filter((x) => !x.startsWith('-'))[0];
     if (!t) return E('Usage:\n umount [-hV]\n umount -a [options]\n umount [options] <source> | <directory>', 1);

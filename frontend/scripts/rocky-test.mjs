@@ -170,6 +170,24 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   bad(s, "sed -i 's/a/b/' /etc/login.defs", /Permission denied/, '일반 사용자 sed -i /etc');
 }
 
+// ---------- findmnt --verify ----------
+{
+  const s = sh();
+  ok(s, 'sudo -i');
+  check(/Success, no errors/.test(ok(s, 'findmnt --verify')), '처음 fstab 은 정상');
+  ok(s, 'pvcreate /dev/sdb'); ok(s, 'vgcreate datavg /dev/sdb'); ok(s, 'lvcreate -n datalv -L 5G datavg');
+  ok(s, 'echo "/dev/mapper/datavg-datalv /data xfs defaults 0 0" >> /etc/fstab');
+  bad(s, 'findmnt --verify', /\/data\n\s+\[W\] target does not exist\n\s+\[E\] cannot detect on-disk filesystem type[\s\S]*0 parse errors, 1 error, 1 warning/, '마운트 지점 없음·파일시스템 없음');
+  ok(s, 'mkfs.xfs /dev/datavg/datalv'); ok(s, 'mkdir /data');
+  check(/Success/.test(ok(s, 'findmnt --verify')), '고친 뒤 정상');
+  ok(s, 'echo "UUID=1111-2222 /backup xsf defaults 0 0" >> /etc/fstab');
+  bad(s, 'findmnt --verify', /\[E\] unknown filesystem type 'xsf'[\s\S]*\[E\] unreachable source: UUID=1111-2222/, '종류 오타·없는 UUID');
+  ok(s, "sed -i '/^UUID=1111/d' /etc/fstab");
+  ok(s, 'findmnt --verify'); ok(s, 'mount -a');
+  check(/^\/data\s+\/dev\/mapper\/datavg-datalv\s+xfs/m.test(ok(s, 'findmnt /data')), 'findmnt /data');
+  check(/\/data \/dev\/mapper\/datavg-datalv xfs defaults/.test(ok(s, 'findmnt -s')), 'findmnt -s');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;

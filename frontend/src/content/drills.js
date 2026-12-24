@@ -222,6 +222,7 @@ export const DRILLS = [
       { cmd: 'mount /dev/datavg/datalv /data', desc: '/data에 붙이기' },
       { cmd: 'df -h /data', desc: '10G로 붙었는지 확인', blanks: ['-h'] },
       { cmd: 'echo "/dev/datavg/datalv /data xfs defaults 0 0" >> /etc/fstab', desc: '재부팅 후에도 붙게 등록', why: 'LV 경로(/dev/VG/LV)는 바뀌지 않아서 fstab에 그대로 써도 됩니다. 일반 디스크(/dev/sdb1)는 순서가 바뀔 수 있어 blkid로 본 UUID=... 를 씁니다.', blanks: ['xfs defaults 0 0'] },
+      { cmd: 'findmnt --verify', desc: '재부팅 전에 fstab 검사 (Success 가 나와야 함)', why: '오타, 없는 장치, 없는 마운트 지점을 미리 잡습니다. 여기서 오류가 나면 재부팅 때 응급 모드로 빠집니다.', blanks: ['--verify'] },
       { cmd: 'umount /data', desc: 'fstab 시험을 위해 잠시 해제' },
       { cmd: 'mount -a', desc: 'fstab 대로 다시 붙이기 (오류가 없어야 함)', blanks: ['-a'] },
       { cmd: 'vgextend datavg /dev/sdc', desc: '공간이 모자라면: 새 디스크를 VG에 추가', why: 'vgextend는 아직 PV가 아닌 디스크를 알아서 PV로 만들어 넣습니다.', blanks: ['vgextend'] },
