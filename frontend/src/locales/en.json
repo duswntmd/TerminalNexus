@@ -4058,8 +4058,8 @@
   },
   "drill": {
     "title": "Command drills",
-    "meta_title": "Command drills - learn bonding, local repos and swap by typing | TerminalNexus",
-    "meta_desc": "Type real admin task sequences step by step: network bonding, ISO local repo, createrepo_c, swap file, static IP, web server, first git push. Commands run in an in-browser Linux shell.",
+    "meta_title": "Command drills - bonding, LVM, SSH port, fstab and hardening by typing | TerminalNexus",
+    "meta_desc": "Type real admin task sequences step by step: bonding, local repos, LVM, NFS, SSH port change with SELinux, account lockout policy, fstab checks, server inventory, plus 3PAR, ESXi, Proxmox and Windows commands. Linux drills run in an in-browser shell.",
     "subtitle": "Practice a whole task from start to finish, one command at a time. The hard part of server work is the order and the options. Repeat the same task at three levels until you can type it without looking.",
     "level_1": "Copy",
     "level_2": "Fill blanks",
@@ -4117,6 +4117,10 @@
     "rel_playbook": "Runbook",
     "rel_learn": "Guide",
     "rel_tool": "Tool",
-    "pb_link": "Drill"
+    "pb_link": "Drill",
+    "search_ph": "Search drills: nmcli, semanage, fstab, qm …",
+    "search_label": "Search drills",
+    "search_count": "{{n}} found",
+    "search_none": "No drills match. Try fewer words or the \"All\" area."
   }
 }

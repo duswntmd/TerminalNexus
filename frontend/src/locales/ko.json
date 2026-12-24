@@ -4052,8 +4052,8 @@
   },
   "drill": {
     "title": "실무 명령 연습",
-    "meta_title": "실무 명령 연습 - 본딩, 로컬 저장소, 스왑을 직접 쳐 보며 외우기 | TerminalNexus",
-    "meta_desc": "네트워크 본딩, ISO 로컬 저장소, createrepo_c, 스왑 파일, 고정 IP, 웹 서버, Git 첫 푸시를 명령 순서대로 직접 쳐 보며 외우는 연습. 친 명령은 브라우저 리눅스 셸에서 실제로 실행됩니다.",
+    "meta_title": "실무 명령 연습 - 본딩·LVM·SSH 포트·fstab·보안 점검을 직접 쳐 보며 외우기 | TerminalNexus",
+    "meta_desc": "네트워크 본딩, 로컬 저장소, LVM, NFS, SSH 포트 변경(SELinux), 계정 잠금 정책, fstab 검사, 서버 현황 파악, 3PAR·ESXi·Proxmox·Windows 명령을 순서대로 직접 쳐 보며 외우는 연습. 리눅스 연습은 브라우저 셸에서 실제로 실행됩니다.",
     "subtitle": "작업 하나를 처음부터 끝까지 명령 순서대로 쳐 보는 연습입니다. 서버 작업은 명령 하나보다 순서와 옵션을 외우는 게 어렵습니다. 같은 작업을 세 단계로 반복하면 나중엔 보지 않고 칠 수 있습니다.",
     "level_1": "보고 치기",
     "level_2": "빈칸 채우기",
@@ -4111,6 +4111,10 @@
     "rel_playbook": "절차서",
     "rel_learn": "학습 글",
     "rel_tool": "도구",
-    "pb_link": "명령 연습"
+    "pb_link": "명령 연습",
+    "search_ph": "연습 검색: nmcli, semanage, fstab, qm …",
+    "search_label": "명령 연습 검색",
+    "search_count": "{{n}}개",
+    "search_none": "맞는 연습이 없습니다. 낱말을 줄이거나 분야를 \"전체\"로 바꿔 보세요."
   }
 }
