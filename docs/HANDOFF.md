@@ -12,6 +12,15 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-25 dev: 후원 결제 수단 완성 — 토스페이·네이버페이·카드(KG이니시스) 요청값을 PortOne 문서대로(`lib/payParams.js`), 모바일 복귀 화면 `/donation/complete`, 웹훅 `/api/donation/webhook`, 본인 주문만 확인, 관리자 후원 탭과 전액 환불, 테스트 모드 표시(`VITE_DONATION_TEST=1`). 결제 회사별 켜는 순서는 [DONATION.md](DONATION.md#결제-회사-하나씩-켜는-순서). 실결제 시험은 사용자가 PortOne 테스트 채널을 만든 뒤에
+  - 12-25 dev: 후원 정리 — 운영 빌드에 PortOne 가맹점 코드가 안 들어가 테스트 상점으로 결제창을 열던 것 확인. 실코드 없으면 카드·간편결제 숨김, 토스·카카오페이 송금 링크(수수료 없음) 추가, 글·절차서 끝 후원 안내(후원 수단 있을 때만), Jenkins 가 `/home/ubuntu/.tn_front.env`·`.tn_portone.env` 를 있으면 읽음. 설정법 [DONATION.md](DONATION.md). 커밋돼 있던 frontend/.env 의 DDNS 주석 삭제(기록에는 남음)
+  - 12-25 dev: 학습 경로(`/paths`) 6개, 홈 첫 섹션 "어디서부터 볼까요"(이어서 하기), 홈 버튼을 "학습 경로 고르기"·"실무 절차서"로, 메뉴 학습·도구 맨 앞에 학습 경로. 글 끝까지 읽음 기록 `tn.read`(계정 저장 키에 추가, 서버 검사 정규식도 같이). sitemap 148
+  - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
+  - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
+  - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-25 dev: 읽기 화면 밝은 테마 — 글·절차서·연습·도구·자격증·검색·규칙 화면에서 헤더 ☀ 버튼으로 전환(`themeMode.js`, `theme-light.css`, localStorage `tn.theme`). 홈·게임은 어두운 화면 고정. 깜빡임 방지 판정이 index.html 머리에도 있으니 READING_RE 바꾸면 둘 다 고칠 것
+  - 12-25 dev: 숨김 결정 — 섯다·고스톱·로또·롤·ARC Raiders(와 화투·섯다·고스톱 규칙 글)를 메뉴·푸터·홈(로또 패널)·기능 안내·사이트 검색·sitemap 에서 빼고 noindex(`nav.js` HIDDEN_PATHS, `isHiddenPath`). 주소로는 접속 가능. sitemap 230→147
+  - 12-24 배포 `995ca83`(main). 구글 서치콘솔: sitemap 재제출 230개, rss.xml 추가, 색인 요청(/playbook, /drill, SELinux 글, 폐쇄망 커널 패치, SSH 포트 연습). 네이버 서치어드바이저는 도구로 접속 불가 → 사용자가 직접
   - 12-24 dev: 연습 windows-baseline-ps(net accounts, auditpol GUID, wevtutil, AutoShareServer, secedit 전후) → 20개
   - 12-24 dev: 명령 연습 목록 검색(`?q=`), 연습 페이지 검색 노출 문구를 지금 내용(LVM·SSH 포트·fstab·보안 점검·Proxmox)으로
   - 12-24 dev: 체험 셸 df -T·systemctl --failed·journalctl -p·last·dmidecode + 연습 server-first-check → 19개, rocky-test 1529

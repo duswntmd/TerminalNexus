@@ -645,6 +645,12 @@
     "drill": {
       "name": "Command drills",
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
+    },
+    "theme_light": "Read in light mode",
+    "theme_dark": "Read in dark mode",
+    "paths": {
+      "name": "Learning paths",
+      "desc": "Ordered articles, runbooks and drills by topic"
     }
   },
   "home": {
@@ -690,8 +696,8 @@
       "not_found": "command not found. Try ls.",
       "aria": "Terminal command input"
     },
-    "cta_learn": "Read the guides",
-    "cta_tools": "Browse tools",
+    "cta_learn": "Pick a learning path",
+    "cta_tools": "Runbooks",
     "rack_play": "Take a break: games",
     "guides_title": "Latest guides",
     "guides_more": "All guides",
@@ -3573,7 +3579,8 @@
       "card": "Credit/debit card",
       "kakaopay": "KakaoPay",
       "tosspay": "TossPay",
-      "naverpay": "NaverPay"
+      "naverpay": "NaverPay",
+      "html5_inicis": "Credit/debit card"
     },
     "won": "₩{{v}}",
     "won_unit": "KRW",
@@ -3615,7 +3622,24 @@
     "payment": "Payment",
     "done_note": "🚀 Donations go to running the TerminalNexus server and building new features.",
     "home": "Back to home",
-    "check_history": "See my donations"
+    "check_history": "See my donations",
+    "transfer_title": "💸 Send directly",
+    "transfer_desc": "No login and no fees: send through the payment app. Choose the amount in the app.",
+    "transfer_toss": "Send with Toss",
+    "transfer_kakao": "Send with KakaoPay",
+    "pg_off": "Card and easy-pay donations are not ready yet. All articles and runbooks stay free.",
+    "pg_off_with_transfer": "Card and easy-pay donations are not ready yet. The transfer links above work now.",
+    "box_title": "Was this helpful?",
+    "box_text": "This site runs on ads and donations. The content stays free.",
+    "box_btn": "Support",
+    "tel_title": "📱 Phone number",
+    "tel_note": "Required for card payments (KG Inicis). Used only for the payment and not stored on this site.",
+    "tel_need": "Card payments need a phone number, like 010-0000-0000.",
+    "test_mode": "Test payment. No real money is charged, or it is cancelled automatically.",
+    "complete_checking": "Checking the payment…",
+    "complete_bad": "No payment information was received.",
+    "complete_fail_title": "The donation did not complete",
+    "complete_fail_note": "If you were charged and still see this, the server will reconcile with the payment company and update the history shortly."
   },
   "forge": {
     "meta_title": "FORGE — Enhancement game | TerminalNexus",
@@ -4122,5 +4146,49 @@
     "search_label": "Search drills",
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area."
+  },
+  "toc": {
+    "title": "Contents"
+  },
+  "my": {
+    "title": "My learning",
+    "desc": "Saved pages, runbooks in progress and drill records in one place. Records stay in this browser, and when you log in they are saved to your account so you can continue on another device.",
+    "save": "Save",
+    "saved": "Saved",
+    "synced_at": "Saved to account · {{at}}",
+    "synced_never": "Not saved to your account yet",
+    "sync_now": "Sync now",
+    "sync_ok": "Synced",
+    "sync_fail": "Could not save. Try again shortly",
+    "guest": "Records are saved in this browser only. Log in to continue on other devices.",
+    "empty": "No records yet. Complete runbook steps, finish a drill, or press ☆ Save on a page and it will show up here.",
+    "bookmarks": "Saved pages",
+    "playbooks": "Runbooks in progress",
+    "drills": "Drill records",
+    "remove": "Remove",
+    "has_plan": "has work plan",
+    "level": "Level {{n}}",
+    "kind_learn": "Article",
+    "kind_playbook": "Runbook",
+    "kind_drill": "Drill"
+  },
+  "paths": {
+    "title": "Learning paths",
+    "meta_desc": "Ordered paths through articles, runbooks and drills: your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
+    "desc": "Pick a path when you are not sure where to start. Read to understand, follow a runbook to learn the workflow, then drill the commands. Finished items are marked automatically (articles when read to the end, runbooks when every step is checked, drills when any level is cleared).",
+    "tip": "No path started yet. If you are new, start with your first Linux server.",
+    "progress": "{{n}} of {{total}} done",
+    "done": "Done",
+    "todo": "Not yet",
+    "kind_learn": "Article",
+    "kind_playbook": "Runbook",
+    "kind_drill": "Drill",
+    "foot": "Progress is saved in this browser, and to your account when you log in.",
+    "home_title": "Where to start",
+    "all": "All learning paths",
+    "steps": "{{n}} steps",
+    "next": "Next",
+    "start": "Start",
+    "complete": "All done"
   }
 }

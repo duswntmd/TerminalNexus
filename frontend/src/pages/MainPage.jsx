@@ -7,7 +7,8 @@ import TerminalHero from '../components/TerminalHero';
 import HomeRack from './home/HomeRack';
 import LatestGuides from './home/LatestGuides';
 import LatestPractice from './home/LatestPractice';
-import { LottoPanel, PostsPanel, StockPanel } from './home/LivePanels';
+import HomePaths from './home/HomePaths';
+import { PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
 import './home/MainPage.css';
 
@@ -37,8 +38,8 @@ const MainPage = () => {
               <span className="hm-try hm-try-m">{t('home.lead_try_m')}</span>
             </p>
             <div className="hm-actions">
-              <Link to="/learn" className="tn-btn tn-btn-primary hm-cta">{t('home.cta_learn')}</Link>
-              <Link to="/tools" className="tn-btn tn-btn-ghost hm-cta">{t('home.cta_tools')}</Link>
+              <Link to="/paths" className="tn-btn tn-btn-primary hm-cta">{t('home.cta_learn')}</Link>
+              <Link to="/playbook" className="tn-btn tn-btn-ghost hm-cta">{t('home.cta_tools')}</Link>
             </div>
             <p className="hm-note">
               {t('home.note')} {!isLoggedIn && <Link to="/join">{t('home.cta_join')}</Link>}
@@ -57,6 +58,7 @@ const MainPage = () => {
         </div>
       </section>
 
+      <HomePaths />
       <LatestPractice />
       <LatestGuides />
 
@@ -70,7 +72,6 @@ const MainPage = () => {
           <div className="hm-live-grid">
             <PostsPanel />
             <StockPanel />
-            <LottoPanel />
           </div>
           <WeatherPanel />
         </div>

@@ -1,0 +1,23 @@
+.my-page { width: 100%; box-sizing: border-box; max-width: 820px; margin: 0 auto; padding: 2.5rem 1rem 5rem; color: var(--tn-text); }
+.my-head h1 { margin: 0 0 0.4rem; font-size: 1.7rem; }
+.my-head > p { margin: 0 0 1rem; color: var(--tn-text-2); line-height: 1.7; }
+.my-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel); font-size: 0.9rem; color: var(--tn-text-2); }
+.my-sync .tn-btn { margin-left: auto; padding: 0.4rem 0.9rem; }
+.my-ok { color: var(--tn-led); } .my-fail { color: var(--tn-red); }
+.my-empty { margin-top: 2rem; padding: 2rem 1rem; text-align: center; border: 1px dashed var(--tn-line); border-radius: var(--tn-radius-lg); color: var(--tn-text-2); }
+.my-empty div { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+.my-empty a { color: var(--tn-blue); }
+.my-sec { margin-top: 2rem; }
+.my-sec h2 { font-size: 1.1rem; margin: 0 0 0.7rem; display: flex; align-items: center; gap: 0.5rem; }
+.my-sec h2 span { font: 600 0.78rem/1 var(--tn-mono); color: var(--tn-text-3); }
+.my-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.my-list li { display: flex; align-items: stretch; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel); }
+.my-list li > a { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.75rem 1rem; color: var(--tn-text); text-decoration: none; font-weight: 600; line-height: 1.45; }
+.my-list li > a:hover { background: var(--tn-panel-2); }
+.my-list em { font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--tn-text-3); }
+.my-list small { font-weight: 400; color: var(--tn-text-3); font-size: 0.8rem; }
+.my-list li > button { border: 0; border-left: 1px solid var(--tn-line); background: transparent; color: var(--tn-text-3); padding: 0 0.9rem; font-size: 1.1rem; cursor: pointer; }
+.my-list li > button:hover { color: var(--tn-red); }
+.my-bar { display: block; height: 5px; border-radius: 3px; background: var(--tn-line-soft); overflow: hidden; }
+.my-bar i { display: block; height: 100%; background: var(--tn-led); }
+.my-star { color: var(--tn-line); } .my-star.on { color: var(--tn-tape); }

@@ -45,7 +45,10 @@ pipeline {
                 echo '⚛️ React Frontend 빌드 중...'
                 dir('frontend') {
                     sh 'npm install --legacy-peer-deps'
+                    // 후원 설정(PortOne 가맹점 코드, 송금 링크): 서버에 파일이 있을 때만 빌드에 넣는다. 값은 저장소에 없음 (docs/DONATION.md)
+                    sh 'rm -f .env.production.local; if sudo test -f /home/ubuntu/.tn_front.env; then sudo cat /home/ubuntu/.tn_front.env > .env.production.local; fi'
                     sh 'npm run build'
+                    sh 'rm -f .env.production.local'
                 }
             }
         }
@@ -161,6 +164,7 @@ pipeline {
                                 -e JWT_SECRET \\
                                 \$(sudo test -f /home/ubuntu/.tn_mail.env && echo "--env-file /home/ubuntu/.tn_mail.env") \\
                                 \$(sudo test -f /home/ubuntu/.tn_riot.env && echo "--env-file /home/ubuntu/.tn_riot.env") \\
+                                \$(sudo test -f /home/ubuntu/.tn_portone.env && echo "--env-file /home/ubuntu/.tn_portone.env") \\
                                 -e "GEMINI_API_KEY=\${GEMINI_KEY}" \\
                                 -e "NAVER_CLIENT_SECRET=\${NAVER_SECRET}" \\
                                 -e "GOOGLE_CLIENT_SECRET=\${GOOGLE_SECRET}" \\

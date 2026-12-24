@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { markRead } from '../../lib/pathProgress';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
@@ -6,10 +7,13 @@ import { ARTICLES, ARTICLE_CATS, findArticle } from '../../content/articles';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import CodeBlock from '../../components/CodeBlock';
+import Toc from '../../components/Toc';
+import BookmarkButton from '../../components/BookmarkButton';
+import SupportBox from '../../components/SupportBox';
 import './Learn.css';
 
-const Block = ({ block }) => {
-  if (block.h) return <h2>{block.h}</h2>;
+const Block = ({ block, i }) => {
+  if (block.h) return <h2 id={`s${i}`}>{block.h}</h2>;
   if (block.code) return <CodeBlock code={block.code} />;
   if (block.list) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;
   return <p>{block.p}</p>;
@@ -51,6 +55,15 @@ const LearnIndex = () => {
 const LearnArticle = ({ article }) => {
   const { t } = useTranslation();
   const rest = ARTICLES.filter((a) => a.slug !== article.slug);
+  const toc = article.body.map((b, i) => (b.h ? { id: `s${i}`, label: b.h } : null)).filter(Boolean);
+  const endRef = useRef(null);
+  useEffect(() => {
+    const el = endRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { markRead(article.slug); io.disconnect(); } });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [article.slug]);
   const others = [...rest.filter((a) => a.cat === article.cat), ...rest.filter((a) => a.cat !== article.cat)].slice(0, 4);
   return (
     <article>
@@ -66,9 +79,11 @@ const LearnArticle = ({ article }) => {
         <h1>{article.title}</h1>
         <p>{article.desc}</p>
         <p className="ln-meta">{t('learn.byline', { date: article.date })}{article.updated && ` · ${t('learn.updated', { date: article.updated })}`}</p>
+        <BookmarkButton path={`/learn/${article.slug}`} title={article.title} kind="learn" />
       </header>
+      <Toc items={toc} offset={400} />
       <div className="ln-body">
-        {article.body.map((block, i) => <Block key={i} block={block} />)}
+        {article.body.map((block, i) => <Block key={i} block={block} i={i} />)}
       </div>
       {article.tool && (
         <Link to={`/tools/${article.tool}`} className="ln-tool">
@@ -76,6 +91,8 @@ const LearnArticle = ({ article }) => {
           <span aria-hidden="true">→</span>
         </Link>
       )}
+      <SupportBox />
+      <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
       <nav className="ln-more" aria-label={t('learn.more')}>

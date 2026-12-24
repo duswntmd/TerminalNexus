@@ -5,6 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { PLAYBOOKS, PLAYBOOK_AREAS, findPlaybook } from '../../content/playbooks';
 import { ARTICLES } from '../../content/articles';
 import { DRILLS } from '../../content/drills';
+import Toc from '../../components/Toc';
+import BookmarkButton from '../../components/BookmarkButton';
+import SupportBox from '../../components/SupportBox';
+import { notifyLearnChange } from '../../lib/learnSync';
 import CodeBlock from '../../components/CodeBlock';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
@@ -127,6 +131,7 @@ const PlanSheet = ({ pb }) => {
     setPlan((prev) => {
       const next = { ...prev, [k]: v };
       try { localStorage.setItem(PLAN_KEY(pb.slug), JSON.stringify(next)); } catch { /* 저장 불가 */ }
+      notifyLearnChange();
       return next;
     });
   };
@@ -171,12 +176,14 @@ const PlaybookDetail = ({ pb }) => {
       const next = new Set(prev);
       if (next.has(i)) next.delete(i); else next.add(i);
       try { localStorage.setItem(DONE_KEY(pb.slug), JSON.stringify([...next])); } catch { /* 저장 불가 */ }
+      notifyLearnChange();
       return next;
     });
   };
   const reset = () => {
     setDone(new Set());
-    try { localStorage.removeItem(DONE_KEY(pb.slug)); } catch { /* 저장 불가 */ }
+    try { localStorage.setItem(DONE_KEY(pb.slug), '[]'); } catch { /* 저장 불가 */ }
+    notifyLearnChange();
   };
   const drills = DRILLS.filter((d) => d.related?.playbook === pb.slug);
   const learn = useMemo(() => (pb.related?.learn || []).map((s) => ARTICLES.find((a) => a.slug === s)).filter(Boolean), [pb]);
@@ -207,23 +214,34 @@ const PlaybookDetail = ({ pb }) => {
         <h1>{pb.title}</h1>
         <p>{pb.desc}</p>
         <Meta pb={pb} />
+        <BookmarkButton path={`/playbook/${pb.slug}`} title={pb.title} kind="playbook" />
         <PlanSheet pb={pb} />
         {pb.source === 'field' && <p className="pb-field-note"><em className="pb-field">{t('playbook.field_badge')}</em> {t('playbook.field_note')}</p>}
       </header>
 
+      <Toc offset={430} items={[
+        { id: 'when', label: t('playbook.when') },
+        { id: 'before', label: t('playbook.before') },
+        { id: 'steps', label: t('playbook.steps') },
+        ...pb.steps.map((s, i) => ({ id: `step${i + 1}`, label: `${i + 1}. ${s.title}`, sub: true })),
+        { id: 'verify', label: t('playbook.verify') },
+        { id: 'rollback', label: t('playbook.rollback') },
+        { id: 'pitfalls', label: t('playbook.pitfalls') },
+      ]} />
+
       <section className="pb-sec">
-        <h2>{t('playbook.when')}</h2>
+        <h2 id="when">{t('playbook.when')}</h2>
         <ul className="pb-when">{pb.when.map((w) => <li key={w}>{w}</li>)}</ul>
       </section>
 
       <section className="pb-sec">
-        <h2>{t('playbook.before')}</h2>
+        <h2 id="before">{t('playbook.before')}</h2>
         <Items items={pb.before} />
       </section>
 
       <section className="pb-sec">
         <div className="pb-steps-head">
-          <h2>{t('playbook.steps')}</h2>
+          <h2 id="steps">{t('playbook.steps')}</h2>
           <span className="pb-progress" aria-live="polite">{t('playbook.progress', { done: done.size, total: pb.steps.length })}</span>
           {done.size > 0 && <button type="button" className="pb-reset" onClick={reset}>{t('playbook.reset')}</button>}
         </div>
@@ -233,7 +251,7 @@ const PlaybookDetail = ({ pb }) => {
               <div className="pb-step-title">
                 <span className="pb-print-box" aria-hidden="true">☐</span>
                 <span className="pb-num" aria-hidden="true">{i + 1}</span>
-                <h3>{s.title}</h3>
+                <h3 id={`step${i + 1}`}>{s.title}</h3>
                 <label className="pb-check">
                   <input type="checkbox" checked={done.has(i)} onChange={() => toggle(i)} />
                   <span>{t('playbook.step_done')}</span>
@@ -248,17 +266,17 @@ const PlaybookDetail = ({ pb }) => {
       </section>
 
       <section className="pb-sec">
-        <h2>{t('playbook.verify')}</h2>
+        <h2 id="verify">{t('playbook.verify')}</h2>
         <Items items={pb.verify} />
       </section>
 
       <section className="pb-sec pb-rollback">
-        <h2>{t('playbook.rollback')}</h2>
+        <h2 id="rollback">{t('playbook.rollback')}</h2>
         <Items items={pb.rollback} />
       </section>
 
       <section className="pb-sec">
-        <h2>{t('playbook.pitfalls')}</h2>
+        <h2 id="pitfalls">{t('playbook.pitfalls')}</h2>
         <ul className="pb-pitfalls">{pb.pitfalls.map((x) => <li key={x}>{x}</li>)}</ul>
       </section>
 
@@ -273,6 +291,7 @@ const PlaybookDetail = ({ pb }) => {
         </section>
       )}
 
+      <SupportBox />
       <ShareBar path={`/playbook/${pb.slug}`} text={pb.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
       <nav className="pb-more" aria-label={t('playbook.more')}>

@@ -74,6 +74,7 @@ cd frontend && npm install --legacy-peer-deps && npm run dev   # 프론트엔드
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | 백엔드·프론트 라이브러리 버전 원칙, 취약 버전 정리 기록 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 배포 파이프라인, 운영 환경 변수, nginx, 배포 후 확인 |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | DB 자동 백업과 복원 시험, 상태 확인 주소, 장애 감시 |
+| [docs/DONATION.md](docs/DONATION.md) | 후원 수단(송금 링크, PortOne) 설정과 서버 파일 |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 실제로 겪은 장애와 해결 기록 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 배포 기록 |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | 지금 상태, 다음 할 일, 정해 둔 원칙 |

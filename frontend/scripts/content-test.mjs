@@ -1,6 +1,7 @@
 // 학습 글 형식과 사이트 검색을 확인한다.
 // 실행: node scripts/content-test.mjs
 import fs from 'fs';
+import { auditContent } from '../src/pages/admin/contentAudit.js';
 import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { buildIndex, search, terms, highlight, snippet, TOOL_IDS } from '../src/content/searchIndex.js';
 
@@ -39,7 +40,8 @@ check(index.every((i) => i.title && !i.title.startsWith('nav.') && !i.title.star
 check(new Set(index.map((i) => i.path)).size === index.length, '검색 항목 주소 중복 없음');
 
 const top = (q) => search(index, q)[0]?.path;
-check(top('섯다 족보') === '/rules/seotda-jokbo', `"섯다 족보" 첫 결과 (${top('섯다 족보')})`);
+check(!search(index, '섯다 족보').some((r) => r.path.startsWith('/rules/seotda')), '숨긴 섯다 족보 글은 사이트 검색에 안 나옴');
+check(Boolean(top('체스')), '"체스" 검색 결과 있음');
 check(top('서브넷') === '/tools/subnet' || top('서브넷') === '/learn/subnet-mask-basics', `"서브넷" 첫 결과 (${top('서브넷')})`);
 check(search(index, 'swap').some((r) => r.path === '/learn/jenkins-fork-failed-swap'), '"swap"으로 운영기 글을 찾음');
 check(search(index, 'NGINX').length >= 3, '대소문자 무시');
@@ -54,6 +56,9 @@ check(sn.toLowerCase().includes('pipefail') && sn.length <= 95, `요약에 찾�
 const hl = highlight('Nginx와 nginx', ['nginx']);
 check(hl.filter((p) => p.hit).length === 2, '강조 표시는 대소문자 무시');
 
+// 절차서·연습이 가리키는 글·도구·절차서가 모두 있어야 한다 (관리자 콘텐츠 탭과 같은 검사)
+const broken = auditContent().issues.filter((x) => x.what.startsWith('없는'));
+check(broken.length === 0, `끊긴 연결 없음 ${broken.map((x) => x.path + ' ' + x.what).join(', ')}`);
 console.log(`글 ${ARTICLES.length}편 (운영기 ${ARTICLES.filter((a) => a.cat === 'ops').length}), 검색 항목 ${index.length}개`);
 console.log(`통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
 // 사이트 안 검색. 서버 없이 화면에서만 동작한다 (메뉴, 도구, 학습 글, 절차서, 규칙 글).
 // t: i18next의 t 함수 (시험에서는 ko.json으로 만든 함수를 넘긴다).
-import { ALL_NAV } from '../nav.js';
+import { ALL_NAV, isHiddenPath } from '../nav.js';
 import { ARTICLES } from './articles.js';
 import { RULE_GUIDES } from './rules.js';
 import { PLAYBOOKS } from './playbooks.js';
@@ -19,7 +19,7 @@ const blockText = (b) => {
 };
 
 export const buildIndex = (t) => [
-  ...ALL_NAV.map((n) => ({
+  ...ALL_NAV.filter((n) => !n.hidden).map((n) => ({
     type: 'menu', path: n.path, title: t(`nav.${n.key}.name`), desc: t(`nav.${n.key}.desc`), text: '',
   })),
   ...TOOL_IDS.map((id) => ({
@@ -36,7 +36,7 @@ export const buildIndex = (t) => [
     type: 'drill', path: `/drill/${d.slug}`, title: d.title, desc: d.desc,
     text: d.steps.flatMap((s) => [s.cmd, s.desc, s.why || '']).join('\n'),
   })),
-  ...RULE_GUIDES.map((g) => ({
+  ...RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => ({
     type: 'rules', path: `/rules/${g.slug}`, title: g.title, desc: g.desc,
     text: [...g.body.map(blockText), ...(g.faq || []).flatMap((f) => [f.q, f.a])].join('\n'),
   })),

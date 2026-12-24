@@ -1,0 +1,30 @@
+/* 목차: 좁은 화면은 접이식 상자, 넓은 화면(1240px 이상)은 본문 오른쪽 고정 */
+.tn-toc-box { margin: 0 0 1.6rem; border: 1px solid var(--tn-line); border-radius: var(--tn-radius); background: var(--tn-panel); }
+.tn-toc-box summary { cursor: pointer; padding: 0.7rem 1rem; font-weight: 700; font-size: 0.92rem; list-style: none; display: flex; align-items: center; gap: 0.5rem; }
+.tn-toc-box summary::-webkit-details-marker { display: none; }
+.tn-toc-box summary::before { content: '▸'; color: var(--tn-text-3); transition: transform 0.15s; }
+.tn-toc-box[open] summary::before { transform: rotate(90deg); }
+.tn-toc-box summary span { margin-left: auto; color: var(--tn-text-3); font: 600 0.78rem/1 var(--tn-mono); }
+.tn-toc-box ol { margin: 0; padding: 0 1rem 0.8rem; }
+.tn-toc-box, .tn-toc-side { counter-reset: none; }
+.tn-toc-box ol, .tn-toc-side ol { list-style: none; }
+.tn-toc-box li, .tn-toc-side li { margin: 0; }
+.tn-toc-box a, .tn-toc-side a { display: block; padding: 0.3rem 0; color: var(--tn-text-2); text-decoration: none; font-size: 0.88rem; line-height: 1.45; }
+.tn-toc-box li.sub a, .tn-toc-side li.sub a { padding-left: 0.9rem; font-size: 0.83rem; color: var(--tn-text-3); }
+.tn-toc-box a:hover, .tn-toc-side a:hover { color: var(--tn-text); }
+
+.tn-toc-side { display: none; }
+@media (min-width: 1240px) {
+  .tn-toc-box { display: none; }
+  .tn-toc-side {
+    display: block; position: fixed; top: calc(var(--tn-header-h) + 32px); left: calc(50% + var(--toc-offset));
+    width: 220px; max-height: calc(100vh - var(--tn-header-h) - 64px); overflow-y: auto;
+    padding-left: 0.9rem; border-left: 1px solid var(--tn-line);
+  }
+  .tn-toc-side p { margin: 0 0 0.5rem; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; color: var(--tn-text-3); }
+  .tn-toc-side ol { margin: 0; padding: 0; }
+  .tn-toc-side li.on > a { color: var(--tn-tape); font-weight: 700; }
+}
+/* 고정 헤더에 제목이 가리지 않게 */
+.ln-body h2[id], .pb-sec h2[id], .pb-steps h3[id] { scroll-margin-top: calc(var(--tn-header-h) + 16px); }
+@media print { .tn-toc-box, .tn-toc-side { display: none !important; } }

@@ -3,11 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import { fetchWithAccess } from "../../util/fetchUtil";
+import { impCode, pgEnabled, pgList, testMode, transferLinks } from "../../lib/donateConfig";
+import { buildPayRequest, payRequestError, pgBase } from "../../lib/payParams";
 
 // ─── 포트원 v1 SDK 스크립트 동적 로딩 ───────────────────────────────────────
-function usePortOneScript() {
+function usePortOneScript(enabled) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
+    if (!enabled) return;
     if (document.querySelector('script[src*="iamport"]')) {
       setLoaded(true);
       return;
@@ -20,7 +23,7 @@ function usePortOneScript() {
     return () => {
       // 언마운트 시 제거하지 않음 (다른 페이지에서도 재사용)
     };
-  }, []);
+  }, [enabled]);
   return loaded;
 }
 
@@ -29,23 +32,22 @@ const AMOUNT_PRESETS = [1000, 3000, 5000, 10000, 30000, 50000];
 
 // ─── PG사 옵션 ────────────────────────────────────────────────────────────────
 // 포트원 채널 관리에서 추가한 PG사와 일치해야 함
-const PG_OPTIONS = [
-  { value: "kakaopay", emoji: "💛" },
-  { value: "html5_inicis", emoji: "💳" },
-  { value: "tosspay", emoji: "💙" },
-  { value: "naverpay", emoji: "💚" },
-];
+const PG_EMOJI = { kakaopay: "💛", html5_inicis: "💳", tosspay: "💙", naverpay: "💚" };
+// 포트원 채널 관리에서 실제 연동한 PG 만 (VITE_DONATION_PGS)
+const PG_OPTIONS = pgList.map((value) => ({ value, base: pgBase(value), emoji: PG_EMOJI[pgBase(value)] }));
 
 export default function DonationPage() {
   const { t } = useTranslation();
   const { isLoggedIn, user } = useAuth();
   const navigate = useNavigate();
-  const scriptLoaded = usePortOneScript();
+  const scriptLoaded = usePortOneScript(pgEnabled);
 
   const [selectedAmount, setSelectedAmount] = useState(null);
   const [customAmount, setCustomAmount] = useState("");
-  const [selectedPg, setSelectedPg] = useState("kakaopay");
+  const [selectedPg, setSelectedPg] = useState(pgList[0] || "kakaopay");
   const [message, setMessage] = useState("");
+  const [buyerTel, setBuyerTel] = useState("");
+  const needTel = pgBase(selectedPg) === "html5_inicis";
   const [loading, setLoading] = useState(false);
 
   // 실제 결제 금액 (프리셋 or 직접입력)
@@ -64,6 +66,19 @@ export default function DonationPage() {
     }
     if (finalAmount > 1_000_000) {
       alert(t('donate.max'));
+      return;
+    }
+    const payReq = buildPayRequest({
+      pgSpec: selectedPg,
+      merchantUid: "",
+      amount: finalAmount,
+      buyerName: user?.nickname || user?.username || "",
+      buyerEmail: user?.email || "",
+      buyerTel,
+      origin: window.location.origin,
+    });
+    if (payRequestError(payReq) === "tel") {
+      alert(t('donate.tel_need'));
       return;
     }
     if (!scriptLoaded || !window.IMP) {
@@ -87,18 +102,11 @@ export default function DonationPage() {
       // ── Step 2: 포트원 결제창 호출 ──────────────────────────────────────
       const { IMP } = window;
       // 🔑 여기에 포트원 가맹점 식별코드 입력! (imp_XXXXXXXX 형태)
-      IMP.init(import.meta.env.VITE_PORTONE_IMP_CODE || "imp00000000");
+      IMP.init(impCode);
 
+      // PG마다 필요한 값은 lib/payParams.js. 모바일은 /donation/complete 로 돌아와 같은 검증을 한다
       IMP.request_pay(
-        {
-          pg: selectedPg,                    // PG사 선택
-          pay_method: selectedPg === "html5_inicis" ? "card" : selectedPg,
-          merchant_uid: merchantUid,         // 가맹점 주문번호
-          name: "TerminalNexus 후원",        // 결제창에 표시될 이름
-          amount: finalAmount,               // 결제 금액
-          buyer_name: user?.nickname || user?.username || "",
-          buyer_email: user?.email || "",
-        },
+        { ...payReq, merchant_uid: merchantUid },
         async (response) => {
           if (response.success) {
             // ── Step 3: 백엔드 서버 검증 ──────────────────────────────────
@@ -111,7 +119,8 @@ export default function DonationPage() {
                   merchantUid: response.merchant_uid,
                 }),
               });
-              const result = await res.json();
+              const result = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(result.message || result.error || t('donate.verify_error'));
               navigate("/donation/success", {
                 state: {
                   amount: result.amount,
@@ -121,15 +130,11 @@ export default function DonationPage() {
               });
             } catch (err) {
               // 서버 에러 응답에서 실제 메시지 추출
-              let errMsg = t('donate.verify_error');
-              try {
-                const errData = await err.response?.json?.();
-                if (errData?.message) errMsg = errData.message;
-              } catch { /* 오류 본문이 JSON이 아니면 기본 문구 */ }
-              alert(t('donate.verify_fail', { msg: errMsg }));
+              alert(t('donate.verify_fail', { msg: err?.message || t('donate.verify_error') }));
             }
           } else {
-            alert(t('donate.pay_fail', { msg: response.error_msg }));
+            // 결제 회사 오류 문구는 가공하지 않고 그대로 보여 준다 (네이버페이 검수 조건)
+            alert(response.error_msg || t('donate.pay_fail', { msg: '' }));
           }
           setLoading(false);
         }
@@ -151,7 +156,28 @@ export default function DonationPage() {
         </p>
       </div>
 
+      {transferLinks.length > 0 && (
+        <div style={{ ...styles.card, marginBottom: 16 }}>
+          <section style={{ ...styles.section, marginBottom: 0 }}>
+            <h2 style={styles.sectionTitle}>{t('donate.transfer_title')}</h2>
+            <p style={styles.notice}>{t('donate.transfer_desc')}</p>
+            <div style={styles.pgGrid}>
+              {transferLinks.map((l) => (
+                <a key={l.kind} href={l.url} target="_blank" rel="noopener noreferrer" style={{ ...styles.pgBtn, textDecoration: "none", color: "inherit" }}>
+                  <span style={styles.pgEmoji}>{l.kind === "toss" ? "💙" : "💛"}</span>
+                  <span style={styles.pgLabel}>{t(`donate.transfer_${l.kind}`)}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {!pgEnabled ? (
+        <div style={styles.card}><p style={{ ...styles.notice, margin: 0 }}>{transferLinks.length ? t('donate.pg_off_with_transfer') : t('donate.pg_off')}</p></div>
+      ) : (
       <div style={styles.card}>
+        {testMode && <p style={{ ...styles.notice, marginTop: 0, color: "var(--tn-red)", fontWeight: 700 }}>{t('donate.test_mode')}</p>}
         {/* 금액 선택 */}
         <section style={styles.section}>
           <h2 style={styles.sectionTitle}>{t('donate.amount_title')}</h2>
@@ -204,11 +230,19 @@ export default function DonationPage() {
                 }}
               >
                 <span style={styles.pgEmoji}>{pg.emoji}</span>
-                <span style={styles.pgLabel}>{t(`donate.pay_plain.${pg.value}`, { defaultValue: t(`donate.pay.${pg.value}`) })}</span>
+                <span style={styles.pgLabel}>{t(`donate.pay_plain.${pg.base}`, { defaultValue: t(`donate.pay.${pg.base}`) })}</span>
               </button>
             ))}
           </div>
         </section>
+
+        {needTel && (
+          <section style={styles.section}>
+            <h2 style={styles.sectionTitle}>{t('donate.tel_title')}</h2>
+            <input type="tel" inputMode="tel" placeholder="010-0000-0000" value={buyerTel} onChange={(e) => setBuyerTel(e.target.value)} style={styles.customInput} autoComplete="tel" />
+            <p style={styles.charCount}>{t('donate.tel_note')}</p>
+          </section>
+        )}
 
         {/* 후원 메시지 */}
         <section style={styles.section}>
@@ -243,6 +277,7 @@ export default function DonationPage() {
           {t('donate.secure')}
         </p>
       </div>
+      )}
 
       {/* 후원 현황 미리보기 버튼 */}
       <button

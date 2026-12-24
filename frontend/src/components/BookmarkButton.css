@@ -1,0 +1,4 @@
+.tn-bm { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.7rem; border: 1px solid var(--tn-line); border-radius: 999px; background: transparent; color: var(--tn-text-2); font: 600 0.82rem/1.2 var(--tn-font); cursor: pointer; }
+.tn-bm:hover { color: var(--tn-text); border-color: var(--tn-text-3); }
+.tn-bm.on { color: var(--tn-tape); border-color: var(--tn-tape); }
+@media print { .tn-bm { display: none !important; } }

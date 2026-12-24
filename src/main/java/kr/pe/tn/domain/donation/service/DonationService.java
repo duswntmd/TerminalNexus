@@ -65,14 +65,75 @@ public class DonationService {
      */
     @Transactional(noRollbackFor = Exception.class)
     public DonationDTO.Response verify(DonationDTO.VerifyRequest request) {
-        // DB에서 사전 등록된 결제 정보 조회
-        Donation donation = donationRepository.findByMerchantUid(request.getMerchantUid())
+        // DB에서 사전 등록된 결제 정보 조회 (웹훅과 동시에 와도 한 번만 처리되게 잠금)
+        Donation donation = donationRepository.findByMerchantUidForUpdate(request.getMerchantUid())
                 .orElseThrow(() -> new NoSuchElementException("결제 정보를 찾을 수 없습니다."));
 
-        // 이미 처리된 결제인지 확인 (중복 검증 방지)
+        // 본인 주문만 확인할 수 있다
+        String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (donation.getUser() == null || !username.equals(donation.getUser().getUsername())) {
+            throw new IllegalStateException("본인 후원만 확인할 수 있습니다.");
+        }
+
+        // 웹훅이 먼저 처리했으면 그 결과를 그대로 돌려준다 (모바일 복귀가 늦은 경우)
+        if (donation.getStatus() == DonationStatus.PAID) {
+            return DonationDTO.Response.from(donation);
+        }
         if (donation.getStatus() != DonationStatus.READY) {
             throw new IllegalStateException("이미 처리된 결제입니다.");
         }
+        return confirm(donation);
+    }
+
+    /**
+     * PortOne 웹훅: 결제창을 닫거나 모바일에서 돌아오지 못해도 서버끼리 결제를 확정한다.
+     * 누구나 부를 수 있는 주소라서 받은 값은 주문번호로만 쓰고, 상태·금액은 PortOne 에 직접 물어본다.
+     */
+    @Transactional(noRollbackFor = Exception.class)
+    public void webhook(String merchantUid) {
+        if (merchantUid == null || !merchantUid.startsWith("donation_")) return;
+        Donation donation = donationRepository.findByMerchantUidForUpdate(merchantUid).orElse(null);
+        if (donation == null) return;
+        PortOneDTO.PaymentResponse.PaymentData payment;
+        try {
+            payment = portOneClient.findPayment(merchantUid);
+        } catch (Exception e) {
+            log.warn("후원 웹훅 조회 실패 {}: {}", merchantUid, e.getMessage());
+            return;
+        }
+        if (donation.getStatus() == DonationStatus.READY && "paid".equals(payment.getStatus())) {
+            try { confirm(donation); } catch (Exception e) { log.warn("후원 웹훅 확정 실패 {}: {}", merchantUid, e.getMessage()); }
+        } else if (donation.getStatus() == DonationStatus.PAID && "cancelled".equals(payment.getStatus())) {
+            donation.cancel("PortOne 에서 취소됨");
+            log.info("후원 취소 반영(웹훅) {}", merchantUid);
+        } else if (donation.getStatus() == DonationStatus.READY && "failed".equals(payment.getStatus())) {
+            donation.fail();
+        }
+    }
+
+    /** 관리자: 최근 후원 200건 (상태 무관) */
+    @Transactional(readOnly = true)
+    public List<DonationDTO.Response> adminList() {
+        return donationRepository.findTop200ByOrderByCreatedDateDesc().stream().map(DonationDTO.Response::from).collect(Collectors.toList());
+    }
+
+    /** 관리자: 완료된 후원 전액 환불 */
+    @Transactional
+    public DonationDTO.Response adminCancel(Long id, String reason) {
+        Donation donation = donationRepository.findById(id).orElseThrow(() -> new NoSuchElementException("후원을 찾을 수 없습니다."));
+        if (donation.getStatus() != DonationStatus.PAID || donation.getImpUid() == null) {
+            throw new IllegalStateException("완료된 후원만 환불할 수 있습니다.");
+        }
+        String why = (reason == null || reason.isBlank()) ? "관리자 환불" : reason.trim();
+        portOneClient.cancel(donation.getImpUid(), donation.getAmount(), why);
+        donation.cancel(why);
+        log.info("후원 환불 {} {}원 사유: {}", donation.getMerchantUid(), donation.getAmount(), why);
+        return DonationDTO.Response.from(donation);
+    }
+
+    private DonationDTO.Response confirm(Donation donation) {
+        DonationDTO.VerifyRequest request = new DonationDTO.VerifyRequest();
+        request.setMerchantUid(donation.getMerchantUid());
 
         try {
             // 1. merchantUid로 실제 결제 정보 조회 (PortOne imp_uid 조회 버그/지연 우회)

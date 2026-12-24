@@ -1,7 +1,9 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { lazyMuiPage, lazyPage } from "./util/lazyPage";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { HelmetProvider } from "react-helmet-async";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { HelmetProvider, Helmet } from "react-helmet-async";
+import { isHiddenPath } from "./nav";
+import { pullAndMerge } from "./lib/learnSync";
 
 const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
 const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
@@ -10,6 +12,8 @@ const UserPage = lazyMuiPage(() => import("./pages/member/UserPage"));
 import MainPage from "./pages/MainPage";
 const GuidePage = lazyMuiPage(() => import("./pages/GuidePage"));
 const SearchPage = lazyPage(() => import("./pages/SearchPage"));
+const MyLearnPage = lazyPage(() => import("./pages/my/MyLearnPage"));
+const PathsPage = lazyPage(() => import("./pages/paths/PathsPage"));
 const FreeBoardList = lazyMuiPage(() => import("./pages/freeboard/FreeBoardList"));
 const FreeBoardRegister = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRegister"));
 const FreeBoardRead = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRead"));
@@ -21,6 +25,7 @@ const ForgePage = lazyPage(() => import("./pages/forge/ForgePage"));
 const DonationPage = lazyPage(() => import("./pages/donation/DonationPage"));
 const DonationSuccessPage = lazyPage(() => import("./pages/donation/DonationSuccessPage"));
 const DonationHistoryPage = lazyPage(() => import("./pages/donation/DonationHistoryPage"));
+const DonationCompletePage = lazyPage(() => import("./pages/donation/DonationCompletePage"));
 import NotFoundPage from "./pages/NotFoundPage";
 const TypeRacerPage = lazyPage(() => import("./pages/play/TypeRacerPage"));
 const LyricQuizPage = lazyPage(() => import("./pages/play/lyrics/LyricQuizPage"));
@@ -67,6 +72,20 @@ import KoOnlyNotice from './components/KoOnlyNotice';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
+// 숨긴 페이지(nav.js HIDDEN_PATHS)는 검색엔진에 올리지 않는다
+const HiddenNoIndex = () => {
+  const { pathname } = useLocation();
+  return isHiddenPath(pathname) ? <Helmet><meta name="robots" content="noindex, follow" /></Helmet> : null;
+};
+
+// 로그인 상태가 확인되면 한 번, 이 기기 학습 기록을 계정 기록과 합친다
+const LearnSync = () => {
+  const { user } = useAuth();
+  const id = user?.username;
+  useEffect(() => { if (id) pullAndMerge().catch(() => {}); }, [id]);
+  return null;
+};
+
 const AppContent = () => {
   const { loading } = useAuth();
 
@@ -96,6 +115,8 @@ const AppContent = () => {
   return (
     <div className="app-container">
       <ScrollToTop />
+      <HiddenNoIndex />
+      <LearnSync />
       <VisitTracker />
       <AdminBar />
       <Header />
@@ -179,6 +200,7 @@ const AppContent = () => {
           <Route path="/donation" element={<DonationPage />} />
           <Route path="/donation/success" element={<DonationSuccessPage />} />
           <Route path="/donation/history" element={<DonationHistoryPage />} />
+          <Route path="/donation/complete" element={<DonationCompletePage />} />
           <Route path="/play/typeracer" element={<><NavMeta id="typeracer" path="/play/typeracer" /><TypeRacerPage /></>} />
           <Route path="/play/lyrics" element={<LyricQuizPage />} />
           <Route path="/play/hackermode" element={<><NavMeta id="hackermode" path="/play/hackermode" /><HackerModePage /></>} />
@@ -205,6 +227,8 @@ const AppContent = () => {
           <Route path="/games/lol/:section/:champ" element={<LolPage />} />
           <Route path="/games/lol/:section/:platform/:riotId" element={<LolPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/my" element={<MyLearnPage />} />
+          <Route path="/paths" element={<PathsPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/playbook" element={<PlaybookPage />} />

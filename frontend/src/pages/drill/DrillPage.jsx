@@ -5,13 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { DRILLS, DRILL_AREAS, findDrill, matches, maskCmd, firstDiff } from '../../content/drills';
 import { ARTICLES } from '../../content/articles';
 import { PLAYBOOKS } from '../../content/playbooks';
+import BookmarkButton from '../../components/BookmarkButton';
+import { notifyLearnChange } from '../../lib/learnSync';
 import './Drill.css';
 
 const SITE = 'https://tnhub.kr';
 const LEVELS = [1, 2, 3];
 const KEY = (slug) => `tn.drill.${slug}`;
 const readProg = (slug) => { try { return JSON.parse(localStorage.getItem(KEY(slug))) || {}; } catch { return {}; } };
-const saveProg = (slug, v) => { try { localStorage.setItem(KEY(slug), JSON.stringify(v)); } catch { /* 저장 불가 */ } };
+const saveProg = (slug, v) => { try { localStorage.setItem(KEY(slug), JSON.stringify(v)); } catch { /* 저장 불가 */ } notifyLearnChange(); };
 const fmtTime = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 /** 셸 출력 한 줄: 문자열, { t, c }, 또는 그 배열 */
@@ -210,6 +212,7 @@ const DrillRun = ({ drill }) => {
       <nav className="dr-crumb"><Link to="/drill">{t('drill.title')}</Link><span aria-hidden="true">/</span><Link to={`/drill?area=${drill.area}`}>{t(`drill.areas.${drill.area}`)}</Link></nav>
       <header className="dr-head">
         <h1>{drill.title}</h1>
+        <BookmarkButton path={`/drill/${drill.slug}`} title={drill.title} kind="drill" />
         <p>{drill.desc}</p>
       </header>
 
