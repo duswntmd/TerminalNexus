@@ -402,6 +402,7 @@ export const DRILLS = [
       { cmd: 'sshd -t', desc: '설정 문법 검사 (아무것도 안 나오면 정상)', blanks: ['-t'] },
       { cmd: 'systemctl restart sshd', desc: '일부러 SELinux 등록 전에 재시작해 보기' },
       { cmd: 'journalctl -u sshd -n 4', desc: '2222 가 Permission denied 로 막힌 로그 확인', why: '포트를 바꿨는데 접속이 안 되면 가장 먼저 볼 로그입니다. Bind ... Permission denied 는 SELinux 가 막았다는 뜻입니다.' },
+      { cmd: 'ausearch -m avc -ts recent', desc: 'SELinux 거부 기록 직접 보기: sshd 가 2222 에 name_bind 하려다 막힘', why: 'AVC denied 기록이 있으면 방화벽이 아니라 SELinux 문제라는 증거입니다. tcontext 의 unreserved_port_t 는 아직 아무 서비스용으로도 등록되지 않은 포트라는 뜻입니다.', blanks: ['-m avc'] },
       { cmd: 'semanage port -a -t ssh_port_t -p tcp 2222', desc: 'SELinux 에 2222 를 SSH 포트로 등록', blanks: ['ssh_port_t'] },
       { cmd: 'semanage port -l | grep ssh_port_t', desc: '등록 확인: 22, 2222' },
       { cmd: 'firewall-cmd --permanent --add-port=2222/tcp', desc: '방화벽에 2222 열기', blanks: ['--add-port=2222/tcp'] },

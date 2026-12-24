@@ -188,6 +188,22 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   check(/\/data \/dev\/mapper\/datavg-datalv xfs defaults/.test(ok(s, 'findmnt -s')), 'findmnt -s');
 }
 
+// ---------- SELinux boolean·거부 로그 ----------
+{
+  const s = sh();
+  ok(s, 'sudo -i');
+  bad(s, 'ausearch -m avc -ts recent', /<no matches>/, '처음엔 거부 기록 없음');
+  ok(s, "printf 'Port 2222\\n' > /etc/ssh/sshd_config.d/00-port.conf");
+  bad(s, 'systemctl restart sshd', /failed/, '미등록 포트만 있으면 실패');
+  const au = ok(s, 'ausearch -m avc -ts recent');
+  check(/denied\s+\{ name_bind \} .*comm="sshd" src=2222 .*tcontext=system_u:object_r:unreserved_port_t/.test(au), 'AVC name_bind 기록');
+  check(/semanage port -a/.test(ok(s, 'ausearch -m avc -ts recent | audit2why')), 'audit2why 가 포트 등록 안내');
+  check(ok(s, 'getsebool httpd_can_network_connect') === 'httpd_can_network_connect --> off', 'getsebool 기본 off');
+  ok(s, 'setsebool -P httpd_can_network_connect on');
+  check(/httpd_can_network_connect --> on/.test(ok(s, 'getsebool -a')), 'setsebool 반영');
+  bad(s, 'setsebool -P no_such_bool on', /not defined/, '없는 boolean');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;

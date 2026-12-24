@@ -110,7 +110,7 @@ export function installSec(ctx) {
       const blocked = S.selinux === 'Enforcing' ? ports.filter((p) => selPortType(p) !== 'ssh_port_t') : [];
       if (errors.length || blocked.length) {
         errors.forEach((e) => log(`sshd[${pid}]`, e));
-        blocked.forEach((p) => { log(`sshd[${pid}]`, `error: Bind to port ${p} on 0.0.0.0 failed: Permission denied.`); log(`sshd[${pid}]`, `error: Bind to port ${p} on :: failed: Permission denied.`); });
+        blocked.forEach((p) => { avc('sshd', 'name_bind', `src=${p}`, 'sshd_t', 'unreserved_port_t', 'tcp_socket'); log(`sshd[${pid}]`, `error: Bind to port ${p} on 0.0.0.0 failed: Permission denied.`); log(`sshd[${pid}]`, `error: Bind to port ${p} on :: failed: Permission denied.`); });
         if (!errors.length && blocked.length === ports.length) log(`sshd[${pid}]`, 'fatal: Cannot bind any address.');
         if (errors.length || blocked.length === ports.length) {
           log('systemd[1]', 'sshd.service: Main process exited, code=exited, status=255/EXCEPTION');
@@ -142,6 +142,49 @@ export function installSec(ctx) {
   };
 
   // ---------- SELinux ----------
+  // ---------- SELinux boolean·거부 로그 ----------
+  S.sel.bools ||= { httpd_can_network_connect: false, httpd_can_network_connect_db: false, httpd_use_nfs: false, httpd_enable_homedirs: false, ftpd_full_access: false, samba_enable_home_dirs: false, use_nfs_home_dirs: false };
+  S.sel.avc ||= [];
+  const avc = (comm, perm, extra, scon, tcon, tclass) => {
+    const t = Date.now() / 1000;
+    S.sel.avc.push({ at: Date.now(), line: `type=AVC msg=audit(${t.toFixed(3)}:${400 + S.sel.avc.length}): avc:  denied  { ${perm} } for  pid=${1500 + S.sel.avc.length} comm="${comm}" ${extra} scontext=system_u:system_r:${scon}:s0 tcontext=system_u:object_r:${tcon}:s0 tclass=${tclass} permissive=0` });
+    if (S.sel.avc.length > 50) S.sel.avc.shift();
+  };
+  ctx.avc = avc;
+  const onOff = (v) => (v ? 'on' : 'off');
+  C.getsebool = (a) => {
+    if (S.selinux === 'Disabled') return E('getsebool:  SELinux is disabled');
+    const names = a.includes('-a') ? Object.keys(S.sel.bools).sort() : a.filter((x) => !x.startsWith('-'));
+    if (!names.length) return E('usage:  getsebool -a or getsebool boolean...');
+    const bad = names.find((n) => !(n in S.sel.bools)); if (bad) return E(`Error getting active value for ${bad}`);
+    return R(names.map((n) => `${n} --> ${onOff(S.sel.bools[n])}`));
+  };
+  C.setsebool = (a) => {
+    if (!isRoot()) return E('Could not change active booleans: Permission denied');
+    const [name, val] = a.filter((x) => !x.startsWith('-'));
+    if (!name || val == null) return E('usage:  setsebool [ -NPV ] boolean value | bool1=val1 bool2=val2...');
+    if (!(name in S.sel.bools)) return E(`Boolean ${name} is not defined`);
+    if (!/^(on|off|1|0|true|false)$/.test(val)) return E(`Illegal value for boolean ${name}=${val}`);
+    S.sel.bools[name] = /^(on|1|true)$/.test(val); return R();
+  };
+  C.ausearch = (a) => {
+    if (!isRoot()) return E('Error opening config file (Permission denied)');
+    const recent = a.includes('recent'); const since = Date.now() - 10 * 60 * 1000;
+    const list = S.sel.avc.filter((x) => !recent || x.at >= since);
+    if (!list.length) return E('<no matches>', 1);
+    return R(list.flatMap((x) => ['----', `time->${new Date(x.at).toString().replace(/ GMT.*$/, '')}`, x.line]));
+  };
+  C.audit2why = (a, stdin) => {
+    const lines = (stdin || []).filter((l) => typeof l === 'string' && l.includes('avc:'));
+    if (!lines.length) return E('Nothing to do');
+    return R(lines.flatMap((l) => {
+      const out = [l, ''];
+      if (/name_bind|name_connect/.test(l)) out.push('\tWas caused by:', '\t\tMissing type enforcement (TE) allow rule.', '', l.includes('name_connect') ? '\t\t해당 boolean 을 켜면 됩니다: setsebool -P httpd_can_network_connect on' : '\t\t포트를 서비스용으로 등록하면 됩니다: semanage port -a -t <서비스>_port_t -p tcp <포트>', '');
+      else out.push('\tWas caused by:', '\t\tMissing type enforcement (TE) allow rule.', '', '\t\t파일 표시를 확인하세요: semanage fcontext -a ... && restorecon -Rv <경로>', '');
+      return out;
+    }));
+  };
+
   C.semanage = (a) => {
     const [obj, ...rest] = a;
     if (!['port', 'fcontext', 'boolean'].includes(obj)) return E(['usage: semanage [-h]', '                {import,export,login,user,port,ibpkey,ibendport,interface,module,node,fcontext,boolean,permissive,dontaudit}', `semanage: error: argument subcommand: invalid choice: '${obj || ''}'`], 2);
