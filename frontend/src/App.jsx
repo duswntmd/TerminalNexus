@@ -25,6 +25,7 @@ const ForgePage = lazyPage(() => import("./pages/forge/ForgePage"));
 const DonationPage = lazyPage(() => import("./pages/donation/DonationPage"));
 const DonationSuccessPage = lazyPage(() => import("./pages/donation/DonationSuccessPage"));
 const DonationHistoryPage = lazyPage(() => import("./pages/donation/DonationHistoryPage"));
+const DonationCompletePage = lazyPage(() => import("./pages/donation/DonationCompletePage"));
 import NotFoundPage from "./pages/NotFoundPage";
 const TypeRacerPage = lazyPage(() => import("./pages/play/TypeRacerPage"));
 const LyricQuizPage = lazyPage(() => import("./pages/play/lyrics/LyricQuizPage"));
@@ -199,6 +200,7 @@ const AppContent = () => {
           <Route path="/donation" element={<DonationPage />} />
           <Route path="/donation/success" element={<DonationSuccessPage />} />
           <Route path="/donation/history" element={<DonationHistoryPage />} />
+          <Route path="/donation/complete" element={<DonationCompletePage />} />
           <Route path="/play/typeracer" element={<><NavMeta id="typeracer" path="/play/typeracer" /><TypeRacerPage /></>} />
           <Route path="/play/lyrics" element={<LyricQuizPage />} />
           <Route path="/play/hackermode" element={<><NavMeta id="hackermode" path="/play/hackermode" /><HackerModePage /></>} />

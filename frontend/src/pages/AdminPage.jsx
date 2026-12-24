@@ -6,6 +6,7 @@ import { fetchWithAccessRaw } from '../util/fetchUtil';
 import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
 import { LyricQuizPanel } from './admin/LyricQuizPanel';
 import { ContentPanel } from './admin/ContentPanel';
+import { DonationPanel } from './admin/DonationPanel';
 import './AdminPage.css';
 
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -50,7 +51,7 @@ const PageList = ({ title, pages }) => (
   </section>
 );
 
-const TABS = [['visits', '방문 통계'], ['content', '콘텐츠'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지'], ['lyrics', '가사 퀴즈']];
+const TABS = [['visits', '방문 통계'], ['content', '콘텐츠'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지'], ['donation', '후원'], ['lyrics', '가사 퀴즈']];
 
 const AdminPage = () => {
   const { user } = useAuth();
@@ -110,6 +111,7 @@ const AdminPage = () => {
       {tab === 'server' && <ServerPanel />}
       {tab === 'board' && <BoardPanel />}
       {tab === 'notice' && <NoticePanel />}
+      {tab === 'donation' && <DonationPanel />}
       {tab === 'lyrics' && <LyricQuizPanel />}
 
       {tab === 'visits' && error && <p className="ad-error">통계를 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>}

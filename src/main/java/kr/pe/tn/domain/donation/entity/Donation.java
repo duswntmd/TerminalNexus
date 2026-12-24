@@ -67,6 +67,13 @@ public class Donation {
     @Column(name = "paid_date")
     private LocalDateTime paidDate;
 
+    /** 환불(결제 취소) 시각과 사유 */
+    @Column(name = "cancelled_date")
+    private LocalDateTime cancelledDate;
+
+    @Column(name = "cancel_reason", length = 200)
+    private String cancelReason;
+
     // ──────────────────────────────────────────────────
     // 비즈니스 메서드
     // ──────────────────────────────────────────────────
@@ -89,6 +96,16 @@ public class Donation {
     public void fail() {
         this.status = DonationStatus.FAILED;
     }
+
+    /** 환불 처리 (관리자 취소 또는 PortOne 콘솔에서 취소된 것을 웹훅으로 받음) */
+    public void cancel(String reason) {
+        this.status = DonationStatus.CANCELLED;
+        this.cancelledDate = LocalDateTime.now();
+        this.cancelReason = reason == null ? null : reason.substring(0, Math.min(reason.length(), 200));
+    }
+
+    public LocalDateTime getCancelledDate() { return cancelledDate; }
+    public String getCancelReason() { return cancelReason; }
 
     public Long getId() { return id; }
     public String getImpUid() { return impUid; }

@@ -3579,7 +3579,8 @@
       "card": "Credit/debit card",
       "kakaopay": "KakaoPay",
       "tosspay": "TossPay",
-      "naverpay": "NaverPay"
+      "naverpay": "NaverPay",
+      "html5_inicis": "Credit/debit card"
     },
     "won": "₩{{v}}",
     "won_unit": "KRW",
@@ -3630,7 +3631,15 @@
     "pg_off_with_transfer": "Card and easy-pay donations are not ready yet. The transfer links above work now.",
     "box_title": "Was this helpful?",
     "box_text": "This site runs on ads and donations. The content stays free.",
-    "box_btn": "Support"
+    "box_btn": "Support",
+    "tel_title": "📱 Phone number",
+    "tel_note": "Required for card payments (KG Inicis). Used only for the payment and not stored on this site.",
+    "tel_need": "Card payments need a phone number, like 010-0000-0000.",
+    "test_mode": "Test payment. No real money is charged, or it is cancelled automatically.",
+    "complete_checking": "Checking the payment…",
+    "complete_bad": "No payment information was received.",
+    "complete_fail_title": "The donation did not complete",
+    "complete_fail_note": "If you were charged and still see this, the server will reconcile with the payment company and update the history shortly."
   },
   "forge": {
     "meta_title": "FORGE — Enhancement game | TerminalNexus",
