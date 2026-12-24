@@ -4124,5 +4124,8 @@
     "search_label": "Search drills",
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area."
+  },
+  "toc": {
+    "title": "Contents"
   }
 }

@@ -6,10 +6,11 @@ import { ARTICLES, ARTICLE_CATS, findArticle } from '../../content/articles';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import CodeBlock from '../../components/CodeBlock';
+import Toc from '../../components/Toc';
 import './Learn.css';
 
-const Block = ({ block }) => {
-  if (block.h) return <h2>{block.h}</h2>;
+const Block = ({ block, i }) => {
+  if (block.h) return <h2 id={`s${i}`}>{block.h}</h2>;
   if (block.code) return <CodeBlock code={block.code} />;
   if (block.list) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;
   return <p>{block.p}</p>;
@@ -51,6 +52,7 @@ const LearnIndex = () => {
 const LearnArticle = ({ article }) => {
   const { t } = useTranslation();
   const rest = ARTICLES.filter((a) => a.slug !== article.slug);
+  const toc = article.body.map((b, i) => (b.h ? { id: `s${i}`, label: b.h } : null)).filter(Boolean);
   const others = [...rest.filter((a) => a.cat === article.cat), ...rest.filter((a) => a.cat !== article.cat)].slice(0, 4);
   return (
     <article>
@@ -67,8 +69,9 @@ const LearnArticle = ({ article }) => {
         <p>{article.desc}</p>
         <p className="ln-meta">{t('learn.byline', { date: article.date })}{article.updated && ` · ${t('learn.updated', { date: article.updated })}`}</p>
       </header>
+      <Toc items={toc} offset={400} />
       <div className="ln-body">
-        {article.body.map((block, i) => <Block key={i} block={block} />)}
+        {article.body.map((block, i) => <Block key={i} block={block} i={i} />)}
       </div>
       {article.tool && (
         <Link to={`/tools/${article.tool}`} className="ln-tool">
