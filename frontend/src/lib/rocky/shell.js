@@ -4,6 +4,7 @@
 //   ask: { prompt, mask } 가 있으면 다음 입력은 그 질문의 답으로 처리된다
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
 import { installOps } from './ops.js';
+import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
 const BOOT_EPOCH = Date.UTC(2026, 9, 28, 0, 0, 1); // 09:00:01 KST
@@ -31,7 +32,7 @@ const PKG_FILES = {
 };
 
 export const HELP = [
-  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep echo'],
+  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill systemctl journalctl'],
   ['디스크/마운트', 'mount umount lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
@@ -39,12 +40,15 @@ export const HELP = [
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
-  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus useradd userdel usermod groupadd passwd su sudo'],
+  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon sshd useradd userdel usermod groupadd passwd chage su sudo'],
+  ['보안 점검', 'authselect faillock lastlog grubby   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
 
 const MAN = {
+  sed: "sed - 줄 단위 편집 (sed -n 5,10p 파일, sed -i 's/이전/새것/g' 파일, sed -i.bak '/^#/d' 파일, sed -i '/찾을줄/a 넣을줄' 파일)",
+  printf: "printf - 형식 출력 (printf 'Port 22\\nPort 2222\\n' > 파일)",
   ls: 'ls - 디렉터리 내용 표시  (-l 자세히, -a 숨김 포함, -h 사람이 읽기 쉬운 크기)',
   cd: 'cd - 작업 디렉터리 변경 (cd, cd ~, cd -, cd ..)',
   cat: 'cat - 파일 내용 출력', grep: 'grep - 패턴 검색 (-i 대소문자 무시, -v 반전, -n 줄번호, -c 개수, -r 재귀)',
@@ -54,6 +58,14 @@ const MAN = {
   dnf: 'dnf - 패키지 관리 (install|remove|list installed|search|info|repolist|update)',
   'firewall-cmd': 'firewall-cmd - 방화벽 (--state, --list-all, --add-service=, --add-port=, --remove-service=, --permanent, --reload)',
   ip: 'ip - 네트워크 (ip a, ip -br a, ip r, ip link, ip a show bond0)', ss: 'ss - 소켓 상태 (ss -tulnp)',
+  sshd: 'sshd - SSH 서버 (sshd -t 설정 검사, sshd -T 실제 적용값. 고친 뒤에는 systemctl restart sshd)',
+  semanage: 'semanage - SELinux 정책 (semanage port -l, semanage port -a -t ssh_port_t -p tcp 2222, semanage fcontext -a -t httpd_sys_content_t "/web(/.*)?")',
+  restorecon: 'restorecon - SELinux 표시 다시 붙이기 (restorecon -Rv /web)',
+  authselect: 'authselect - 인증 프로필 (authselect current, authselect enable-feature with-faillock)',
+  faillock: 'faillock - 로그인 실패 잠금 (faillock --user root, faillock --user root --reset)',
+  chage: 'chage - 비밀번호 만료 (chage -l 사용자, chage -M 90 -m 1 -W 7 사용자)',
+  lastlog: 'lastlog - 계정별 마지막 로그인 (lastlog, lastlog -u root)',
+  grubby: 'grubby - 부팅 커널 (grubby --default-kernel, grubby --info=ALL, grubby --set-default=/boot/vmlinuz-...)',
   nmcli: 'nmcli - NetworkManager (nmcli device status, nmcli con show, nmcli con add type bond ..., nmcli con mod ..., nmcli con up ...)',
   mount: 'mount - 마운트 (mount -o loop,ro 파일.iso /mnt/iso, mount /dev/sr0 /mnt/iso, mount -a, mount 만 치면 목록)',
   createrepo_c: 'createrepo_c - 폴더의 RPM으로 저장소 정보(repodata) 만들기 (createrepo_c /srv/repo, --update)',
@@ -1055,6 +1067,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   }
 
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
+  installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

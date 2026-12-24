@@ -110,6 +110,66 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   check(/\(sync,wdelay,hide,no_subtree_check,sec=sys,rw,secure,root_squash,no_all_squash\)/.test(ok(s, 'exportfs -v')), 'exportfs -v 기본 옵션');
 }
 
+// ---------- 보안 점검 명령 (sec.js) ----------
+{
+  const s = sh();
+  bad(s, 'sshd -t', /no hostkeys/, '일반 사용자 sshd -t');
+  ok(s, 'sudo -i');
+  ok(s, 'sshd -t');
+  ok(s, "printf 'Port 22\\nPort 2222\\n' > /etc/ssh/sshd_config.d/00-port.conf");
+  check(/^port 22\nport 2222$/m.test(ok(s, 'sshd -T')), 'sshd -T 포트 두 개');
+  ok(s, 'systemctl restart sshd', 'SELinux 미등록 포트가 있어도 22 는 살아 있음');
+  check(/Bind to port 2222 on 0\.0\.0\.0 failed: Permission denied/.test(ok(s, 'journalctl -u sshd -n 5')), 'SELinux 거부 로그');
+  check(!/2222/.test(ok(s, 'ss -tnlp')), '등록 전에는 2222 안 들음');
+  ok(s, 'semanage port -a -t ssh_port_t -p tcp 2222');
+  bad(s, 'semanage port -a -t ssh_port_t -p tcp 2222', /already defined/, '같은 포트 두 번 등록');
+  bad(s, 'semanage port -a -t ssh_port_t -p tcp 8080', /already defined/, '이미 다른 표시가 붙은 포트');
+  check(/ssh_port_t\s+tcp\s+22, 2222/.test(ok(s, 'semanage port -l')), 'semanage port -l');
+  ok(s, 'systemctl restart sshd');
+  check(/0\.0\.0\.0:2222\s+0\.0\.0\.0:\*/.test(ok(s, 'ss -tnlp')), '등록 후 2222 LISTEN');
+  ok(s, "printf 'Port 2222\\n' > /etc/ssh/sshd_config.d/00-port.conf");
+  ok(s, 'semanage port -d -t ssh_port_t -p tcp 2222');
+  bad(s, 'systemctl restart sshd', /Job for sshd\.service failed/, '포트가 전부 막히면 sshd 시작 실패');
+  check(/Cannot bind any address/.test(ok(s, 'journalctl -u sshd -n 3')), 'Cannot bind any address 로그');
+  ok(s, 'semanage port -a -t ssh_port_t -p tcp 2222'); ok(s, 'systemctl restart sshd');
+  ok(s, "echo 'PermitRootLogn no' > /etc/ssh/sshd_config.d/01-root.conf");
+  bad(s, 'sshd -t', /line 1: Bad configuration option: PermitRootLogn[\s\S]*terminating, 1 bad/, '오타 잡기');
+  bad(s, 'systemctl restart sshd', /Job for sshd\.service failed/, '오타가 있으면 재시작 실패');
+  ok(s, "sed -i 's/PermitRootLogn/PermitRootLogin/' /etc/ssh/sshd_config.d/01-root.conf");
+  check(/^permitrootlogin no$/m.test(ok(s, 'sshd -T')), 'drop-in 값이 먼저 적용');
+  ok(s, 'systemctl restart sshd');
+  // 계정 잠금·만료
+  check(/203\.0\.113\.77/.test(ok(s, 'faillock --user root')), 'faillock 기록');
+  ok(s, 'faillock --user root --reset');
+  check(!/203\.0\.113/.test(ok(s, 'faillock --user root')), 'faillock 초기화');
+  ok(s, 'authselect enable-feature with-faillock');
+  check(/- with-faillock/.test(ok(s, 'authselect current')), 'authselect 기능 켜기');
+  ok(s, "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS\\t90/' /etc/login.defs");
+  check(/^PASS_MAX_DAYS\t90$/m.test(ok(s, 'cat /etc/login.defs')), 'sed 로 login.defs 수정');
+  ok(s, 'chage -M 90 -m 1 -W 7 tester');
+  check(/Maximum number of days between password change\s+: 90/.test(ok(s, 'chage -l tester')), 'chage -l');
+  bad(s, 'chage -M abc tester', /invalid numeric/, 'chage 숫자 아님');
+  check(/\*\*Never logged in\*\*/.test(ok(s, 'lastlog')), 'lastlog');
+  // 커널·SELinux 파일 표시
+  check(/vmlinuz-5\.14/.test(ok(s, 'grubby --default-kernel')), 'grubby --default-kernel');
+  ok(s, 'grubby --update-kernel=ALL --args="audit=1"');
+  check(/audit=1"/.test(ok(s, 'grubby --info=ALL')), 'grubby 커널 인자 추가');
+  ok(s, 'mkdir -p /web && touch /web/index.html');
+  ok(s, 'semanage fcontext -a -t httpd_sys_content_t "/web(/.*)?"');
+  check(/Relabeled \/web\/index\.html .*httpd_sys_content_t/.test(ok(s, 'restorecon -Rv /web')), 'restorecon -Rv');
+  // sed 여러 형태
+  ok(s, "printf 'a=1\\n#b=2\\nc=3\\n' > /tmp/t.conf");
+  check(ok(s, "sed -n '2p' /tmp/t.conf") === '#b=2', 'sed -n 2p');
+  check(ok(s, "sed '/^#/d' /tmp/t.conf") === 'a=1\nc=3', 'sed /re/d');
+  check(ok(s, "sed -E 's/([a-z])=([0-9])/\\2=\\1/' /tmp/t.conf") === '1=a\n#2=b\n3=c', 'sed -E 그룹 바꾸기');
+  check(ok(s, "sed 's/\\(a\\)=/\\1:/' /tmp/t.conf") === 'a:1\n#b=2\nc=3', 'sed BRE 그룹');
+  ok(s, "sed -i.bak '/^a=/a d=4' /tmp/t.conf");
+  check(ok(s, 'cat /tmp/t.conf') === 'a=1\nd=4\n#b=2\nc=3' && ok(s, 'cat /tmp/t.conf.bak') === 'a=1\n#b=2\nc=3', 'sed -i.bak 와 a 명령');
+  check(ok(s, "echo hello | sed 's/l/L/g'") === 'heLLo', 'sed 파이프');
+  ok(s, 'exit');
+  bad(s, "sed -i 's/a/b/' /etc/login.defs", /Permission denied/, '일반 사용자 sed -i /etc');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;
