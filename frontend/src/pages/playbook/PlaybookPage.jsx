@@ -40,11 +40,28 @@ const Meta = ({ pb }) => {
   );
 };
 
+// 검색: 제목·설명·환경·단계 제목·명령까지 본다. 띄어 쓴 낱말이 모두 들어 있어야 맞음
+const haystack = (p) => [p.title, p.desc, p.env, ...(p.when || []), ...p.steps.flatMap((s) => [s.title, s.code])].join('\n').toLowerCase();
+const HAY = new Map();
+const matchQuery = (p, q) => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  if (!HAY.has(p.slug)) HAY.set(p.slug, haystack(p));
+  const h = HAY.get(p.slug);
+  return words.every((w) => h.includes(w));
+};
+
 const PlaybookIndex = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const area = PLAYBOOK_AREAS.includes(params.get('area')) ? params.get('area') : 'all';
-  const shown = area === 'all' ? PLAYBOOKS : PLAYBOOKS.filter((p) => p.area === area);
+  const q = params.get('q') || '';
+  const shown = (area === 'all' ? PLAYBOOKS : PLAYBOOKS.filter((p) => p.area === area)).filter((p) => matchQuery(p, q));
+  const setQ = (v) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v); else next.delete('q');
+    setParams(next, { replace: true });
+  };
   const pick = (a) => {
     const next = new URLSearchParams(params);
     if (a === 'all') next.delete('area'); else next.set('area', a);
@@ -74,6 +91,11 @@ const PlaybookIndex = () => {
           );
         })}
       </div>
+      <div className="pb-search">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('playbook.search_ph')} aria-label={t('playbook.search_label')} />
+        {q && <span aria-live="polite">{t('playbook.search_count', { n: shown.length })}</span>}
+      </div>
+      {shown.length === 0 && <p className="pb-empty">{t('playbook.search_none')}</p>}
       <ul className="pb-list">
         {shown.map((p) => (
           <li key={p.slug}>

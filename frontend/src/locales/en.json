@@ -4050,7 +4050,11 @@
     "plan_print": "Print / Save PDF",
     "plan_doc": "Work plan",
     "plan_name": "Task",
-    "risk_label": "Risk / time"
+    "risk_label": "Risk / time",
+    "search_ph": "Search runbooks: multipath, semanage, iLO, 413 …",
+    "search_label": "Search runbooks",
+    "search_count": "{{n}} found",
+    "search_none": "No runbooks match. Try fewer words or the \"All\" area."
   },
   "drill": {
     "title": "Command drills",

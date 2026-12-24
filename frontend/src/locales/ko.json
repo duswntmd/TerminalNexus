@@ -4044,7 +4044,11 @@
     "plan_print": "인쇄 / PDF 저장",
     "plan_doc": "작업 계획서",
     "plan_name": "작업명",
-    "risk_label": "위험도·소요"
+    "risk_label": "위험도·소요",
+    "search_ph": "절차서 검색: multipath, semanage, iLO, 413 …",
+    "search_label": "절차서 검색",
+    "search_count": "{{n}}편",
+    "search_none": "맞는 절차서가 없습니다. 낱말을 줄이거나 분야를 \"전체\"로 바꿔 보세요."
   },
   "drill": {
     "title": "실무 명령 연습",

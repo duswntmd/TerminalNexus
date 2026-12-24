@@ -102,3 +102,7 @@
   .cb-pre { border: 1px solid #888; white-space: pre-wrap; word-break: break-all; }
   .pb-steps li, .pb-sec { break-inside: avoid; }
 }
+.pb-search { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 1rem; }
+.pb-search input { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--tn-line); border-radius: 8px; background: var(--tn-panel); color: var(--tn-text); font: inherit; font-size: 0.92rem; }
+.pb-search span { font-size: 0.82rem; color: var(--tn-text-3); white-space: nowrap; }
+.pb-empty { padding: 1.5rem 0; color: var(--tn-text-3); text-align: center; }
