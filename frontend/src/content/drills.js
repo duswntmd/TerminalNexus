@@ -394,7 +394,7 @@ export const DRILLS = [
     desc: '22 번과 함께 새 포트를 열고, SELinux 와 방화벽에 등록한 뒤 sshd 가 두 포트에서 모두 듣는지 확인합니다. 등록을 빼먹으면 어떤 로그가 남는지도 직접 봅니다.',
     area: 'security',
     shell: true,
-    related: { playbook: 'ssh-port-change', learn: ['ssh-hardening', 'linux-firewall-basics'], tools: ['ports'] },
+    related: { playbook: 'ssh-port-change', learn: ['ssh-hardening', 'linux-firewall-basics', 'selinux-basics-fix-not-disable'], tools: ['ports'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'sshd -T | grep ^port', desc: '지금 실제로 적용된 포트 확인', why: 'sshd -T 는 파일 여러 개를 합친 최종 값을 보여 줍니다. 파일을 눈으로 읽는 것보다 정확합니다.', blanks: ['-T'] },
@@ -417,7 +417,7 @@ export const DRILLS = [
     desc: '보안 점검표의 계정 항목(5회 실패 잠금, 90일 만료)을 실제 셸에서 조치합니다. 설정 파일은 sed 로 고치고, 이미 있는 계정에는 chage 로 따로 적용합니다.',
     area: 'security',
     shell: true,
-    related: { playbook: 'linux-security-hardening', learn: ['linux-user-group-sudo'], tools: [] },
+    related: { playbook: 'linux-security-hardening', learn: ['linux-user-group-sudo', 'sed-config-edit'], tools: [] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'authselect current', desc: '인증 프로필과 켜진 기능 확인', why: 'RHEL·Rocky 8 이상은 /etc/pam.d 를 직접 고치지 않고 authselect 로 기능을 켭니다. 직접 고치면 다음 업데이트 때 덮어써집니다.' },
