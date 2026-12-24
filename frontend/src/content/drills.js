@@ -434,6 +434,32 @@ export const DRILLS = [
       { cmd: 'lastlog', desc: '계정별 마지막 로그인: 한 번도 안 쓴 계정은 점검 대상', why: '퇴사자·시험 계정처럼 쓰지 않는 계정은 잠그거나 지우는 것이 점검 항목입니다.' },
     ],
   },
+  {
+    slug: 'fstab-check',
+    date: '2026-12-24',
+    title: 'fstab 실수를 재부팅 전에 잡기: findmnt --verify (실제 셸)',
+    desc: '새 디스크를 fstab 에 등록하면서 흔한 실수(마운트 지점 없음, 포맷 안 함, 종류 오타, 없는 UUID)를 일부러 만들고 findmnt --verify 로 잡아 고칩니다. 응급 모드에 빠지는 사고를 막는 습관입니다.',
+    area: 'disk',
+    shell: true,
+    related: { playbook: 'fstab-emergency-mode', learn: [], tools: [] },
+    steps: [
+      { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
+      { cmd: 'cp -p /etc/fstab /etc/fstab.bak', desc: '고치기 전에 백업', why: 'fstab 을 고치는 모든 작업의 첫 줄입니다. 망가지면 이 파일로 되돌립니다.', blanks: ['/etc/fstab.bak'] },
+      { cmd: 'pvcreate /dev/sdb', desc: '새 디스크를 LVM 용으로' },
+      { cmd: 'vgcreate datavg /dev/sdb', desc: '볼륨 그룹 만들기' },
+      { cmd: 'lvcreate -n datalv -L 5G datavg', desc: '5G 논리 볼륨 만들기' },
+      { cmd: 'echo "/dev/mapper/datavg-datalv /data xfs defaults 0 0" >> /etc/fstab', desc: '포맷도, 마운트 지점도 없이 먼저 등록해 버리기 (흔한 실수)' },
+      { cmd: 'findmnt --verify', desc: '검사: 마운트 지점 없음, 파일시스템 없음이 잡힘', why: '이 상태로 재부팅하면 /data 를 붙이지 못해 응급 모드로 빠집니다.', blanks: ['--verify'], expectFail: true },
+      { cmd: 'mkfs.xfs /dev/mapper/datavg-datalv', desc: 'XFS 로 포맷' },
+      { cmd: 'mkdir /data', desc: '마운트 지점 만들기' },
+      { cmd: 'echo "UUID=0a1b2c3d-1111 /backup xsf defaults 0 0" >> /etc/fstab', desc: '종류 오타(xsf)와 없는 UUID 가 들어간 줄 (또 다른 흔한 실수)' },
+      { cmd: 'findmnt --verify', desc: '검사: 모르는 종류, 찾을 수 없는 UUID 가 잡힘', expectFail: true },
+      { cmd: "sed -i '/^UUID=0a1b2c3d/d' /etc/fstab", desc: '잘못된 줄 지우기', blanks: ['/d'] },
+      { cmd: 'findmnt --verify', desc: '다시 검사: Success 가 나와야 함' },
+      { cmd: 'mount -a', desc: 'fstab 대로 붙이기' },
+      { cmd: 'findmnt /data', desc: '/data 가 붙었는지 확인' },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);

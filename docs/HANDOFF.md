@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-24 dev: 셸 연습 fstab-check(일부러 틀린 fstab 을 findmnt --verify 로 잡기, `expectFail` 단계 도입) → 연습 17개, rocky-test 1342
   - 12-24 dev: 체험 셸 findmnt(--verify: 없는 UUID·장치·마운트 지점, 종류 오타, 파일시스템 없음), LVM 연습에 findmnt --verify 단계, rocky-test 1271
   - 12-24 dev: 현장 절차서 5편(fstab-emergency-mode, multipath-san-lun, support-log-collection, ilo-network-setup, xfs-repair) → 33편
   - 12-24 dev: 체험 셸 보안 명령 `lib/rocky/sec.js`(sshd -t/-T, semanage, restorecon, authselect, faillock, chage, lastlog, grubby, sed, printf) + 셸 연습 2개(ssh-port-change, account-lock-policy) → 연습 16개, rocky-test 1245

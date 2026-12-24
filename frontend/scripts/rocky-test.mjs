@@ -215,6 +215,7 @@ for (const d of DRILLS) {
   let broken = false;
   for (const [i, st] of d.steps.entries()) {
     const r = s.exec(st.cmd); const e = errs(r.lines);
+    if (st.expectFail) { check(s.serialize().last !== 0, `${id} #${i + 1} 일부러 실패하는 단계가 실패하는지: ${st.cmd}`, text(r.lines)); continue; }
     if (e.length || s.serialize().last !== 0) { broken = true; check(false, `${id} #${i + 1} 셸 실행: ${st.cmd}`, text(r.lines)); break; }
   }
   check(!broken, `${id}: 셸에서 끝까지 실행`);
