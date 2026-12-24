@@ -1,0 +1,6 @@
+.tn-support { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 1.6rem 0 0; padding: 0.9rem 1.1rem; border: 1px dashed var(--tn-line); border-radius: var(--tn-radius); color: var(--tn-text-2); font-size: 0.9rem; line-height: 1.6; }
+.tn-support p { flex: 1; min-width: 220px; margin: 0; }
+.tn-support b { color: var(--tn-text); }
+.tn-support-btn { flex: none; padding: 0.45rem 0.95rem; border: 1px solid var(--tn-tape); border-radius: 999px; color: var(--tn-tape); text-decoration: none; font-weight: 700; font-size: 0.85rem; }
+.tn-support-btn:hover { background: var(--tn-tape); color: var(--tn-tape-ink); }
+@media print { .tn-support { display: none !important; } }

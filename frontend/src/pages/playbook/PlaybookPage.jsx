@@ -7,6 +7,7 @@ import { ARTICLES } from '../../content/articles';
 import { DRILLS } from '../../content/drills';
 import Toc from '../../components/Toc';
 import BookmarkButton from '../../components/BookmarkButton';
+import SupportBox from '../../components/SupportBox';
 import { notifyLearnChange } from '../../lib/learnSync';
 import CodeBlock from '../../components/CodeBlock';
 import ShareBar from '../../components/ShareBar';
@@ -290,6 +291,7 @@ const PlaybookDetail = ({ pb }) => {
         </section>
       )}
 
+      <SupportBox />
       <ShareBar path={`/playbook/${pb.slug}`} text={pb.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
       <nav className="pb-more" aria-label={t('playbook.more')}>

@@ -3621,7 +3621,16 @@
     "payment": "Payment",
     "done_note": "🚀 Donations go to running the TerminalNexus server and building new features.",
     "home": "Back to home",
-    "check_history": "See my donations"
+    "check_history": "See my donations",
+    "transfer_title": "💸 Send directly",
+    "transfer_desc": "No login and no fees: send through the payment app. Choose the amount in the app.",
+    "transfer_toss": "Send with Toss",
+    "transfer_kakao": "Send with KakaoPay",
+    "pg_off": "Card and easy-pay donations are not ready yet. All articles and runbooks stay free.",
+    "pg_off_with_transfer": "Card and easy-pay donations are not ready yet. The transfer links above work now.",
+    "box_title": "Was this helpful?",
+    "box_text": "This site runs on ads and donations. The content stays free.",
+    "box_btn": "Support"
   },
   "forge": {
     "meta_title": "FORGE — Enhancement game | TerminalNexus",

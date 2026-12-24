@@ -9,6 +9,7 @@ import ShareBar from '../../components/ShareBar';
 import CodeBlock from '../../components/CodeBlock';
 import Toc from '../../components/Toc';
 import BookmarkButton from '../../components/BookmarkButton';
+import SupportBox from '../../components/SupportBox';
 import './Learn.css';
 
 const Block = ({ block, i }) => {
@@ -90,6 +91,7 @@ const LearnArticle = ({ article }) => {
           <span aria-hidden="true">→</span>
         </Link>
       )}
+      <SupportBox />
       <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />

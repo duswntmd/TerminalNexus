@@ -3615,7 +3615,16 @@
     "payment": "결제",
     "done_note": "🚀 후원금은 TerminalNexus 서버 운영 및 새로운 기능 개발에 사용됩니다.",
     "home": "메인으로 돌아가기",
-    "check_history": "후원 내역 확인"
+    "check_history": "후원 내역 확인",
+    "transfer_title": "💸 바로 보내기",
+    "transfer_desc": "로그인 없이, 수수료 없이 송금 앱으로 바로 보냅니다. 금액은 앱에서 정하세요.",
+    "transfer_toss": "토스로 보내기",
+    "transfer_kakao": "카카오페이로 보내기",
+    "pg_off": "카드·간편결제 후원은 준비 중입니다. 글과 절차서는 지금처럼 모두 무료로 열어 둡니다.",
+    "pg_off_with_transfer": "카드·간편결제 후원은 준비 중입니다. 위의 송금 링크로 보내 주시면 감사히 받겠습니다.",
+    "box_title": "도움이 됐나요?",
+    "box_text": "이 사이트는 광고와 후원으로 서버를 돌립니다. 내용은 계속 무료로 열어 둡니다.",
+    "box_btn": "후원하기"
   },
   "forge": {
     "meta_title": "FORGE — 강화 게임 | TerminalNexus",
