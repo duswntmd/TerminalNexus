@@ -6,6 +6,8 @@ import { PLAYBOOKS, PLAYBOOK_AREAS, findPlaybook } from '../../content/playbooks
 import { ARTICLES } from '../../content/articles';
 import { DRILLS } from '../../content/drills';
 import Toc from '../../components/Toc';
+import BookmarkButton from '../../components/BookmarkButton';
+import { notifyLearnChange } from '../../lib/learnSync';
 import CodeBlock from '../../components/CodeBlock';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
@@ -128,6 +130,7 @@ const PlanSheet = ({ pb }) => {
     setPlan((prev) => {
       const next = { ...prev, [k]: v };
       try { localStorage.setItem(PLAN_KEY(pb.slug), JSON.stringify(next)); } catch { /* 저장 불가 */ }
+      notifyLearnChange();
       return next;
     });
   };
@@ -172,12 +175,14 @@ const PlaybookDetail = ({ pb }) => {
       const next = new Set(prev);
       if (next.has(i)) next.delete(i); else next.add(i);
       try { localStorage.setItem(DONE_KEY(pb.slug), JSON.stringify([...next])); } catch { /* 저장 불가 */ }
+      notifyLearnChange();
       return next;
     });
   };
   const reset = () => {
     setDone(new Set());
-    try { localStorage.removeItem(DONE_KEY(pb.slug)); } catch { /* 저장 불가 */ }
+    try { localStorage.setItem(DONE_KEY(pb.slug), '[]'); } catch { /* 저장 불가 */ }
+    notifyLearnChange();
   };
   const drills = DRILLS.filter((d) => d.related?.playbook === pb.slug);
   const learn = useMemo(() => (pb.related?.learn || []).map((s) => ARTICLES.find((a) => a.slug === s)).filter(Boolean), [pb]);
@@ -208,6 +213,7 @@ const PlaybookDetail = ({ pb }) => {
         <h1>{pb.title}</h1>
         <p>{pb.desc}</p>
         <Meta pb={pb} />
+        <BookmarkButton path={`/playbook/${pb.slug}`} title={pb.title} kind="playbook" />
         <PlanSheet pb={pb} />
         {pb.source === 'field' && <p className="pb-field-note"><em className="pb-field">{t('playbook.field_badge')}</em> {t('playbook.field_note')}</p>}
       </header>

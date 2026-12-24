@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
   - 12-25 dev: 읽기 화면 밝은 테마 — 글·절차서·연습·도구·자격증·검색·규칙 화면에서 헤더 ☀ 버튼으로 전환(`themeMode.js`, `theme-light.css`, localStorage `tn.theme`). 홈·게임은 어두운 화면 고정. 깜빡임 방지 판정이 index.html 머리에도 있으니 READING_RE 바꾸면 둘 다 고칠 것
   - 12-25 dev: 숨김 결정 — 섯다·고스톱·로또·롤·ARC Raiders(와 화투·섯다·고스톱 규칙 글)를 메뉴·푸터·홈(로또 패널)·기능 안내·사이트 검색·sitemap 에서 빼고 noindex(`nav.js` HIDDEN_PATHS, `isHiddenPath`). 주소로는 접속 가능. sitemap 230→147

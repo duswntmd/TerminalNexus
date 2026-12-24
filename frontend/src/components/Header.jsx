@@ -166,6 +166,7 @@ const Header = () => {
         </Link>
 
         <div className="hd-right">
+          <Link to="/my" className="hd-text-link hd-my">{t('my.title')}</Link>
           {isLoggedIn ? (
             <>
               {isAdmin && <Link to="/admin" className="hd-admin-link"><span aria-hidden="true">⛨</span>{t('header.admin')}</Link>}
@@ -233,6 +234,7 @@ const Header = () => {
               </section>
             ))}
             <div className="hd-mobile-foot">
+              <Link to="/my" onClick={close}>{t('my.title')}</Link>
               <Link to="/guide" onClick={close}>{t('nav.guide')}</Link>
               <Link to="/donation" onClick={close}>{t('nav.donation')}</Link>
               {ThemeSwitch}

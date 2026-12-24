@@ -7,6 +7,7 @@ import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import CodeBlock from '../../components/CodeBlock';
 import Toc from '../../components/Toc';
+import BookmarkButton from '../../components/BookmarkButton';
 import './Learn.css';
 
 const Block = ({ block, i }) => {
@@ -68,6 +69,7 @@ const LearnArticle = ({ article }) => {
         <h1>{article.title}</h1>
         <p>{article.desc}</p>
         <p className="ln-meta">{t('learn.byline', { date: article.date })}{article.updated && ` · ${t('learn.updated', { date: article.updated })}`}</p>
+        <BookmarkButton path={`/learn/${article.slug}`} title={article.title} kind="learn" />
       </header>
       <Toc items={toc} offset={400} />
       <div className="ln-body">

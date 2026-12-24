@@ -1,8 +1,9 @@
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import { lazyMuiPage, lazyPage } from "./util/lazyPage";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { HelmetProvider, Helmet } from "react-helmet-async";
 import { isHiddenPath } from "./nav";
+import { pullAndMerge } from "./lib/learnSync";
 
 const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
 const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
@@ -11,6 +12,7 @@ const UserPage = lazyMuiPage(() => import("./pages/member/UserPage"));
 import MainPage from "./pages/MainPage";
 const GuidePage = lazyMuiPage(() => import("./pages/GuidePage"));
 const SearchPage = lazyPage(() => import("./pages/SearchPage"));
+const MyLearnPage = lazyPage(() => import("./pages/my/MyLearnPage"));
 const FreeBoardList = lazyMuiPage(() => import("./pages/freeboard/FreeBoardList"));
 const FreeBoardRegister = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRegister"));
 const FreeBoardRead = lazyMuiPage(() => import("./pages/freeboard/FreeBoardRead"));
@@ -74,6 +76,14 @@ const HiddenNoIndex = () => {
   return isHiddenPath(pathname) ? <Helmet><meta name="robots" content="noindex, follow" /></Helmet> : null;
 };
 
+// 로그인 상태가 확인되면 한 번, 이 기기 학습 기록을 계정 기록과 합친다
+const LearnSync = () => {
+  const { user } = useAuth();
+  const id = user?.username;
+  useEffect(() => { if (id) pullAndMerge().catch(() => {}); }, [id]);
+  return null;
+};
+
 const AppContent = () => {
   const { loading } = useAuth();
 
@@ -104,6 +114,7 @@ const AppContent = () => {
     <div className="app-container">
       <ScrollToTop />
       <HiddenNoIndex />
+      <LearnSync />
       <VisitTracker />
       <AdminBar />
       <Header />
@@ -213,6 +224,7 @@ const AppContent = () => {
           <Route path="/games/lol/:section/:champ" element={<LolPage />} />
           <Route path="/games/lol/:section/:platform/:riotId" element={<LolPage />} />
           <Route path="/search" element={<SearchPage />} />
+          <Route path="/my" element={<MyLearnPage />} />
           <Route path="/learn" element={<LearnPage />} />
           <Route path="/learn/:slug" element={<LearnPage />} />
           <Route path="/playbook" element={<PlaybookPage />} />

@@ -4127,5 +4127,27 @@
   },
   "toc": {
     "title": "Contents"
+  },
+  "my": {
+    "title": "My learning",
+    "desc": "Saved pages, runbooks in progress and drill records in one place. Records stay in this browser, and when you log in they are saved to your account so you can continue on another device.",
+    "save": "Save",
+    "saved": "Saved",
+    "synced_at": "Saved to account · {{at}}",
+    "synced_never": "Not saved to your account yet",
+    "sync_now": "Sync now",
+    "sync_ok": "Synced",
+    "sync_fail": "Could not save. Try again shortly",
+    "guest": "Records are saved in this browser only. Log in to continue on other devices.",
+    "empty": "No records yet. Complete runbook steps, finish a drill, or press ☆ Save on a page and it will show up here.",
+    "bookmarks": "Saved pages",
+    "playbooks": "Runbooks in progress",
+    "drills": "Drill records",
+    "remove": "Remove",
+    "has_plan": "has work plan",
+    "level": "Level {{n}}",
+    "kind_learn": "Article",
+    "kind_playbook": "Runbook",
+    "kind_drill": "Drill"
   }
 }
