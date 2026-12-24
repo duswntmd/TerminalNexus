@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-24 dev: 현장 절차서 5편(fstab-emergency-mode, multipath-san-lun, support-log-collection, ilo-network-setup, xfs-repair) → 33편
   - 12-24 dev: 체험 셸 보안 명령 `lib/rocky/sec.js`(sshd -t/-T, semanage, restorecon, authselect, faillock, chage, lastlog, grubby, sed, printf) + 셸 연습 2개(ssh-port-change, account-lock-policy) → 연습 16개, rocky-test 1245
   - 12-24 dev: 절차서 "작업 계획서로 인쇄"(PlanSheet, 인쇄 CSS: 머리글·광고·링크 숨김, 흰 배경, 단계마다 ☐)
   - 12-24 dev: 현장 절차서 6편 추가(root 비밀번호 재설정, SSH 포트 변경, Windows Server 기본 보안·원격 접속·Windows Update 복구, nginx 413) → 절차서 28편

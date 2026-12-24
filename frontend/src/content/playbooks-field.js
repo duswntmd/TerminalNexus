@@ -1258,4 +1258,308 @@ export const FIELD_PLAYBOOKS = [
     related: { learn: ['nginx-502-503-504', 'nginx-reverse-proxy-https'], tools: [] },
   },
 
+  {
+    ...F,
+    slug: 'fstab-emergency-mode',
+    title: 'fstab 한 줄 실수로 응급 모드(emergency mode)에 빠졌을 때: 콘솔에서 살리기',
+    desc: '디스크를 붙이고 /etc/fstab 에 줄을 넣은 뒤 재부팅했더니 "You are in emergency mode" 화면에서 멈출 때 되살리는 순서입니다. 다음부터 같은 일이 없게 넣기 전 검사하는 방법도 함께 정리합니다.',
+    area: 'incident',
+    minutes: 20,
+    risk: 'mid',
+    env: 'RHEL·Rocky 8/9 (systemd), 콘솔 접근 필요',
+    when: [
+      '재부팅 뒤 "Give root password for maintenance (or press Control-D to continue)" 화면이 나올 때',
+      '디스크를 빼거나 LUN 매핑을 바꾼 뒤 부팅이 멈출 때',
+    ],
+    before: [
+      { text: 'iLO·iDRAC·VM 콘솔을 엽니다. SSH 는 아직 올라오지 않은 상태입니다.' },
+      { text: 'root 비밀번호가 필요합니다. 모르면 root 비밀번호 재설정 절차서(rd.break)로 먼저 들어갑니다.' },
+    ],
+    steps: [
+      {
+        title: 'root 로 들어가 원인 줄 찾기',
+        why: 'systemd 가 어떤 마운트에서 실패했는지 로그에 남깁니다. 보통 UUID 오타, 없는 장치, 파일시스템 종류 틀림 중 하나입니다.',
+        code: 'journalctl -xb | grep -iE "mount|timed out|dependency failed" | tail -20\ncat /etc/fstab',
+        expect: 'Timed out waiting for device /dev/disk/by-uuid/... 또는 mount: wrong fs type',
+      },
+      {
+        title: '루트를 쓰기 가능으로',
+        why: '응급 모드에서는 루트가 읽기 전용일 수 있어 fstab 을 저장할 수 없습니다.',
+        code: 'mount -o remount,rw /',
+      },
+      {
+        title: '문제 줄을 주석 처리',
+        why: '지우지 않고 주석으로 남겨 두면 원인을 고친 뒤 되살리기 쉽습니다.',
+        code: 'cp -p /etc/fstab /etc/fstab.bak\nvi /etc/fstab      # 문제 줄 맨 앞에 #',
+      },
+      {
+        title: '실제 장치와 UUID 확인',
+        why: '디스크를 다시 붙여 쓰려면 지금 장치의 UUID 와 파일시스템 종류를 확인해 줄을 고칩니다.',
+        code: 'lsblk -f\nblkid',
+      },
+      {
+        title: '검사하고 재부팅',
+        why: 'findmnt --verify 는 fstab 의 문법, 없는 장치, 틀린 종류를 부팅 전에 잡아 줍니다.',
+        code: 'systemctl daemon-reload\nfindmnt --verify\nmount -a\nreboot',
+        expect: 'findmnt --verify 결과에 오류 없음 (0 parse errors, 0 errors)',
+      },
+    ],
+    verify: [
+      { text: '부팅 뒤 마운트 상태를 봅니다.', code: 'findmnt -s\ndf -h' },
+    ],
+    rollback: [
+      { text: '고친 fstab 이 또 문제면 백업으로 되돌리고 그 줄만 주석으로 둡니다.', code: 'cp -p /etc/fstab.bak /etc/fstab' },
+    ],
+    pitfalls: [
+      '데이터 디스크 줄에는 nofail 을 붙이면 디스크가 없어도 부팅은 끝까지 갑니다. 단, 앱이 빈 폴더에 데이터를 쓰기 시작할 수 있으니 서비스 쪽에 마운트 의존성(RequiresMountsFor=)을 둡니다.',
+      'iSCSI·NFS 처럼 네트워크가 있어야 붙는 장치는 _netdev 를 붙입니다.',
+      '/dev/sdb 같은 이름은 디스크를 추가·교체하면 바뀝니다. fstab 에는 UUID 나 /dev/mapper 이름을 씁니다.',
+      'fstab 을 고친 뒤에는 재부팅 전에 반드시 mount -a 와 findmnt --verify 로 검사합니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'multipath-san-lun',
+    title: 'SAN LUN 을 리눅스에 붙이기: 스캔, multipath, LVM, 마운트',
+    desc: '스토리지에서 LUN 매핑을 마친 뒤 리눅스 서버에서 새 디스크를 인식시키고, 경로 여러 개를 multipath 장치 하나로 묶어 파일시스템을 올리는 순서입니다.',
+    area: 'storage',
+    minutes: 40,
+    risk: 'high',
+    env: 'RHEL·Rocky 8/9, FC 또는 iSCSI 로 연결된 HPE MSA·3PAR 등',
+    when: [
+      '스토리지 담당이 LUN 매핑을 끝냈다고 알려 왔을 때',
+      'lsblk 에 같은 크기의 디스크가 여러 개(sdb, sdc, sdd, sde) 보일 때',
+    ],
+    before: [
+      { text: 'LUN 의 WWN(WWID), 크기, 매핑된 호스트 이름을 스토리지 쪽에서 받아 둡니다.' },
+      { text: '서버 HBA 의 WWPN 이 스토리지에 등록된 값과 같은지 확인합니다.', code: 'cat /sys/class/fc_host/host*/port_name' },
+      { text: 'multipath 패키지가 있는지 봅니다. 폐쇄망이면 미리 반입합니다.', code: 'rpm -q device-mapper-multipath' },
+    ],
+    steps: [
+      {
+        title: 'multipath 켜기',
+        why: 'mpathconf 가 기본 설정 파일을 만들고 서비스를 켭니다. user_friendly_names 를 켜면 mpatha 같은 짧은 이름이 붙습니다.',
+        code: 'mpathconf --enable --with_multipathd y --user_friendly_names y\nsystemctl status multipathd',
+      },
+      {
+        title: '새 LUN 스캔',
+        why: '재부팅 없이 HBA 에 새 LUN 을 다시 찾게 합니다. rescan-scsi-bus.sh 는 sg3_utils 패키지에 있습니다.',
+        code: 'rescan-scsi-bus.sh\n# 없으면\nfor h in /sys/class/scsi_host/host*; do echo "- - -" > $h/scan; done\nlsblk',
+        expect: '같은 크기의 새 sd 장치가 경로 수만큼 보임',
+      },
+      {
+        title: '경로가 하나로 묶였는지 확인',
+        why: '같은 WWID 의 디스크들이 mpath 장치 하나 아래로 들어가야 합니다. 경로 상태가 active ready 인지 봅니다.',
+        code: 'multipath -ll',
+        expect: 'mpatha (3600c0ff000...) dm-3 HPE,MSA 2060 ... |- 1:0:0:1 sdb active ready running',
+      },
+      {
+        title: '알아보기 쉬운 이름 붙이기 (선택)',
+        why: '서버에 LUN 이 여러 개면 mpatha, mpathb 보다 용도 이름이 안전합니다.',
+        code: "cat >> /etc/multipath.conf <<'EOF'\nmultipaths {\n    multipath {\n        wwid  3600c0ff000aabbccdd0011223344556677\n        alias data01\n    }\n}\nEOF\nmultipathd reconfigure\nmultipath -ll data01",
+      },
+      {
+        title: 'LVM 과 파일시스템',
+        why: '반드시 /dev/sdX 가 아니라 /dev/mapper 장치에 만듭니다. 경로 하나에 직접 쓰면 경로 장애 때 멈춥니다.',
+        code: 'pvcreate /dev/mapper/data01\nvgcreate datavg /dev/mapper/data01\nlvcreate -n datalv -l 100%FREE datavg\nmkfs.xfs /dev/datavg/datalv',
+      },
+      {
+        title: 'fstab 등록과 마운트',
+        why: '검사까지 끝낸 뒤 마운트합니다.',
+        code: 'mkdir -p /data\necho "/dev/mapper/datavg-datalv /data xfs defaults 0 0" >> /etc/fstab\nfindmnt --verify && mount -a\ndf -h /data',
+      },
+    ],
+    verify: [
+      { text: '경로 수와 상태를 기록해 둡니다. 가능하면 스위치나 케이블 하나를 빼 경로 장애 시험을 하고 I/O 가 계속되는지 봅니다.', code: 'multipath -ll\nmultipathd show paths' },
+    ],
+    rollback: [
+      { text: 'LUN 을 떼어 낼 때는 역순입니다. 마운트 해제, LVM 제거, multipath 장치 정리 뒤 경로 장치를 지우고 나서 스토리지에서 매핑을 끊습니다.', code: 'umount /data\nvgchange -an datavg\nmultipath -f data01\nfor d in sdb sdc sdd sde; do echo 1 > /sys/block/$d/device/delete; done' },
+    ],
+    pitfalls: [
+      '스토리지에서 매핑을 먼저 끊으면 서버에 죽은 경로가 남아 I/O 가 걸립니다. 떼어 낼 때는 서버 쪽을 먼저 정리합니다.',
+      'multipath.conf 의 blacklist 에 로컬 부팅 디스크를 넣지 않으면 부팅 디스크까지 multipath 로 잡히는 경우가 있습니다.',
+      '장비 회사가 권장하는 device 설정(path_grouping_policy 등)이 있으면 장비 문서 값을 따릅니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'support-log-collection',
+    title: '장비 회사 지원에 보낼 로그 모으기: sosreport, iLO AHS, ESXi vm-support',
+    desc: '장애 원인을 하드웨어·OS 회사에 물어볼 때 처음 요구받는 로그를 한 번에 모으는 방법입니다. 고객 정보가 담기므로 보내기 전 확인할 점도 정리합니다.',
+    area: 'hardware',
+    minutes: 30,
+    risk: 'low',
+    env: 'RHEL·Rocky 8/9, HPE iLO 5·6, VMware ESXi 7·8',
+    when: [
+      '서버가 혼자 재부팅됐거나 멈췄는데 원인을 모를 때',
+      '하드웨어 회사에 케이스를 열고 로그를 첨부해 달라는 요청을 받았을 때',
+    ],
+    before: [
+      { text: '장애 시각을 정확히 적어 둡니다. 로그를 볼 범위가 줄어듭니다.' },
+      { text: '로그를 외부로 보내도 되는지 고객사 승인을 받습니다. 폐쇄망이면 반출 절차를 따릅니다.' },
+      { text: '/var/tmp 에 여유 공간이 있는지 봅니다. sosreport 는 수백 MB 가 나올 수 있습니다.', code: 'df -h /var/tmp' },
+    ],
+    steps: [
+      {
+        title: '리눅스: sos report',
+        why: '설정, 로그, 하드웨어 정보, 패키지 목록을 한 파일로 묶습니다. RHEL 8 이상은 sos report 명령을 씁니다.',
+        code: 'dnf install -y sos      # 없으면\nsos report --batch --case-id 01234567\nls -lh /var/tmp/sosreport-*',
+        expect: '/var/tmp/sosreport-호스트명-01234567-날짜.tar.xz 와 .sha256',
+      },
+      {
+        title: '리눅스: 멈췄던 부팅의 로그',
+        why: 'journal 이 디스크에 저장되게 설정돼 있어야 이전 부팅 로그가 남습니다. 없으면 다음 장애를 위해 켜 둡니다.',
+        code: 'journalctl --list-boots\njournalctl -b -1 -p warning --no-pager | tail -50\n# 저장이 안 되면\nmkdir -p /var/log/journal && systemctl restart systemd-journald',
+      },
+      {
+        title: 'HPE 서버: iLO 의 AHS 로그',
+        why: 'AHS(Active Health System) 로그는 하드웨어 오류 기록이 담겨 HPE 지원이 가장 먼저 요구합니다. iLO 웹 화면 Information > Active Health System Log 에서 기간을 정해 받습니다.',
+        code: '# 웹: iLO > Information > Active Health System Log > Download\n# 명령: iLO 에 SSH 로 접속한 뒤 이벤트 기록 확인\nshow /system1/log1/record1\n# IML(통합 관리 로그)은 웹의 Integrated Management Log 에서 CSV 로 저장',
+      },
+      {
+        title: 'ESXi: vm-support',
+        why: 'ESXi 호스트의 로그와 설정을 묶습니다. vCenter 를 쓰면 vSphere Client 의 Export System Logs 로도 받을 수 있습니다.',
+        code: 'vm-support -w /vmfs/volumes/datastore1\nls -lh /vmfs/volumes/datastore1/esx-*.tgz',
+      },
+      {
+        title: '받은 파일 정리',
+        why: '파일 이름에 장비·날짜를 남기고 해시를 같이 보내면 전달 중 손상 여부를 확인할 수 있습니다.',
+        code: 'sha256sum /var/tmp/sosreport-*.tar.xz',
+      },
+    ],
+    verify: [
+      { text: '압축이 정상인지 목록만 열어 봅니다.', code: 'tar -tJf /var/tmp/sosreport-*.tar.xz | head' },
+    ],
+    rollback: [
+      { text: '보낸 뒤에는 서버에 남은 로그 묶음을 지워 공간과 정보 노출을 줄입니다.', code: 'rm -f /var/tmp/sosreport-*' },
+    ],
+    pitfalls: [
+      'sos report 에는 호스트 이름, IP, 사용자 이름이 들어갑니다. --clean 옵션으로 가린 사본을 만들 수 있지만 지원 회사가 원본을 요구하기도 하니 고객사와 먼저 정합니다.',
+      'AHS 는 전체 기간을 받으면 매우 큽니다. 장애 전후 며칠로 범위를 줄입니다.',
+      '디스크가 가득 찬 상태에서 sos report 를 돌리면 서비스까지 멈출 수 있습니다. 공간을 먼저 확인합니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'ilo-network-setup',
+    title: 'HPE iLO 관리 IP 잡기: 부팅 화면(RBSU), OS 안에서, 그리고 처음 할 보안 설정',
+    desc: '새 HPE 서버의 iLO 에 관리 IP 를 넣고 원격 콘솔로 들어가는 순서입니다. 현장에 다시 오지 않으려면 납품 때 꼭 해 둘 설정입니다.',
+    area: 'hardware',
+    minutes: 20,
+    risk: 'low',
+    env: 'HPE ProLiant Gen10·Gen11 (iLO 5·6)',
+    when: [
+      '서버를 랙에 장착하고 관리망 케이블을 꽂은 직후',
+      'iLO IP 를 몰라 원격 콘솔을 쓸 수 없을 때',
+    ],
+    before: [
+      { text: '관리망 IP, 서브넷, 게이트웨이를 고객사에서 받습니다.' },
+      { text: '서버 앞이나 위쪽에 붙은 태그에서 iLO 기본 계정(Administrator)과 비밀번호를 확인합니다.' },
+      { text: 'iLO 전용 포트(서버 뒤 iLO 표시 포트)에 관리망 케이블을 꽂습니다.' },
+    ],
+    steps: [
+      {
+        title: '방법 1: 부팅 화면에서',
+        why: 'OS 가 없어도 됩니다. 서버를 켜고 F9 로 System Utilities 에 들어갑니다.',
+        code: '# F9 > System Configuration > iLO 5(6) Configuration Utility\n#   > Network Options\n#     DHCP Enable: OFF\n#     IP Address / Subnet Mask / Gateway IP Address 입력\n# F10 저장 > iLO 재시작 안내에 Yes',
+      },
+      {
+        title: '방법 2: 리눅스 안에서 (hponcfg)',
+        why: 'OS 가 이미 깔려 있으면 재부팅 없이 바꿀 수 있습니다. hponcfg 는 HPE 에서 받는 도구입니다.',
+        code: "cat > ilo_ip.xml <<'EOF'\n<RIBCL VERSION=\"2.0\">\n <LOGIN USER_LOGIN=\"x\" PASSWORD=\"x\">\n  <RIB_INFO MODE=\"write\">\n   <MOD_NETWORK_SETTINGS>\n    <DHCP_ENABLE VALUE=\"N\"/>\n    <IP_ADDRESS VALUE=\"192.0.2.101\"/>\n    <SUBNET_MASK VALUE=\"255.255.255.0\"/>\n    <GATEWAY_IP_ADDRESS VALUE=\"192.0.2.1\"/>\n   </MOD_NETWORK_SETTINGS>\n  </RIB_INFO>\n </LOGIN>\n</RIBCL>\nEOF\nhponcfg -f ilo_ip.xml",
+        expect: 'Script succeeded (iLO 가 재시작되며 1분쯤 응답 없음)',
+      },
+      {
+        title: '접속 확인',
+        why: '관리망 PC 에서 웹으로 들어가 봅니다.',
+        code: 'ping 192.0.2.101\n# 브라우저: https://192.0.2.101',
+      },
+      {
+        title: '처음 할 보안 설정',
+        why: '기본 계정 비밀번호는 태그에 적혀 있어 누구나 볼 수 있습니다. 관리 계정을 새로 만들고 기본 계정 비밀번호를 바꿉니다.',
+        code: '# iLO 웹 > Administration > User Administration\n#   새 관리자 계정 추가, Administrator 비밀번호 변경\n# Security > Access Settings: 쓰지 않는 IPMI over LAN 끄기\n# Network > SNTP: 시간 서버 지정 (로그 시각이 맞아야 원인 분석이 쉬움)',
+      },
+    ],
+    verify: [
+      { text: '원격 콘솔(HTML5 Integrated Remote Console)이 열리는지, 전원 버튼 제어가 되는지 봅니다.' },
+      { text: '관리 대장에 iLO IP, 펌웨어 버전, 계정 담당자를 적습니다 (비밀번호는 고객 보안 규칙에 따라 따로 보관).' },
+    ],
+    rollback: [
+      { text: '잘못 넣어 접속이 끊겼으면 F9 화면에서 다시 바꾸거나, Network Options 에서 DHCP 로 돌립니다.' },
+    ],
+    pitfalls: [
+      'Shared Network Port(서버 NIC 공유) 모드로 돼 있으면 전용 포트에 꽂아도 응답이 없습니다. F9 화면의 Network Interface Adapter 값을 확인합니다.',
+      'iLO 를 인터넷에 직접 노출하면 안 됩니다. 관리망을 분리하고 접근 IP 를 제한합니다.',
+      'hponcfg XML 에 적은 비밀번호는 실행 뒤 파일과 함께 지웁니다.',
+    ],
+    related: { learn: [], tools: ['subnet'] },
+  },
+
+  {
+    ...F,
+    slug: 'xfs-repair',
+    title: 'XFS 파일시스템 손상: 마운트가 안 되거나 입출력 오류가 날 때 xfs_repair',
+    desc: '정전·스토리지 장애 뒤 "Structure needs cleaning", "mount: wrong fs type, bad superblock" 이 나올 때 데이터를 최대한 살리며 복구하는 순서입니다.',
+    area: 'incident',
+    minutes: 30,
+    risk: 'high',
+    env: 'RHEL·Rocky 8/9, XFS 데이터 볼륨',
+    when: [
+      '데이터 볼륨이 마운트되지 않고 dmesg 에 XFS 오류가 보일 때',
+      '파일을 읽거나 쓸 때 Input/output error, Structure needs cleaning 이 날 때',
+    ],
+    before: [
+      { text: '먼저 디스크·경로 자체가 정상인지 봅니다. 하드웨어가 죽어 가는데 repair 를 돌리면 더 망가집니다.', code: 'dmesg -T | grep -iE "xfs|i/o error|sd[a-z]" | tail -30\nmultipath -ll 2>/dev/null' },
+      { text: '가능하면 블록 장치 전체를 다른 곳에 떠 둡니다(스냅샷, dd 이미지). 고객 데이터가 걸린 작업이라 승인을 받습니다.' },
+      { text: '그 볼륨을 쓰는 서비스를 멈춥니다.' },
+    ],
+    steps: [
+      {
+        title: '마운트 해제',
+        why: 'xfs_repair 는 마운트된 파일시스템에는 돌지 않습니다. 사용 중이면 무엇이 잡고 있는지 확인합니다.',
+        code: 'umount /data || fuser -vm /data',
+      },
+      {
+        title: '먼저 검사만 (-n)',
+        why: '-n 은 아무것도 고치지 않고 무엇이 잘못됐는지만 보여 줍니다.',
+        code: 'xfs_repair -n /dev/datavg/datalv',
+      },
+      {
+        title: '로그 재생을 위해 한 번 마운트',
+        why: '"log needs to be replayed" 라고 나오면 마운트하면서 저널을 반영하는 것이 먼저입니다. 마운트가 되면 바로 해제하고 repair 합니다.',
+        code: 'mount /dev/datavg/datalv /data && umount /data',
+      },
+      {
+        title: '복구 실행',
+        why: '찾아낸 문제를 고칩니다. 끝나면 이름을 잃은 파일은 lost+found 에 들어갑니다.',
+        code: 'xfs_repair /dev/datavg/datalv',
+      },
+      {
+        title: '마지막 수단: 로그 지우기 (-L)',
+        why: '마운트도 안 되고 repair 가 로그 때문에 멈출 때만 씁니다. 저널에 있던 최근 변경이 사라질 수 있어 고객 승인 뒤에 합니다.',
+        code: 'xfs_repair -L /dev/datavg/datalv',
+      },
+    ],
+    verify: [
+      { text: '마운트하고 lost+found 와 주요 데이터를 확인합니다.', code: 'mount -a && df -h /data\nls -la /data/lost+found | head' },
+      { text: 'DB 같은 앱은 앱 자체 점검(예: 테이블 검사)까지 해야 끝입니다.' },
+    ],
+    rollback: [
+      { text: 'repair 는 되돌릴 수 없습니다. 미리 떠 둔 이미지나 백업에서 복원하는 것이 유일한 되돌리기입니다.' },
+    ],
+    pitfalls: [
+      'XFS 에는 fsck 가 아무 일도 하지 않습니다(fsck.xfs 는 그냥 성공을 반환). 반드시 xfs_repair 를 씁니다.',
+      '루트(/) 파일시스템은 마운트된 채 고칠 수 없습니다. 설치 ISO 의 복구 모드로 부팅해 진행합니다.',
+      '-L 을 처음부터 쓰는 실수가 흔합니다. 마운트로 로그 재생을 먼저 시도합니다.',
+      '같은 오류가 반복되면 파일시스템이 아니라 디스크·컨트롤러·경로 문제입니다. 하드웨어 로그를 함께 봅니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
 ];
