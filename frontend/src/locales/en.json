@@ -645,7 +645,9 @@
     "drill": {
       "name": "Command drills",
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
-    }
+    },
+    "theme_light": "Read in light mode",
+    "theme_dark": "Read in dark mode"
   },
   "home": {
     "title_1": "Learn Linux and servers",

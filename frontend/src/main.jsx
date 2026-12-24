@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import './styles/gameFonts'
 import './index.css'
+import './theme-light.css'
 import { i18nReady } from './i18n';
 import App from './App.jsx'
 import { replaceStaticTagsOnRender } from './seoTags'

@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { NAV_GROUPS } from '../nav';
+import { READING_RE, applyTheme, getThemePref, setThemePref } from '../themeMode';
 import { setLanguage } from '../i18n';
 import './Header.css';
 
@@ -32,6 +33,9 @@ const Header = () => {
   const { isLoggedIn, logout, user } = useAuth();
   const { t, i18n } = useTranslation();
   const location = useLocation();
+  const [themePref, setThemePrefState] = useState(getThemePref);
+  useEffect(() => { applyTheme(location.pathname, themePref); }, [location.pathname, themePref]);
+  const toggleTheme = () => { const next = themePref === 'light' ? 'dark' : 'light'; setThemePref(next); setThemePrefState(next); };
   const navigate = useNavigate();
   const [isAdmin, setIsAdmin] = useState(false);
   const [lottoAlerts, setLottoAlerts] = useState(0);
@@ -120,6 +124,14 @@ const Header = () => {
     </li>
   );
 
+  const reading = READING_RE.test(location.pathname);
+  const ThemeSwitch = reading ? (
+    <button type="button" className="hd-theme" onClick={toggleTheme} aria-pressed={themePref === 'light'}
+      aria-label={themePref === 'light' ? t('nav.theme_dark') : t('nav.theme_light')} title={themePref === 'light' ? t('nav.theme_dark') : t('nav.theme_light')}>
+      {themePref === 'light' ? '☾' : '☀'}
+    </button>
+  ) : null;
+
   const LangSwitch = (
     <div className="hd-lang" role="group" aria-label="Language">
       {['ko', 'en'].map((l) => (
@@ -170,6 +182,7 @@ const Header = () => {
               <Link to="/join" className="tn-btn tn-btn-primary hd-join">{t('header.signup')}</Link>
             </>
           )}
+          {ThemeSwitch}
           {LangSwitch}
         </div>
 
@@ -222,6 +235,7 @@ const Header = () => {
             <div className="hd-mobile-foot">
               <Link to="/guide" onClick={close}>{t('nav.guide')}</Link>
               <Link to="/donation" onClick={close}>{t('nav.donation')}</Link>
+              {ThemeSwitch}
               {LangSwitch}
             </div>
           </div>
