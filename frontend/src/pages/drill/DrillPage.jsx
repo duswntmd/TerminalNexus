@@ -103,7 +103,7 @@ const DrillRun = ({ drill }) => {
       shellRef.current = createRockyShell({ user: 'guest' });
       setPrompt(shellRef.current.prompt());
       setShellReady(true);
-    } else setPrompt('[dev@web01 ~]$ ');
+    } else setPrompt(drill.prompt || '[dev@web01 ~]$ ');
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0);
   }, [drill]);
 

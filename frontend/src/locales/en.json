@@ -4054,7 +4054,11 @@
       "package": "Packages & repos",
       "disk": "Disk",
       "service": "Services",
-      "dev": "Dev tools"
+      "dev": "Dev tools",
+      "security": "Security",
+      "storage": "Storage",
+      "virt": "Virtualization",
+      "windows": "Windows Server"
     },
     "shell_badge": "Live shell",
     "steps_n": "{{n}} commands",

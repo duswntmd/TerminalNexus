@@ -4048,7 +4048,11 @@
       "package": "패키지·저장소",
       "disk": "디스크",
       "service": "서비스",
-      "dev": "개발 도구"
+      "dev": "개발 도구",
+      "security": "보안 점검",
+      "storage": "스토리지",
+      "virt": "가상화",
+      "windows": "Windows Server"
     },
     "shell_badge": "터미널 연동",
     "steps_n": "명령 {{n}}개",
