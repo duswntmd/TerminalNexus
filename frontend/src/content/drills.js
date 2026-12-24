@@ -511,6 +511,30 @@ export const DRILLS = [
       { cmd: 'getenforce', desc: 'SELinux 상태 (작업 중 권한 문제의 원인 후보)' },
     ],
   },
+  {
+    slug: 'windows-baseline-ps',
+    date: '2026-12-24',
+    title: 'Windows Server 보안 점검 조치: 계정 정책, 감사, 로그 크기, 기본 공유 (PowerShell)',
+    desc: '납품 전·보안 점검 때 Windows Server 에 거는 기본 설정을 관리자 PowerShell 에서 순서대로 칩니다. 적용 전 정책을 내보내 증빙을 남기는 것부터 시작합니다.',
+    area: 'windows',
+    prompt: 'PS C:\\> ',
+    related: { playbook: 'windows-server-baseline', learn: [], tools: [] },
+    steps: [
+      { cmd: 'secedit /export /cfg C:\\secpol_before.inf', desc: '지금 보안 정책을 파일로 (작업 전 증빙)', blanks: ['/export'], out: ['', 'The task has completed successfully.', 'See log %windir%\\security\\logs\\scesrv.log for detail info.'] },
+      { cmd: 'net accounts', desc: '현재 비밀번호·잠금 정책 보기', out: ['Force user logoff how long after time expires?:       Never', 'Minimum password age (days):                          0', 'Maximum password age (days):                          42', 'Minimum password length:                              0', 'Length of password history maintained:                None', 'Lockout threshold:                                    Never', 'Lockout duration (minutes):                           10', 'Lockout observation window (minutes):                 10', 'Computer role:                                        SERVER', 'The command completed successfully.'] },
+      { cmd: 'net accounts /minpwlen:9 /maxpwage:90 /minpwage:1 /uniquepw:4', desc: '9자 이상, 90일 만료, 최근 4개 재사용 금지', blanks: ['/minpwlen:9'], out: ['The command completed successfully.'] },
+      { cmd: 'net accounts /lockoutthreshold:5 /lockoutduration:30 /lockoutwindow:30', desc: '5회 실패하면 30분 잠금', why: '잠금 시간(duration)은 관찰 시간(window)보다 짧을 수 없습니다. 같은 값으로 두면 무난합니다.', blanks: ['/lockoutthreshold:5'], out: ['The command completed successfully.'] },
+      { cmd: 'Disable-LocalUser -Name Guest', desc: 'Guest 계정 끄기', out: [] },
+      { cmd: 'auditpol /set /category:"{69979850-797A-11D9-BED3-505054503030}" /success:enable /failure:enable', desc: '로그온/로그오프 감사 켜기 (GUID 라 한글·영문 서버 모두 같은 명령)', why: '/category:"로그온/로그오프" 처럼 이름으로 쓰면 OS 언어에 따라 명령이 달라집니다.', blanks: ['/failure:enable'], out: ['The command was successfully executed.'] },
+      { cmd: 'auditpol /get /category:*', desc: '감사 정책 전체 확인', out: ['System audit policy', 'Category/Subcategory                      Setting', 'Logon/Logoff', '  Logon                                   Success and Failure', '  Logoff                                  Success and Failure', '  Account Lockout                         Success and Failure', '...'] },
+      { cmd: 'wevtutil sl Security /ms:1073741824', desc: '보안 로그 최대 1GB', why: '기본 20MB 정도라 접속이 많은 서버는 하루도 못 가서 덮어써집니다.', blanks: ['/ms:1073741824'], out: [] },
+      { cmd: 'wevtutil gl Security', desc: '로그 설정 확인', out: ['name: Security', 'enabled: true', 'type: Admin', 'logging:', '  logFileName: %SystemRoot%\\System32\\Winevt\\Logs\\Security.evtx', '  retention: false', '  autoBackup: false', '  maxSize: 1073741824'] },
+      { cmd: 'Set-ItemProperty HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters -Name AutoShareServer -Value 0', desc: 'C$ 같은 관리 공유 자동 생성 끄기 (재부팅 후 적용)', blanks: ['AutoShareServer'], out: [] },
+      { cmd: 'Get-SmbShare', desc: '공유 목록 확인 (재부팅 뒤엔 IPC$ 만 남는 것이 정상)', out: ['Name   ScopeName Path       Description', '----   --------- ----       -----------', 'ADMIN$ *         C:\\Windows Remote Admin', 'C$     *         C:\\        Default share', 'IPC$   *                    Remote IPC'] },
+      { cmd: 'Set-NetFirewallProfile -All -Enabled True', desc: '방화벽 세 프로필 모두 켜기', out: [] },
+      { cmd: 'secedit /export /cfg C:\\secpol_after.inf', desc: '적용 후 정책 내보내기 (전후 비교용 증빙)', out: ['', 'The task has completed successfully.', 'See log %windir%\\security\\logs\\scesrv.log for detail info.'] },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);
