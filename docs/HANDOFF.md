@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-24 dev: 연습 proxmox-vm-cli(qm create·set·snapshot·rollback, vzdump, qmrestore 시험 복원) → 18개
   - 12-24 dev: 체험 셸 getsebool·setsebool·ausearch·audit2why, SSH 포트 연습에 ausearch 단계, rocky-test 1358+
   - 12-24 dev: 학습 글 3편(selinux-basics-fix-not-disable, multipath-basics, sed-config-edit) → 42편, 관련 절차서·연습에서 연결
   - 12-24 dev: 절차서 목록 검색(`?q=`, 명령 내용까지)

@@ -461,6 +461,29 @@ export const DRILLS = [
       { cmd: 'findmnt /data', desc: '/data 가 붙었는지 확인' },
     ],
   },
+  {
+    slug: 'proxmox-vm-cli',
+    date: '2026-12-24',
+    title: 'Proxmox VE 명령으로 VM 다루기: 만들기, ISO 연결, 스냅샷·되돌리기, vzdump 백업',
+    desc: '웹 화면 대신 qm 명령으로 VM 을 만들고, 패치 전 스냅샷을 찍었다가 되돌리고, vzdump 로 백업하는 흐름입니다. 여러 VM 을 같은 설정으로 만들 때나 웹 화면이 안 열릴 때 쓸 수 있습니다.',
+    area: 'virt',
+    prompt: 'root@pve:~# ',
+    related: { playbook: 'proxmox-homelab-setup', learn: [], tools: [] },
+    steps: [
+      { cmd: 'pveversion', desc: 'Proxmox 버전과 커널 확인', out: ['pve-manager/8.3.0/c1689ccb1065a83b (running kernel: 6.8.12-4-pve)'] },
+      { cmd: 'pvesm status', desc: '저장소 목록과 남은 공간', why: 'VM 디스크는 보통 local-lvm(LVM-thin), ISO 와 백업은 local(디렉터리)에 둡니다.', out: ['Name             Type     Status           Total            Used       Available        %', 'local             dir     active        98497780        12345678        81085236   12.53%', 'local-lvm     lvmthin     active       832888832       120934400       711954432   14.52%'] },
+      { cmd: 'qm list', desc: '지금 있는 VM 목록', out: ['      VMID NAME                 STATUS     MEM(MB)    BOOTDISK(GB) PID', '       100 dns01                running    1024              16.00 1342', '       110 nas-test             stopped    2048              32.00 0'] },
+      { cmd: 'qm create 120 --name web01 --memory 4096 --cores 2 --net0 virtio,bridge=vmbr0 --scsihw virtio-scsi-single --scsi0 local-lvm:32 --ostype l26', desc: 'VM 120 만들기: 메모리 4G, 코어 2, 디스크 32G', why: 'local-lvm:32 처럼 저장소:크기(GB) 로 쓰면 디스크를 새로 만듭니다. ostype l26 은 리눅스 커널 2.6 이상이라는 뜻입니다.', blanks: ['--scsi0 local-lvm:32'], out: ['  Logical volume "vm-120-disk-0" created.'] },
+      { cmd: "qm set 120 --ide2 local:iso/Rocky-9.6-x86_64-dvd.iso,media=cdrom --boot 'order=scsi0;ide2'", desc: '설치 ISO 연결, 부팅 순서는 디스크 다음 CD', why: '디스크가 비어 있으면 CD 로 넘어가 설치가 시작되고, 설치가 끝나면 디스크로 부팅됩니다. ; 가 셸 명령 구분으로 읽히지 않게 따옴표로 감쌉니다.', blanks: ['media=cdrom'], out: ['update VM 120: -boot order=scsi0;ide2 -ide2 local:iso/Rocky-9.6-x86_64-dvd.iso,media=cdrom'] },
+      { cmd: 'qm start 120', desc: 'VM 켜기 (설치는 웹 화면 콘솔에서)', out: [] },
+      { cmd: 'qm snapshot 120 before-patch --description "dnf update 전"', desc: '패치 전 스냅샷', why: 'LVM-thin, ZFS, Ceph 처럼 스냅샷이 되는 저장소에서만 됩니다. local(디렉터리)의 raw 디스크는 안 됩니다.', blanks: ['before-patch'], out: [] },
+      { cmd: 'qm listsnapshot 120', desc: '스냅샷 목록', out: ["`-> before-patch                2026-12-24 21:10:03     dnf update 전", '    `-> current                                         You are here!'] },
+      { cmd: 'qm rollback 120 before-patch', desc: '패치가 문제면 스냅샷으로 되돌리기', why: '스냅샷 이후 VM 안에서 바뀐 것은 모두 사라집니다. 되돌린 뒤 VM 은 꺼진 상태가 될 수 있으니 상태를 확인합니다.', blanks: ['rollback'], out: [] },
+      { cmd: 'qm delsnapshot 120 before-patch', desc: '확인이 끝나면 스냅샷 지우기', why: '스냅샷을 오래 두면 저장소 공간을 계속 차지합니다. 스냅샷은 백업이 아닙니다.', out: [] },
+      { cmd: 'vzdump 120 --storage local --mode snapshot --compress zstd', desc: 'VM 을 켠 채로 백업 파일 만들기', why: 'mode snapshot 은 VM 을 멈추지 않고 백업합니다. 파일은 local 저장소의 dump 폴더에 생기고, 다른 서버로 옮겨 qmrestore 로 되살릴 수 있습니다.', blanks: ['--mode snapshot'], out: ['INFO: starting new backup job: vzdump 120 --compress zstd --mode snapshot --storage local', 'INFO: Starting Backup of VM 120 (qemu)', "INFO: creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-120-2026_12_24-21_15_40.vma.zst'", 'INFO: Finished Backup of VM 120 (00:01:12)', 'INFO: Backup job finished successfully'] },
+      { cmd: 'qmrestore /var/lib/vz/dump/vzdump-qemu-120-2026_12_24-21_15_40.vma.zst 121 --storage local-lvm', desc: '백업을 새 번호(121)로 복원해 백업이 진짜 되는지 시험', why: '복원해 본 적 없는 백업은 믿을 수 없습니다. 다른 번호로 복원하면 원래 VM 을 건드리지 않고 시험할 수 있습니다.', blanks: ['qmrestore'], out: ['restore vma archive: zstd -q -d -c /var/lib/vz/dump/vzdump-qemu-120-2026_12_24-21_15_40.vma.zst | vma extract -v -r /var/tmp/vzdumptmp1234.fifo - /var/tmp/vzdumptmp1234', '  Logical volume "vm-121-disk-0" created.', 'rescan volumes...'] },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);
