@@ -12,6 +12,7 @@
   - 영어 번역: 장기, 타자, 모의 주식, 채팅, 자유게시판, 후원, 강화, 과일 AI, 가사 맞히기
   - 새 도구: 텍스트 비교(`/tools/diff`), 비밀번호·UUID 생성(`/tools/random`), 포트 번호 조회(`/tools/ports`, `tools/portsData.js`), HTTP 상태 코드(`/tools/http`, `tools/httpStatusData.js`), systemd 서비스 파일(`/tools/systemd`, `tools/systemdLogic.js`), docker run→compose(`/tools/compose`, `tools/composeLogic.js`), 접속 로그 분석(`/tools/logs`, `tools/logLogic.js`, 12-23), YAML↔JSON(`/tools/yaml`, `tools/yamlLogic.js`, js-yaml은 이 도구를 열 때만 받음). 둘 다 정적 HTML에도 목록이 들어감
   - 새 글: diff·patch, 방화벽 기초, 502·503·504 원인 찾기, Docker Compose 입문, 기존 글 2편 보강
+  - 12-24 dev: 절차서 "작업 계획서로 인쇄"(PlanSheet, 인쇄 CSS: 머리글·광고·링크 숨김, 흰 배경, 단계마다 ☐)
   - 12-24 dev: 현장 절차서 6편 추가(root 비밀번호 재설정, SSH 포트 변경, Windows Server 기본 보안·원격 접속·Windows Update 복구, nginx 413) → 절차서 28편
   - 12-24 dev: 홈에 "현장에서 바로 쓰는 실무" 칸(`home/LatestPractice.jsx`, 절차서 4·연습 2, 최신순이되 분야가 겹치지 않게, 따로 받아 첫 화면 크기 그대로)
   - 12-24 dev: 실무 명령 연습 5개 추가(보안 점검 조치, 폐쇄망 커널 패치, 3PAR 디스크 교체, ESXi 업데이트, Windows SET 티밍), 연습 분야 9개, 연습별 prompt

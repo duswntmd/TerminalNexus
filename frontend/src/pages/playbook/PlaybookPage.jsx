@@ -90,6 +90,56 @@ const PlaybookIndex = () => {
   );
 };
 
+// 작업 계획서: 칸을 채우고 인쇄(PDF 저장)하면 절차서가 계획서 양식으로 나온다. 입력값은 이 브라우저에만 저장
+const PLAN_KEY = (slug) => `tn.playbook.plan.${slug}`;
+const PLAN_FIELDS = ['site', 'when', 'target', 'worker', 'checker', 'note'];
+const readPlan = (slug) => {
+  try { return JSON.parse(localStorage.getItem(PLAN_KEY(slug))) || {}; } catch { return {}; }
+};
+
+const PlanSheet = ({ pb }) => {
+  const { t } = useTranslation();
+  const [plan, setPlan] = useState(() => readPlan(pb.slug));
+  useEffect(() => { setPlan(readPlan(pb.slug)); }, [pb.slug]);
+  const set = (k, v) => {
+    setPlan((prev) => {
+      const next = { ...prev, [k]: v };
+      try { localStorage.setItem(PLAN_KEY(pb.slug), JSON.stringify(next)); } catch { /* 저장 불가 */ }
+      return next;
+    });
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <>
+      <details className="pb-plan">
+        <summary>{t('playbook.plan_open')}</summary>
+        <p className="pb-plan-help">{t('playbook.plan_help')}</p>
+        <div className="pb-plan-grid">
+          {PLAN_FIELDS.map((k) => (
+            <label key={k} className={k === 'note' ? 'wide' : ''}>
+              <span>{t(`playbook.plan_${k}`)}</span>
+              {k === 'note'
+                ? <textarea rows={2} value={plan[k] || ''} onChange={(e) => set(k, e.target.value)} />
+                : <input value={plan[k] || ''} placeholder={k === 'when' ? today : ''} onChange={(e) => set(k, e.target.value)} />}
+            </label>
+          ))}
+        </div>
+        <button type="button" className="pb-plan-print-btn" onClick={() => window.print()}>{t('playbook.plan_print')}</button>
+      </details>
+      <table className="pb-plan-print">
+        <caption>{t('playbook.plan_doc')}</caption>
+        <tbody>
+          <tr><th>{t('playbook.plan_name')}</th><td colSpan={3}>{pb.title}</td></tr>
+          <tr><th>{t('playbook.plan_site')}</th><td>{plan.site}</td><th>{t('playbook.plan_when')}</th><td>{plan.when}</td></tr>
+          <tr><th>{t('playbook.plan_target')}</th><td>{plan.target}</td><th>{t('playbook.risk_label')}</th><td>{t(`playbook.risk.${pb.risk}`)} · {t('playbook.minutes', { n: pb.minutes })}</td></tr>
+          <tr><th>{t('playbook.plan_worker')}</th><td>{plan.worker}</td><th>{t('playbook.plan_checker')}</th><td>{plan.checker}</td></tr>
+          {plan.note && <tr><th>{t('playbook.plan_note')}</th><td colSpan={3}>{plan.note}</td></tr>}
+        </tbody>
+      </table>
+    </>
+  );
+};
+
 const PlaybookDetail = ({ pb }) => {
   const { t } = useTranslation();
   const [done, setDone] = useState(() => readDone(pb.slug));
@@ -135,6 +185,7 @@ const PlaybookDetail = ({ pb }) => {
         <h1>{pb.title}</h1>
         <p>{pb.desc}</p>
         <Meta pb={pb} />
+        <PlanSheet pb={pb} />
         {pb.source === 'field' && <p className="pb-field-note"><em className="pb-field">{t('playbook.field_badge')}</em> {t('playbook.field_note')}</p>}
       </header>
 
@@ -158,6 +209,7 @@ const PlaybookDetail = ({ pb }) => {
           {pb.steps.map((s, i) => (
             <li key={s.title} className={done.has(i) ? 'is-done' : ''}>
               <div className="pb-step-title">
+                <span className="pb-print-box" aria-hidden="true">☐</span>
                 <span className="pb-num" aria-hidden="true">{i + 1}</span>
                 <h3>{s.title}</h3>
                 <label className="pb-check">

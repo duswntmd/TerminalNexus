@@ -4038,7 +4038,19 @@
     "related_tool": "Tool",
     "more": "More runbooks",
     "field_badge": "Field",
-    "field_note": "Written from real on-site work, with customer details and real addresses replaced by examples. Menu names can differ by model and version, so check the vendor documentation as well."
+    "field_note": "Written from real on-site work, with customer details and real addresses replaced by examples. Menu names can differ by model and version, so check the vendor documentation as well.",
+    "plan_open": "Print as a work plan",
+    "plan_help": "Fill in the fields and print to get this runbook as a work plan (cover details, pre-checks, step checklist, verification, rollback). Choose \"Save as PDF\" in the print dialog to keep a file. Your input stays in this browser only.",
+    "plan_site": "Customer / site",
+    "plan_when": "Date and time",
+    "plan_target": "Target equipment",
+    "plan_worker": "Engineer",
+    "plan_checker": "Reviewer",
+    "plan_note": "Notes",
+    "plan_print": "Print / Save PDF",
+    "plan_doc": "Work plan",
+    "plan_name": "Task",
+    "risk_label": "Risk / time"
   },
   "drill": {
     "title": "Command drills",
