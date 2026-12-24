@@ -27,11 +27,22 @@ const Stars = ({ prog }) => {
   return <span className="dr-stars" aria-label={t('drill.stars', { n })}>{LEVELS.map((l) => <span key={l} className={prog[`l${l}`] ? 'on' : ''}>★</span>)}</span>;
 };
 
+// 검색: 제목·설명·명령까지. 띄어 쓴 낱말이 모두 들어 있어야 맞음
+const DR_HAY = new Map();
+const drillMatch = (d, q) => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  if (!DR_HAY.has(d.slug)) DR_HAY.set(d.slug, [d.title, d.desc, ...d.steps.flatMap((s) => [s.cmd, s.desc])].join('\n').toLowerCase());
+  return words.every((w) => DR_HAY.get(d.slug).includes(w));
+};
+
 const DrillIndex = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const area = DRILL_AREAS.includes(params.get('area')) ? params.get('area') : 'all';
-  const shown = area === 'all' ? DRILLS : DRILLS.filter((d) => d.area === area);
+  const q = params.get('q') || '';
+  const shown = (area === 'all' ? DRILLS : DRILLS.filter((d) => d.area === area)).filter((d) => drillMatch(d, q));
+  const setQ = (v) => { const next = new URLSearchParams(params); if (v) next.set('q', v); else next.delete('q'); setParams(next, { replace: true }); };
   const pick = (a) => { const next = new URLSearchParams(params); if (a === 'all') next.delete('area'); else next.set('area', a); setParams(next, { replace: true }); };
   return (
     <>
@@ -53,6 +64,11 @@ const DrillIndex = () => {
           return <button key={a} type="button" role="tab" aria-selected={area === a} className={area === a ? 'on' : ''} disabled={!n} onClick={() => pick(a)}>{t(`drill.areas.${a}`)} <span>{n}</span></button>;
         })}
       </div>
+      <div className="dr-search">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('drill.search_ph')} aria-label={t('drill.search_label')} />
+        {q && <span aria-live="polite">{t('drill.search_count', { n: shown.length })}</span>}
+      </div>
+      {shown.length === 0 && <p className="dr-empty">{t('drill.search_none')}</p>}
       <ul className="dr-list">
         {shown.map((d) => (
           <li key={d.slug}>
@@ -103,7 +119,7 @@ const DrillRun = ({ drill }) => {
       shellRef.current = createRockyShell({ user: 'guest' });
       setPrompt(shellRef.current.prompt());
       setShellReady(true);
-    } else setPrompt('[dev@web01 ~]$ ');
+    } else setPrompt(drill.prompt || '[dev@web01 ~]$ ');
     setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 0);
   }, [drill]);
 

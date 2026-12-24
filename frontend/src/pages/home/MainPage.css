@@ -231,3 +231,4 @@ a.hm-guide:hover, a.hm-guide:focus-visible { border-color: var(--tn-tape); trans
 @media (max-width: 900px) { .hm-guides-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .hm-guides-grid { grid-template-columns: 1fr; } .hm-guides { padding-top: 2.2rem; } }
 @media (prefers-reduced-motion: reduce) { a.hm-guide:hover { transform: none; } }
+.hm-practice-links { display: inline-flex; gap: 0.9rem; flex-wrap: wrap; }

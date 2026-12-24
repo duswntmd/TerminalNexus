@@ -94,3 +94,7 @@
 .dr-related a { display: flex; gap: 0.6rem; align-items: baseline; padding: 0.7rem 0.9rem; border: 1px dashed var(--tn-line); border-radius: var(--tn-radius); color: var(--tn-text); text-decoration: none; }
 .dr-related a:hover { border-color: var(--tn-tape); }
 .dr-related a span { flex: none; font-size: 0.72rem; font-weight: 700; color: var(--tn-blue); }
+.dr-search { display: flex; align-items: center; gap: 0.7rem; margin: 0 0 1rem; }
+.dr-search input { flex: 1; min-width: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--tn-line); border-radius: 8px; background: var(--tn-panel); color: var(--tn-text); font: inherit; font-size: 0.92rem; }
+.dr-search span { font-size: 0.82rem; color: var(--tn-text-3); white-space: nowrap; }
+.dr-empty { padding: 1.5rem 0; color: var(--tn-text-3); text-align: center; }

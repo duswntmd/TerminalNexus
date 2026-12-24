@@ -40,11 +40,28 @@ const Meta = ({ pb }) => {
   );
 };
 
+// 검색: 제목·설명·환경·단계 제목·명령까지 본다. 띄어 쓴 낱말이 모두 들어 있어야 맞음
+const haystack = (p) => [p.title, p.desc, p.env, ...(p.when || []), ...p.steps.flatMap((s) => [s.title, s.code])].join('\n').toLowerCase();
+const HAY = new Map();
+const matchQuery = (p, q) => {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  if (!HAY.has(p.slug)) HAY.set(p.slug, haystack(p));
+  const h = HAY.get(p.slug);
+  return words.every((w) => h.includes(w));
+};
+
 const PlaybookIndex = () => {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const area = PLAYBOOK_AREAS.includes(params.get('area')) ? params.get('area') : 'all';
-  const shown = area === 'all' ? PLAYBOOKS : PLAYBOOKS.filter((p) => p.area === area);
+  const q = params.get('q') || '';
+  const shown = (area === 'all' ? PLAYBOOKS : PLAYBOOKS.filter((p) => p.area === area)).filter((p) => matchQuery(p, q));
+  const setQ = (v) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v); else next.delete('q');
+    setParams(next, { replace: true });
+  };
   const pick = (a) => {
     const next = new URLSearchParams(params);
     if (a === 'all') next.delete('area'); else next.set('area', a);
@@ -74,11 +91,16 @@ const PlaybookIndex = () => {
           );
         })}
       </div>
+      <div className="pb-search">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('playbook.search_ph')} aria-label={t('playbook.search_label')} />
+        {q && <span aria-live="polite">{t('playbook.search_count', { n: shown.length })}</span>}
+      </div>
+      {shown.length === 0 && <p className="pb-empty">{t('playbook.search_none')}</p>}
       <ul className="pb-list">
         {shown.map((p) => (
           <li key={p.slug}>
             <Link to={`/playbook/${p.slug}`} className="pb-card">
-              <span className="pb-card-area">{t(`playbook.areas.${p.area}`)}</span>
+              <span className="pb-card-area">{t(`playbook.areas.${p.area}`)}{p.source === 'field' && <em className="pb-field">{t('playbook.field_badge')}</em>}</span>
               <strong>{p.title}</strong>
               <span className="pb-card-desc">{p.desc}</span>
               <Meta pb={p} />
@@ -86,6 +108,56 @@ const PlaybookIndex = () => {
           </li>
         ))}
       </ul>
+    </>
+  );
+};
+
+// 작업 계획서: 칸을 채우고 인쇄(PDF 저장)하면 절차서가 계획서 양식으로 나온다. 입력값은 이 브라우저에만 저장
+const PLAN_KEY = (slug) => `tn.playbook.plan.${slug}`;
+const PLAN_FIELDS = ['site', 'when', 'target', 'worker', 'checker', 'note'];
+const readPlan = (slug) => {
+  try { return JSON.parse(localStorage.getItem(PLAN_KEY(slug))) || {}; } catch { return {}; }
+};
+
+const PlanSheet = ({ pb }) => {
+  const { t } = useTranslation();
+  const [plan, setPlan] = useState(() => readPlan(pb.slug));
+  useEffect(() => { setPlan(readPlan(pb.slug)); }, [pb.slug]);
+  const set = (k, v) => {
+    setPlan((prev) => {
+      const next = { ...prev, [k]: v };
+      try { localStorage.setItem(PLAN_KEY(pb.slug), JSON.stringify(next)); } catch { /* 저장 불가 */ }
+      return next;
+    });
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <>
+      <details className="pb-plan">
+        <summary>{t('playbook.plan_open')}</summary>
+        <p className="pb-plan-help">{t('playbook.plan_help')}</p>
+        <div className="pb-plan-grid">
+          {PLAN_FIELDS.map((k) => (
+            <label key={k} className={k === 'note' ? 'wide' : ''}>
+              <span>{t(`playbook.plan_${k}`)}</span>
+              {k === 'note'
+                ? <textarea rows={2} value={plan[k] || ''} onChange={(e) => set(k, e.target.value)} />
+                : <input value={plan[k] || ''} placeholder={k === 'when' ? today : ''} onChange={(e) => set(k, e.target.value)} />}
+            </label>
+          ))}
+        </div>
+        <button type="button" className="pb-plan-print-btn" onClick={() => window.print()}>{t('playbook.plan_print')}</button>
+      </details>
+      <table className="pb-plan-print">
+        <caption>{t('playbook.plan_doc')}</caption>
+        <tbody>
+          <tr><th>{t('playbook.plan_name')}</th><td colSpan={3}>{pb.title}</td></tr>
+          <tr><th>{t('playbook.plan_site')}</th><td>{plan.site}</td><th>{t('playbook.plan_when')}</th><td>{plan.when}</td></tr>
+          <tr><th>{t('playbook.plan_target')}</th><td>{plan.target}</td><th>{t('playbook.risk_label')}</th><td>{t(`playbook.risk.${pb.risk}`)} · {t('playbook.minutes', { n: pb.minutes })}</td></tr>
+          <tr><th>{t('playbook.plan_worker')}</th><td>{plan.worker}</td><th>{t('playbook.plan_checker')}</th><td>{plan.checker}</td></tr>
+          {plan.note && <tr><th>{t('playbook.plan_note')}</th><td colSpan={3}>{plan.note}</td></tr>}
+        </tbody>
+      </table>
     </>
   );
 };
@@ -135,6 +207,8 @@ const PlaybookDetail = ({ pb }) => {
         <h1>{pb.title}</h1>
         <p>{pb.desc}</p>
         <Meta pb={pb} />
+        <PlanSheet pb={pb} />
+        {pb.source === 'field' && <p className="pb-field-note"><em className="pb-field">{t('playbook.field_badge')}</em> {t('playbook.field_note')}</p>}
       </header>
 
       <section className="pb-sec">
@@ -157,6 +231,7 @@ const PlaybookDetail = ({ pb }) => {
           {pb.steps.map((s, i) => (
             <li key={s.title} className={done.has(i) ? 'is-done' : ''}>
               <div className="pb-step-title">
+                <span className="pb-print-box" aria-hidden="true">☐</span>
                 <span className="pb-num" aria-hidden="true">{i + 1}</span>
                 <h3>{s.title}</h3>
                 <label className="pb-check">

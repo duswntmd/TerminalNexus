@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import TerminalHero from '../components/TerminalHero';
 import HomeRack from './home/HomeRack';
 import LatestGuides from './home/LatestGuides';
+import LatestPractice from './home/LatestPractice';
 import { LottoPanel, PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
 import './home/MainPage.css';
@@ -56,6 +57,7 @@ const MainPage = () => {
         </div>
       </section>
 
+      <LatestPractice />
       <LatestGuides />
 
       <HomeRack />

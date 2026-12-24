@@ -1,0 +1,64 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+
+// 홈 "현장에서 바로 쓰는 실무": 새 실무 절차서 4개 + 명령 연습 2개. 데이터는 첫 화면 파일에 넣지 않고 따로 받는다
+const PB_COUNT = 4;
+const DR_COUNT = 2;
+const byDate = (a, b) => (b.date || '').localeCompare(a.date || '');
+// 최신순으로 보되 분야가 겹치지 않게 골라 여러 분야가 보이게 한다
+const pickVaried = (list, n) => {
+  const seen = new Set();
+  const out = [];
+  for (const x of [...list].sort(byDate)) {
+    if (out.length >= n) break;
+    if (!seen.has(x.area)) { seen.add(x.area); out.push(x); }
+  }
+  return out;
+};
+
+const LatestPractice = () => {
+  const { t } = useTranslation();
+  const [list, setList] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([import('../../content/playbooks'), import('../../content/drills')]).then(([{ PLAYBOOKS }, { DRILLS }]) => {
+      if (!alive) return;
+      const pb = pickVaried(PLAYBOOKS, PB_COUNT).map((p) => ({ key: `pb-${p.slug}`, to: `/playbook/${p.slug}`, kind: 'pb', title: p.title, desc: p.desc, area: `playbook.areas.${p.area}` }));
+      const dr = pickVaried(DRILLS, DR_COUNT).map((d) => ({ key: `dr-${d.slug}`, to: `/drill/${d.slug}`, kind: 'dr', title: d.title, desc: d.desc, area: `drill.areas.${d.area}` }));
+      setList([...pb, ...dr]);
+    }).catch(() => { if (alive) setList([]); });
+    return () => { alive = false; };
+  }, []);
+
+  if (list && !list.length) return null;
+  return (
+    <section className="hm-guides hm-practice" aria-labelledby="hm-practice-title">
+      <div className="hm-wrap">
+        <header className="hm-sec-head">
+          <h2 id="hm-practice-title">{t('home.practice_title')}</h2>
+          <span className="hm-practice-links">
+            <Link to="/playbook" className="panel-more">{t('home.practice_pb')} →</Link>
+            <Link to="/drill" className="panel-more">{t('home.practice_dr')} →</Link>
+          </span>
+        </header>
+        <ul className="hm-guides-grid" aria-busy={!list}>
+          {(list || Array.from({ length: PB_COUNT + DR_COUNT }, (_, i) => ({ key: `s${i}` }))).map((a) => (
+            <li key={a.key}>
+              {a.title ? (
+                <Link to={a.to} className="hm-guide">
+                  <span className={`hm-guide-tag ${a.kind === 'dr' ? 'ops' : ''}`}>{t(a.kind === 'dr' ? 'home.practice_dr_tag' : 'home.practice_pb_tag')} · {t(a.area)}</span>
+                  <strong>{a.title}</strong>
+                  <span className="hm-guide-desc">{a.desc}</span>
+                </Link>
+              ) : <span className="hm-guide is-skeleton" aria-hidden="true" />}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+};
+
+export default LatestPractice;

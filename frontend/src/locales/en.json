@@ -696,7 +696,12 @@
     "guides_title": "Latest guides",
     "guides_more": "All guides",
     "guides_ops": "Field notes",
-    "guides_basics": "Server basics"
+    "guides_basics": "Server basics",
+    "practice_title": "Hands-on runbooks and drills",
+    "practice_pb": "Runbooks",
+    "practice_dr": "Drills",
+    "practice_pb_tag": "Runbook",
+    "practice_dr_tag": "Drill"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
@@ -3994,7 +3999,7 @@
   "playbook": {
     "title": "Runbooks",
     "meta_title": "Runbooks - Linux server tasks step by step | TerminalNexus",
-    "meta_desc": "Step-by-step runbooks for new server setup, nginx changes, HTTPS certificates, Spring Boot services, MySQL migration, full disks and Docker deploys with rollback.",
+    "meta_desc": "Step-by-step runbooks with commands, from basic server setup to offline kernel patching, security hardening, HPE firmware and RAID, 3PAR and MSA storage, ESXi and VMware, Windows Server and homelab, each with checks, verification and rollback.",
     "subtitle": "Keep these open while doing real server work. Every runbook follows the same order, every command has a copy button, and your step checkmarks stay in this browser.",
     "flow_label": "Runbook order",
     "area_label": "Area",
@@ -4004,7 +4009,13 @@
       "web": "Web server & HTTPS",
       "deploy": "Deploy",
       "db": "Database",
-      "incident": "Incidents"
+      "incident": "Incidents",
+      "security": "Security audit",
+      "hardware": "Server hardware",
+      "storage": "Storage",
+      "virt": "Virtualization",
+      "windows": "Windows Server",
+      "homelab": "Homelab & NAS"
     },
     "risk": {
       "low": "Low risk",
@@ -4025,12 +4036,30 @@
     "related": "Related",
     "related_learn": "Guide",
     "related_tool": "Tool",
-    "more": "More runbooks"
+    "more": "More runbooks",
+    "field_badge": "Field",
+    "field_note": "Written from real on-site work, with customer details and real addresses replaced by examples. Menu names can differ by model and version, so check the vendor documentation as well.",
+    "plan_open": "Print as a work plan",
+    "plan_help": "Fill in the fields and print to get this runbook as a work plan (cover details, pre-checks, step checklist, verification, rollback). Choose \"Save as PDF\" in the print dialog to keep a file. Your input stays in this browser only.",
+    "plan_site": "Customer / site",
+    "plan_when": "Date and time",
+    "plan_target": "Target equipment",
+    "plan_worker": "Engineer",
+    "plan_checker": "Reviewer",
+    "plan_note": "Notes",
+    "plan_print": "Print / Save PDF",
+    "plan_doc": "Work plan",
+    "plan_name": "Task",
+    "risk_label": "Risk / time",
+    "search_ph": "Search runbooks: multipath, semanage, iLO, 413 …",
+    "search_label": "Search runbooks",
+    "search_count": "{{n}} found",
+    "search_none": "No runbooks match. Try fewer words or the \"All\" area."
   },
   "drill": {
     "title": "Command drills",
-    "meta_title": "Command drills - learn bonding, local repos and swap by typing | TerminalNexus",
-    "meta_desc": "Type real admin task sequences step by step: network bonding, ISO local repo, createrepo_c, swap file, static IP, web server, first git push. Commands run in an in-browser Linux shell.",
+    "meta_title": "Command drills - bonding, LVM, SSH port, fstab and hardening by typing | TerminalNexus",
+    "meta_desc": "Type real admin task sequences step by step: bonding, local repos, LVM, NFS, SSH port change with SELinux, account lockout policy, fstab checks, server inventory, plus 3PAR, ESXi, Proxmox and Windows commands. Linux drills run in an in-browser shell.",
     "subtitle": "Practice a whole task from start to finish, one command at a time. The hard part of server work is the order and the options. Repeat the same task at three levels until you can type it without looking.",
     "level_1": "Copy",
     "level_2": "Fill blanks",
@@ -4046,7 +4075,11 @@
       "package": "Packages & repos",
       "disk": "Disk",
       "service": "Services",
-      "dev": "Dev tools"
+      "dev": "Dev tools",
+      "security": "Security",
+      "storage": "Storage",
+      "virt": "Virtualization",
+      "windows": "Windows Server"
     },
     "shell_badge": "Live shell",
     "steps_n": "{{n}} commands",
@@ -4084,6 +4117,10 @@
     "rel_playbook": "Runbook",
     "rel_learn": "Guide",
     "rel_tool": "Tool",
-    "pb_link": "Drill"
+    "pb_link": "Drill",
+    "search_ph": "Search drills: nmcli, semanage, fstab, qm …",
+    "search_label": "Search drills",
+    "search_count": "{{n}} found",
+    "search_none": "No drills match. Try fewer words or the \"All\" area."
   }
 }
