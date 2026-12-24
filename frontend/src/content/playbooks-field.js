@@ -132,7 +132,7 @@ export const FIELD_PLAYBOOKS = [
       '파일을 일반 계정 홈으로 옮긴 뒤 root로 설치하면 소유자가 달라 헷갈립니다. 설치 전 chown -R root:root 로 정리합니다.',
       '자주 넣을 패키지라면 createrepo_c 로 폴더를 저장소로 만들어 두면 다음부터 dnf install 한 줄로 됩니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['tar-gzip-guide', 'linux-find-command'], tools: ['transfer', 'hash'] },
   },
 
   {
@@ -252,7 +252,7 @@ export const FIELD_PLAYBOOKS = [
       '시간이 크게 틀어져 있으면 chrony 가 조금씩만 맞춥니다. 한 번에 맞추려면 chronyc makestep 을 씁니다.',
       '점검 스크립트가 특정 서버 이름을 찾는 경우가 있습니다. 스크립트가 무엇을 확인하는지 grep 으로 먼저 보고 맞춥니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['systemd-service', 'linux-firewall-basics'], tools: ['ports'] },
   },
 
   {
@@ -316,7 +316,7 @@ export const FIELD_PLAYBOOKS = [
       '최신 SPP 바로 전 버전을 써도 되는지는 서버 세대와 OS 지원 목록만 맞으면 됩니다. 고객이 버전을 지정했으면 그 버전을 씁니다.',
       '스토리지 연결(HBA)이 있는 서버는 HBA 펌웨어가 스토리지 호환 목록에 맞는지 확인하고 올립니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['raid-levels-compared', 'log-analysis-grep-awk'], tools: ['hash'] },
   },
 
   {
@@ -628,7 +628,7 @@ export const FIELD_PLAYBOOKS = [
       'vCenter VM 을 끄면 vSphere Client 를 쓸 수 없습니다. 이후 작업은 각 호스트의 Host Client 나 SSH 로 합니다.',
       'Storage vMotion 은 vCenter 라이선스에 따라 쓸 수 없을 수 있습니다. 작업 전에 확인합니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['multipath-basics', 'raid-levels-compared'], tools: [] },
   },
 
   {
@@ -734,7 +734,7 @@ export const FIELD_PLAYBOOKS = [
       '인터넷이 되는데도 Windows Update 가 안 되면 그룹 정책(WSUS 지정), 프록시(netsh winhttp show proxy), SoftwareDistribution 폴더 손상을 차례로 봅니다.',
       '체크포인트·SSU 순서가 틀리면 0x800f0823 같은 오류가 납니다. 업데이트 안내 페이지의 선행 조건을 다시 봅니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: [], tools: ['hash', 'transfer'] },
   },
 
   {
@@ -794,7 +794,7 @@ export const FIELD_PLAYBOOKS = [
       '테스트한다고 firewalld 를 끄고 setenforce 0 을 한 채로 두면 보안 점검에서 그대로 지적됩니다. 원인을 찾으면 다시 켭니다.',
       '주 NIC 를 정하려면 bond.options 에 primary=<NIC> 를 넣습니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['linux-port-check-ss', 'linux-firewall-basics'], tools: ['subnet'] },
   },
 
   {
@@ -1201,7 +1201,7 @@ export const FIELD_PLAYBOOKS = [
       '초기화 뒤 첫 검색은 오래 걸립니다. 기록 화면이 비어 보이는 것은 정상입니다.',
       '정책 값을 지울 때는 담당자 확인 후에 합니다. 다음 그룹 정책 갱신 때 다시 생길 수 있습니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: [], tools: ['hash'] },
   },
 
   {
@@ -1442,7 +1442,7 @@ export const FIELD_PLAYBOOKS = [
       'AHS 는 전체 기간을 받으면 매우 큽니다. 장애 전후 며칠로 범위를 줄입니다.',
       '디스크가 가득 찬 상태에서 sos report 를 돌리면 서비스까지 멈출 수 있습니다. 공간을 먼저 확인합니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['log-analysis-grep-awk', 'tar-gzip-guide'], tools: ['hash', 'transfer'] },
   },
 
   {
@@ -1559,7 +1559,7 @@ export const FIELD_PLAYBOOKS = [
       '-L 을 처음부터 쓰는 실수가 흔합니다. 마운트로 로그 재생을 먼저 시도합니다.',
       '같은 오류가 반복되면 파일시스템이 아니라 디스크·컨트롤러·경로 문제입니다. 하드웨어 로그를 함께 봅니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: ['disk-full-troubleshooting', 'raid-levels-compared'], tools: [] },
   },
 
 ];

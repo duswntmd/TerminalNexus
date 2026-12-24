@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { fetchWithAccessRaw } from '../util/fetchUtil';
 import { ServerPanel, BoardPanel, NoticePanel } from './admin/AdminPanels';
 import { LyricQuizPanel } from './admin/LyricQuizPanel';
+import { ContentPanel } from './admin/ContentPanel';
 import './AdminPage.css';
 
 const API = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -49,7 +50,7 @@ const PageList = ({ title, pages }) => (
   </section>
 );
 
-const TABS = [['visits', '방문 통계'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지'], ['lyrics', '가사 퀴즈']];
+const TABS = [['visits', '방문 통계'], ['content', '콘텐츠'], ['server', '서버 상태'], ['board', '게시판 관리'], ['notice', '공지'], ['lyrics', '가사 퀴즈']];
 
 const AdminPage = () => {
   const { user } = useAuth();
@@ -105,6 +106,7 @@ const AdminPage = () => {
         ))}
       </div>
 
+      {tab === 'content' && <ContentPanel />}
       {tab === 'server' && <ServerPanel />}
       {tab === 'board' && <BoardPanel />}
       {tab === 'notice' && <NoticePanel />}

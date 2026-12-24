@@ -1,10 +1,12 @@
 package kr.pe.tn.api;
 
 import kr.pe.tn.domain.admin.service.AdminService;
+import kr.pe.tn.domain.learn.LearnProgressRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +19,14 @@ import java.util.Map;
 public class AdminDashboardController {
 
     private final AdminService adminService;
+    private final LearnProgressRepository learnProgressRepository;
+
+    /** 학습 기록을 계정에 저장한 회원 수, 7일 안에 저장한 회원 수 */
+    @GetMapping("/api/admin/learn-stats")
+    public Map<String, Long> learnStats() {
+        return Map.of("users", learnProgressRepository.count(),
+                "activeWeek", learnProgressRepository.countByUpdatedAtAfter(LocalDateTime.now().minusDays(7)));
+    }
 
     @GetMapping("/api/admin/system")
     public Map<String, Object> system() {

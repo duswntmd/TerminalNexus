@@ -152,3 +152,18 @@
 .lq-admin-table .lq-play { margin-top: 4px; }
 .lq-off-tag { color: var(--tn-red); }
 .lq-actions { white-space: nowrap; }
+
+/* 콘텐츠 탭 (admin/ContentPanel.jsx) */
+.ad-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ad-stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; background: var(--tn-panel); border: 1px solid var(--tn-line); border-radius: var(--tn-radius); }
+.ad-stat b { font: 700 1.4rem/1.2 var(--tn-mono); }
+.ad-stat span { font-size: 0.78rem; color: var(--tn-text-3); }
+.ad-panel h2 small { margin-left: 6px; font-size: 0.76rem; font-weight: 500; color: var(--tn-text-3); }
+.ad-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ad-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--tn-line-soft); font-size: 0.88rem; }
+.ad-list li a { color: var(--tn-text); text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-list li a:hover { color: var(--tn-tape); }
+.ad-list li span { flex: none; color: var(--tn-text-3); font-size: 0.8rem; }
+.ad-table-left td:not(:first-child), .ad-table-left th:not(:first-child) { text-align: left; font-family: inherit; }
+.ad-table-left code { font: 0.8rem var(--tn-mono); color: var(--tn-text-2); }
+@media (max-width: 760px) { .ad-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ad-list li { flex-direction: column; gap: 2px; } }

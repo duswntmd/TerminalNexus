@@ -8,4 +8,6 @@ public interface LearnProgressRepository extends JpaRepository<LearnProgressEnti
     Optional<LearnProgressEntity> findByUserId(Long userId);
 
     void deleteByUserId(Long userId);
+
+    long countByUpdatedAtAfter(java.time.LocalDateTime after);
 }
