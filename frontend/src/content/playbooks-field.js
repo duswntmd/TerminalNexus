@@ -910,4 +910,352 @@ export const FIELD_PLAYBOOKS = [
     ],
     related: { learn: ['ssh-hardening', 'linux-firewall-basics'], tools: ['ports'] },
   },
+  {
+    ...F,
+    slug: 'root-password-reset',
+    title: 'root 비밀번호를 잊었거나 잠겼을 때: 콘솔에서 rd.break 로 재설정',
+    desc: 'RHEL·Rocky 8/9 에서 root 로 들어갈 수 없을 때 부팅 메뉴에서 비밀번호를 다시 정하는 방법입니다. SELinux 라벨을 다시 붙이는 마지막 단계를 빼먹으면 로그인이 계속 안 됩니다.',
+    area: 'incident',
+    minutes: 20,
+    risk: 'mid',
+    env: 'RHEL·Rocky 8/9 (GRUB2, 콘솔 접근 필요)',
+    when: [
+      '인수인계받은 서버의 root 비밀번호를 아무도 모를 때',
+      '로그인 실패가 쌓여 계정이 잠겼는데 다른 관리 계정도 없을 때',
+    ],
+    before: [
+      { text: '서버 화면을 직접 볼 수 있어야 합니다. 물리 서버는 iLO·iDRAC 원격 콘솔, VM 은 가상화 콘솔을 엽니다. SSH 로는 할 수 없습니다.' },
+      { text: '고객 서버라면 재부팅 승인을 받습니다. 서비스가 잠깐 멈춥니다.' },
+      { text: 'GRUB 에 비밀번호가 걸려 있으면 이 방법이 막힙니다. 그때는 설치 ISO 의 복구 모드(Troubleshooting > Rescue)로 부팅합니다.' },
+    ],
+    steps: [
+      {
+        title: '부팅 메뉴에서 커널 줄 고치기',
+        why: '재부팅해 GRUB 메뉴가 보이면 바로 e 를 누릅니다. linux 로 시작하는 줄 끝에 rd.break 를 붙이면 실제 시스템으로 넘어가기 직전 램디스크 셸에서 멈춥니다.',
+        code: '# GRUB 메뉴에서 e\n# linux ... 줄 끝에 추가 (VM 콘솔이 안 보이면 console=tty0 도 함께)\nrd.break\n# Ctrl+X 로 부팅',
+        expect: 'switch_root:/# 프롬프트',
+      },
+      {
+        title: '실제 디스크를 쓰기 가능으로 붙이고 들어가기',
+        why: '이 시점의 실제 루트는 /sysroot 에 읽기 전용으로 붙어 있습니다.',
+        code: 'mount -o remount,rw /sysroot\nchroot /sysroot',
+      },
+      {
+        title: '비밀번호 바꾸기',
+        why: 'passwd 는 잠긴 계정도 같이 풀어 줍니다. 실패 잠금(faillock)이 걸려 있었다면 기록도 지웁니다.',
+        code: 'passwd root\nfaillock --user root --reset 2>/dev/null',
+      },
+      {
+        title: 'SELinux 라벨 다시 붙이기 예약',
+        why: '램디스크에서 바꾼 /etc/shadow 는 SELinux 표시가 틀어져 있어, 이대로 부팅하면 새 비밀번호로도 로그인이 안 됩니다. 이 파일을 만들면 다음 부팅 때 전체 라벨을 다시 붙입니다.',
+        code: 'touch /.autorelabel\nexit\nexit',
+        expect: '라벨 작업 뒤 자동으로 한 번 더 재부팅',
+      },
+    ],
+    verify: [
+      { text: '콘솔에서 root 로 로그인합니다. 원격 접속은 정책(PermitRootLogin no)에 따라 막혀 있을 수 있습니다.' },
+      { text: 'SELinux 가 정상 모드인지 봅니다.', code: 'getenforce' },
+    ],
+    rollback: [
+      { text: '바꾼 것은 비밀번호뿐이라 되돌릴 설정은 없습니다. 새 비밀번호는 고객사 관리 대장에 등록하고, 앞으로는 root 대신 wheel 관리 계정을 하나 더 만들어 둡니다.', code: 'useradd -m admin\npasswd admin\nusermod -aG wheel admin' },
+    ],
+    pitfalls: [
+      'touch /.autorelabel 을 빼먹는 실수가 가장 흔합니다. 이미 부팅했다면 같은 방법으로 다시 들어가 파일을 만들거나, 들어갈 수 있으면 restorecon -v /etc/shadow 를 실행합니다.',
+      '라벨 작업은 파일이 많은 서버에서 수 분 이상 걸립니다. 멈춘 줄 알고 전원을 끄지 않습니다.',
+      'RHEL 6·7 의 single 모드(init=/bin/bash)와 순서가 다릅니다. 인터넷 자료의 버전을 확인합니다.',
+    ],
+    related: { learn: ['linux-user-group-sudo'], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'ssh-port-change',
+    title: 'SSH 포트 바꾸기 (22 → 다른 번호): SELinux·방화벽까지 잠기지 않게',
+    desc: '보안 요구로 SSH 포트를 바꿀 때 sshd 설정만 바꾸면 SELinux 와 방화벽에 막혀 접속이 끊깁니다. 새 포트로 접속을 확인한 뒤에 22 를 닫는 순서를 지킵니다.',
+    area: 'security',
+    minutes: 15,
+    risk: 'mid',
+    env: 'RHEL·Rocky 8/9 (SELinux enforcing, firewalld)',
+    when: [
+      '고객사 정책으로 SSH 를 22 가 아닌 포트로 열어야 할 때',
+      '포트를 바꿨더니 sshd 가 안 뜨거나 접속이 안 될 때',
+    ],
+    before: [
+      { text: '콘솔(iLO·iDRAC·VM 콘솔) 접근을 확인하고, 지금 SSH 창은 끝날 때까지 닫지 않습니다.' },
+      { text: 'semanage 명령이 있는지 봅니다. 없으면 policycoreutils-python-utils 를 설치합니다.', code: 'which semanage || dnf install policycoreutils-python-utils' },
+    ],
+    steps: [
+      {
+        title: '새 포트를 22 와 함께 열기',
+        why: '처음에는 22 를 남겨 둡니다. 새 포트가 안 되더라도 지금 방식으로 다시 들어올 수 있습니다.',
+        code: "cp -p /etc/ssh/sshd_config /etc/ssh/sshd_config.bak\nprintf 'Port 22\\nPort 2222\\n' > /etc/ssh/sshd_config.d/00-port.conf",
+      },
+      {
+        title: 'SELinux 에 새 포트 등록',
+        why: 'SELinux 는 sshd 가 ssh_port_t 로 표시된 포트만 쓰게 합니다. 등록하지 않으면 sshd 가 "Permission denied" 로 시작하지 못합니다.',
+        code: 'semanage port -a -t ssh_port_t -p tcp 2222\nsemanage port -l | grep ssh_port_t',
+        expect: 'ssh_port_t tcp 2222, 22',
+      },
+      {
+        title: '방화벽 열기',
+        why: 'firewalld 의 ssh 서비스는 22 만 엽니다. 새 포트를 따로 엽니다.',
+        code: 'firewall-cmd --permanent --add-port=2222/tcp\nfirewall-cmd --reload',
+      },
+      {
+        title: '검사 후 재시작',
+        why: '문법이 틀리면 재시작이 실패해 새 접속이 모두 막힙니다.',
+        code: 'sshd -t && systemctl restart sshd\nss -tnlp | grep sshd',
+        expect: '22 와 2222 모두 LISTEN',
+      },
+      {
+        title: '새 창에서 새 포트로 접속한 뒤 22 닫기',
+        why: '새 포트로 들어가지는 것을 확인한 다음에만 22 를 지웁니다.',
+        code: "ssh -p 2222 admin@192.0.2.20\n# 확인되면\nprintf 'Port 2222\\n' > /etc/ssh/sshd_config.d/00-port.conf\nfirewall-cmd --permanent --remove-service=ssh && firewall-cmd --reload\nsshd -t && systemctl restart sshd",
+      },
+    ],
+    verify: [
+      { text: '실제 적용값과 열린 포트를 확인합니다.', code: 'sshd -T | grep -i ^port\nfirewall-cmd --list-all | grep -E "services|ports"' },
+      { text: '22 로는 접속이 거절되는지 확인합니다.', code: 'ssh -p 22 admin@192.0.2.20' },
+    ],
+    rollback: [
+      { text: '콘솔에서 추가한 파일을 지우고 22 를 다시 엽니다.', code: 'rm -f /etc/ssh/sshd_config.d/00-port.conf\nfirewall-cmd --permanent --add-service=ssh && firewall-cmd --reload\nsystemctl restart sshd' },
+    ],
+    pitfalls: [
+      '이미 다른 표시로 등록된 포트면 semanage port -a 가 실패합니다. 그때는 -m 으로 바꿉니다.',
+      '접속이 안 되면 journalctl -u sshd -n 20 에서 "error: Bind to port 2222 ... Permission denied" 가 SELinux, 연결 시간 초과가 방화벽입니다.',
+      'Ubuntu 24.04 는 ssh.socket 이 포트를 정하므로 systemctl daemon-reload 와 ssh.socket 재시작이 필요합니다.',
+      '포트 변경은 자동 스캔을 줄일 뿐 보안 대책은 아닙니다. 키 로그인과 접속 IP 제한을 함께 둡니다.',
+    ],
+    related: { learn: ['ssh-hardening', 'linux-firewall-basics'], tools: ['ports'] },
+  },
+
+  {
+    ...F,
+    slug: 'windows-server-baseline',
+    title: 'Windows Server 납품 전 기본 보안 설정: 계정 정책, 감사, 로그 보관, 기본 공유',
+    desc: '보안 점검 체크리스트에 자주 나오는 Windows Server 항목을 PowerShell 로 한 번에 맞추는 순서입니다. 적용 전후 정책을 내보내 증빙을 남깁니다.',
+    area: 'windows',
+    minutes: 40,
+    risk: 'mid',
+    env: 'Windows Server 2019·2022·2025 (도메인에 가입하지 않은 단독 서버)',
+    when: [
+      '새 Windows 서버를 고객사에 납품하기 전',
+      '보안 점검 결과서의 Windows 항목을 조치할 때',
+    ],
+    before: [
+      { text: '관리자 PowerShell 을 열고, 지금 보안 정책을 파일로 내보냅니다 (작업 전 증빙).', code: 'secedit /export /cfg C:\\secpol_before.inf' },
+      { text: '도메인에 가입된 서버라면 그룹 정책이 로컬 설정을 덮어씁니다. 도메인 관리자와 먼저 상의합니다.' },
+      { text: 'Administrator 말고 쓸 관리자 계정이 있는지 확인합니다. 잠금 정책을 걸기 전에 필요합니다.' },
+    ],
+    steps: [
+      {
+        title: '관리자 계정 만들고 Guest 끄기',
+        why: '기본 Administrator 이름은 공격 대상이 되므로 따로 관리자 계정을 두고, Guest 는 끕니다. 비밀번호는 창에 직접 입력합니다.',
+        code: 'New-LocalUser opsadmin -Password (Read-Host -AsSecureString "PW")\nAdd-LocalGroupMember Administrators opsadmin\nDisable-LocalUser Guest',
+      },
+      {
+        title: '비밀번호와 계정 잠금 정책',
+        why: '점검표 기준(예: 9자 이상, 90일, 5회 실패 잠금)에 맞춥니다. 숫자는 고객 기준이 있으면 그 값을 씁니다.',
+        code: 'net accounts /minpwlen:9 /maxpwage:90 /minpwage:1 /uniquepw:4\nnet accounts /lockoutthreshold:5 /lockoutduration:30 /lockoutwindow:30\nnet accounts',
+      },
+      {
+        title: '로그온 감사와 이벤트 로그 크기',
+        why: '사고가 나면 누가 언제 로그인했는지가 가장 먼저 필요합니다. 로그가 금방 덮어써지지 않게 크기를 늘리고 가득 차면 보관하게 합니다.',
+        code: 'auditpol /set /category:"{69979850-797A-11D9-BED3-505054503030}" /success:enable /failure:enable\nauditpol /set /category:"{69979849-797A-11D9-BED3-505054503030}" /success:enable /failure:enable\n"Security","System","Application" | % { wevtutil sl $_ /ms:1073741824 /rt:true /ab:true }',
+      },
+      {
+        title: '마지막 사용자 이름 숨김, 기본 공유 끄기',
+        why: '로그인 화면에 계정 이름이 보이지 않게 하고, C$ 같은 관리 공유가 자동으로 생기지 않게 합니다(재부팅 후 적용).',
+        code: '$p="HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System"\nSet-ItemProperty $p DontDisplayLastUserName 1\nNew-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters" AutoShareServer -Value 0 -PropertyType DWord -Force',
+      },
+      {
+        title: '방화벽 켜기와 불필요한 기능 확인',
+        why: '설치 중 꺼 둔 방화벽을 다시 켭니다. SNMP·Telnet·FTP 같은 기능이 깔려 있으면 쓰는지 확인하고 지웁니다.',
+        code: 'Set-NetFirewallProfile -All -Enabled True\nGet-WindowsFeature *SNMP*, *Telnet*, *FTP*, Web-Server | Where Installed',
+      },
+    ],
+    verify: [
+      { text: '적용 후 정책을 내보내 전후를 비교합니다.', code: 'secedit /export /cfg C:\\secpol_after.inf\nCompare-Object (Get-Content C:\\secpol_before.inf) (Get-Content C:\\secpol_after.inf)' },
+      { text: '재부팅 뒤 기본 공유가 사라졌는지 봅니다 (IPC$ 는 남는 것이 정상).', code: 'Get-SmbShare' },
+      { text: '새 관리자 계정으로 원격 데스크톱 로그인이 되는지 확인합니다.' },
+    ],
+    rollback: [
+      { text: '내보내 둔 이전 정책을 다시 적용합니다. 레지스트리 값은 따로 되돌립니다.', code: 'secedit /configure /db C:\\Windows\\security\\local.sdb /cfg C:\\secpol_before.inf\nRemove-ItemProperty "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters" AutoShareServer' },
+    ],
+    pitfalls: [
+      '잠금 정책은 Administrator 에도 적용될 수 있습니다. 대입 공격으로 관리자까지 잠기면 콘솔로만 들어갈 수 있으니 관리자 계정을 둘 둡니다.',
+      'auditpol 의 이름 지정(/category:"로그온/로그오프")은 OS 언어에 따라 다릅니다. GUID 를 쓰면 한글·영문 서버 모두 같은 명령이 됩니다.',
+      '공개된 점검 스크립트를 쓸 때는 Set-ExecutionPolicy -Scope Process Bypass 로 이 창에서만 허용하고, 받은 파일은 Unblock-File 로 차단을 풉니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'windows-remote-access',
+    title: 'Windows Server 원격 데스크톱·SSH 접속이 안 될 때: 켜기와 원인 가르기',
+    desc: '설치 직후의 Windows Server 에 원격 데스크톱(RDP)과 OpenSSH 를 켜고, 그래도 안 되면 서버 서비스·방화벽·네트워크 중 어디서 막혔는지 순서대로 확인합니다.',
+    area: 'windows',
+    minutes: 20,
+    risk: 'low',
+    env: 'Windows Server 2022·2025 (물리 서버 또는 VM)',
+    when: [
+      '서버 관리자에서 원격 데스크톱을 켰는데도 접속이 안 될 때',
+      'PuTTY·MobaXterm 으로 Windows 서버에 SSH 접속하고 싶을 때',
+    ],
+    before: [
+      { text: '서버 콘솔(iLO·VM 콘솔)로 관리자 로그인을 해 둡니다. 아래 명령은 서버의 관리자 PowerShell 에서 칩니다.' },
+      { text: '서버 IP 와 내 PC IP 가 같은 대역인지, 아니면 라우팅이 되는지 확인합니다.', code: 'ipconfig' },
+    ],
+    steps: [
+      {
+        title: '원격 데스크톱 켜기와 방화벽 규칙',
+        why: '방화벽 규칙 그룹을 이름("원격 데스크톱")으로 지정하면 영문 서버에서 안 맞습니다. 그룹 ID 로 지정하면 언어와 상관없이 동작합니다.',
+        code: 'Set-ItemProperty "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server" -Name fDenyTSConnections -Value 0\nEnable-NetFirewallRule -Group "@FirewallAPI.dll,-28752"',
+      },
+      {
+        title: 'OpenSSH 서버 켜기',
+        why: 'Windows Server 2025 에는 OpenSSH 서버가 들어 있지만 꺼져 있습니다. 이전 버전은 기능을 먼저 추가합니다.',
+        code: "Get-WindowsCapability -Online | Where-Object Name -like 'OpenSSH.Server*'\n# State 가 NotPresent 면\nAdd-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0\nStart-Service sshd\nSet-Service sshd -StartupType Automatic\nif (!(Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction SilentlyContinue)) { New-NetFirewallRule -Name sshd-in -DisplayName 'OpenSSH Server' -Protocol TCP -LocalPort 22 -Action Allow }",
+      },
+      {
+        title: '서버 안에서 듣고 있는지',
+        why: '여기서 안 보이면 서비스 문제, 보이면 그 바깥(방화벽·네트워크) 문제입니다.',
+        code: 'Get-Service TermService, sshd\nnetstat -ano | findstr ":3389 :22"',
+        expect: '둘 다 Running, 0.0.0.0:3389 와 0.0.0.0:22 LISTENING',
+      },
+      {
+        title: '내 PC 에서 포트까지 닿는지',
+        why: 'ping 은 막혀 있어도 포트는 열려 있을 수 있습니다. 포트로 직접 시험합니다.',
+        code: 'Test-NetConnection 192.0.2.60 -Port 3389\nTest-NetConnection 192.0.2.60 -Port 22',
+        expect: 'TcpTestSucceeded : True',
+      },
+    ],
+    verify: [
+      { text: 'mstsc 로 원격 데스크톱, PuTTY 로 22 번 접속을 확인합니다. 파일은 원격 데스크톱의 "로컬 리소스 > 드라이브" 로 내 PC 드라이브를 붙여 옮길 수 있습니다.' },
+    ],
+    rollback: [
+      { text: '원격 접속을 다시 막을 때입니다.', code: 'Set-ItemProperty "HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server" -Name fDenyTSConnections -Value 1\nStop-Service sshd; Set-Service sshd -StartupType Disabled' },
+    ],
+    pitfalls: [
+      'TcpTestSucceeded 가 False 인데 서버는 LISTENING 이면 원인은 방화벽 프로필(공용 네트워크로 잡힘)이나 중간 장비입니다. 원인 확인용으로만 잠깐 Set-NetFirewallProfile -All -Enabled False 로 시험하고 바로 다시 켭니다.',
+      'VM 이면 가상 NIC 가 연결 안 됨 상태이거나 다른 포트 그룹·VLAN 에 붙어 있지 않은지 봅니다.',
+      '게이트웨이가 비어 있으면 같은 대역에서는 되고 다른 대역에서는 안 됩니다.',
+      '원격 데스크톱 사용자 그룹에 없는 일반 계정은 연결 후 거부됩니다.',
+    ],
+    related: { learn: [], tools: ['ports'] },
+  },
+
+  {
+    ...F,
+    slug: 'windows-update-repair',
+    title: '인터넷은 되는데 Windows Update 가 안 될 때: 정책·프록시 확인과 구성 요소 초기화',
+    desc: 'ping 과 웹은 되는데 업데이트 검색이 실패하거나 멈출 때 확인하는 순서입니다. 그룹 정책(WSUS 지정), 프록시, 업데이트 캐시 손상을 차례로 봅니다.',
+    area: 'windows',
+    minutes: 30,
+    risk: 'low',
+    env: 'Windows Server 2019·2022·2025',
+    when: [
+      '업데이트 확인을 누르면 오류 코드(0x8024..., 0x80072...)가 나올 때',
+      '다운로드가 0% 에서 오래 멈춰 있을 때',
+    ],
+    before: [
+      { text: '오류 코드와 화면을 캡처해 둡니다. 코드로 원인을 좁힐 수 있습니다.' },
+      { text: '회사 정책으로 WSUS 를 쓰는 서버인지 담당자에게 확인합니다. 그렇다면 인터넷 업데이트가 막힌 것이 정상입니다.' },
+    ],
+    steps: [
+      {
+        title: '업데이트 서버가 정책으로 지정됐는지',
+        why: 'WUServer 값이 있으면 내부 WSUS 를 바라봅니다. 그 서버가 없어졌는데 정책만 남으면 업데이트가 계속 실패합니다.',
+        code: 'reg query "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate" /s',
+      },
+      {
+        title: '프록시와 업데이트 서버 연결',
+        why: '브라우저는 되는데 업데이트만 안 되면 시스템(WinHTTP) 프록시 설정이 다른 경우가 많습니다.',
+        code: 'netsh winhttp show proxy\nTest-NetConnection fe2.update.microsoft.com -Port 443\nTest-NetConnection download.windowsupdate.com -Port 443',
+      },
+      {
+        title: '관련 서비스 상태',
+        why: 'BITS, 암호화 서비스가 꺼져 있으면 다운로드와 서명 확인이 안 됩니다.',
+        code: 'Get-Service wuauserv, bits, cryptsvc, UsoSvc | ft Name, Status, StartType',
+      },
+      {
+        title: '업데이트 캐시 초기화',
+        why: '받다가 깨진 파일이 남아 있으면 같은 오류가 반복됩니다. 폴더 이름만 바꿔 두면 새로 받고, 문제가 생기면 이름을 되돌리면 됩니다.',
+        code: 'net stop wuauserv; net stop bits; net stop cryptsvc\nren C:\\Windows\\SoftwareDistribution SoftwareDistribution.old\nren C:\\Windows\\System32\\catroot2 catroot2.old\nnet start cryptsvc; net start bits; net start wuauserv',
+      },
+      {
+        title: '시스템 파일 점검',
+        why: '구성 요소 저장소가 손상된 경우 DISM 이 Windows Update 에서 정상 파일을 받아 고칩니다.',
+        code: 'DISM /Online /Cleanup-Image /RestoreHealth\nsfc /scannow',
+      },
+    ],
+    verify: [
+      { text: '설정 > Windows 업데이트에서 다시 확인하고, 업데이트 이벤트 로그를 봅니다.', code: 'Get-WinEvent -LogName Microsoft-Windows-WindowsUpdateClient/Operational -MaxEvents 10 | ft TimeCreated, Id, Message -Wrap' },
+    ],
+    rollback: [
+      { text: '이름을 바꾼 폴더는 업데이트가 정상인 것을 확인한 뒤 지웁니다. 되돌릴 때는 서비스를 멈추고 이름을 원래대로 바꿉니다.', code: 'net stop wuauserv; net stop bits; net stop cryptsvc\nRemove-Item C:\\Windows\\SoftwareDistribution -Recurse -Force\nren C:\\Windows\\SoftwareDistribution.old SoftwareDistribution\nnet start cryptsvc; net start bits; net start wuauserv' },
+    ],
+    pitfalls: [
+      '폐쇄망이거나 업데이트 서버에 닿을 수 없으면 이 절차로는 해결되지 않습니다. MSU 파일을 받아 직접 설치합니다 (폐쇄망 패치 절차서).',
+      '초기화 뒤 첫 검색은 오래 걸립니다. 기록 화면이 비어 보이는 것은 정상입니다.',
+      '정책 값을 지울 때는 담당자 확인 후에 합니다. 다음 그룹 정책 갱신 때 다시 생길 수 있습니다.',
+    ],
+    related: { learn: [], tools: [] },
+  },
+
+  {
+    ...F,
+    slug: 'nginx-upload-413',
+    title: '파일 올리면 413 Request Entity Too Large: nginx 와 Spring Boot 크기 제한 맞추기',
+    desc: '동영상이나 큰 첨부를 올릴 때 413 이 나는 원인과 고치는 순서입니다. nginx 기본 한도(1MB)와 Spring Boot 업로드 한도를 같은 값으로 맞추고, 프록시 시간 초과도 함께 봅니다.',
+    area: 'web',
+    minutes: 15,
+    risk: 'low',
+    env: 'nginx 리버스 프록시 + Spring Boot 3',
+    when: [
+      '작은 파일은 올라가는데 큰 파일만 413 이 날 때',
+      '413 은 사라졌는데 큰 파일에서 500 이나 504 가 날 때',
+    ],
+    before: [
+      { text: '413 을 누가 돌려주는지 봅니다. 응답의 Server 헤더나 오류 페이지 모양이 nginx 면 nginx 한도, 앱의 JSON 오류면 Spring 한도입니다.', code: 'curl -sI -X POST https://example.com/api/upload | head -3' },
+      { text: '서비스에서 허용할 최대 크기를 정합니다. 무작정 크게 열면 디스크와 메모리를 쉽게 채울 수 있습니다.' },
+    ],
+    steps: [
+      {
+        title: 'nginx 한도 늘리기',
+        why: 'client_max_body_size 기본값은 1m 입니다. 업로드 경로에만 크게 주는 것이 안전합니다.',
+        code: 'location /api/upload {\n    client_max_body_size 500m;\n    proxy_request_buffering off;\n    proxy_read_timeout 300s;\n    proxy_pass http://127.0.0.1:8080;\n}',
+      },
+      {
+        title: '검사 후 reload',
+        why: '문법 오류가 있으면 reload 가 적용되지 않습니다.',
+        code: 'sudo nginx -t && sudo systemctl reload nginx',
+      },
+      {
+        title: 'Spring Boot 업로드 한도',
+        why: '기본값은 파일 1MB, 요청 10MB 입니다. nginx 를 늘려도 앱에서 MaxUploadSizeExceededException 이 납니다.',
+        code: 'spring.servlet.multipart.max-file-size=500MB\nspring.servlet.multipart.max-request-size=500MB',
+      },
+      {
+        title: '앱 재시작',
+        why: '설정 파일 변경은 재시작해야 반영됩니다.',
+        code: 'sudo systemctl restart myapp\njournalctl -u myapp -n 20 --no-pager',
+      },
+    ],
+    verify: [
+      { text: '한도 근처 크기의 시험 파일로 올려 봅니다.', code: 'truncate -s 400M /tmp/test.bin\ncurl -s -o /dev/null -w "%{http_code}\\n" -F "file=@/tmp/test.bin" https://example.com/api/upload' },
+      { text: 'nginx 오류 로그에 client intended to send too large body 가 더 없는지 봅니다.', code: 'sudo grep "too large body" /var/log/nginx/error.log | tail -3' },
+    ],
+    rollback: [
+      { text: '바꾼 줄을 지우거나 이전 값으로 돌리고 reload·재시작합니다.', code: 'sudo nginx -t && sudo systemctl reload nginx\nsudo systemctl restart myapp' },
+    ],
+    pitfalls: [
+      'Cloudflare 같은 프록시를 앞에 두면 그쪽 한도(무료 요금제 100MB)가 먼저 걸립니다.',
+      '413 이 사라진 뒤 504 가 나면 업로드 시간이 proxy_read_timeout 을 넘은 것입니다.',
+      '도커로 nginx 를 돌리면 컨테이너 안 설정 파일을 고쳐야 하고, 볼륨으로 붙인 파일인지 확인합니다.',
+    ],
+    related: { learn: ['nginx-502-503-504', 'nginx-reverse-proxy-https'], tools: [] },
+  },
+
 ];
