@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import './styles/gameFonts'
+import './styles/siteFonts'
 import './index.css'
 import './theme-light.css'
 import { i18nReady } from './i18n';

@@ -429,6 +429,7 @@ for (const item of ALL_NAV.filter((n) => !n.login && !pages.some((p) => p.url ==
   add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: more?.desc || nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>${more?.body || ''}` });
 }
 
+const NO_ADS_RE = /^\/(play|games|forge|lotto)(\/|$)/;
 const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
   // 설명이 너무 짧으면 검색 결과에 쓸 내용이 없다. 고정 화면은 보강 문구로, 도구는 공통 문장을 붙인다
   const desc = DESC_OVERRIDES[url] || (url.startsWith('/tools/') && rawDesc.length < 60 ? rawDesc + TOOL_DESC_SUFFIX : rawDesc);
@@ -452,6 +453,12 @@ const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
   }
   const ld = jsonLd.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
   const robots = isHiddenPath(url) ? '<meta name="robots" content="noindex, follow">' : '';
+  // 게임 화면에는 광고를 넣지 않는다 — 애드센스 스크립트(자동 광고 포함)를 게임 HTML 에서 뺀다. 홈·글·도구에는 그대로 (심사용)
+  if (NO_ADS_RE.test(url)) {
+    const before = html;
+    html = html.replace(/\s*<!-- ─── 구글 애드센스[^\n]*\n\s*<script async src="https:\/\/pagead2[^>]*>\s*<\/script>/, '');
+    if (html === before) throw new Error('prerender: 애드센스 스크립트를 찾지 못함 (index.html 형식이 바뀌었으면 NO_ADS 정규식도 고칠 것)');
+  }
   return html.replace('</head>', `${robots}${ld}</head>`).replace('<div id="root"></div>', `<div id="root"><main class="pr-page">${body}${siteLinks}</main></div>`);
 };
 

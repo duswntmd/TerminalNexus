@@ -2,7 +2,7 @@
    FORGE — 강화 게임 스타일
    ================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+KR:wght@300;400;600;700&display=swap');
+/* 글꼴은 자체 호스팅(styles/gameFonts.js) — 외부 구글 폰트 요청 없음 */
 
 /* ── Root ── */
 .forge-root {
