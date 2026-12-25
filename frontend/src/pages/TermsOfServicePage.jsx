@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 const KO_CONTENT = (
   <>
-    <Typography variant="h4" component="h1" fontWeight={800} color="#00ff66" gutterBottom sx={{ letterSpacing: '-1px' }}>
+    <Typography variant="h4" component="h1" fontWeight={800} color="var(--tn-led)" gutterBottom sx={{ letterSpacing: '-1px' }}>
       📜 서비스 이용약관
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
@@ -38,7 +38,7 @@ const KO_CONTENT = (
 
 const EN_CONTENT = (
   <>
-    <Typography variant="h4" component="h1" fontWeight={800} color="#00ff66" gutterBottom sx={{ letterSpacing: '-1px' }}>
+    <Typography variant="h4" component="h1" fontWeight={800} color="var(--tn-led)" gutterBottom sx={{ letterSpacing: '-1px' }}>
       📜 Terms of Service
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
@@ -86,7 +86,7 @@ const TermsOfServicePage = () => {
             elevation={0} 
             sx={{ 
               p: { xs: 3, md: 6 }, 
-              bgcolor: 'rgba(10, 10, 18, 0.75)', 
+              bgcolor: 'var(--tn-panel)', 
               border: '1px solid rgba(0, 255, 102, 0.2)',
               borderRadius: '20px',
               color: 'var(--tn-text)'

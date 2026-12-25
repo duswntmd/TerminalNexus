@@ -187,7 +187,7 @@ const styles = {
   },
   totalLabel: {
     fontSize: "13px",
-    color: "rgba(var(--tn-fg-rgb), 0.5)",
+    color: "var(--tn-text-3)",
     margin: "0 0 6px",
   },
   totalAmount: {
@@ -255,7 +255,7 @@ const styles = {
   },
   emptyText: {
     fontSize: "15px",
-    color: "rgba(var(--tn-fg-rgb), 0.4)",
+    color: "var(--tn-text-3)",
   },
   donationCard: {
     display: "flex",

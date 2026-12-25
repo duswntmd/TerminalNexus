@@ -428,7 +428,7 @@ const styles = {
   },
   charCount: {
     fontSize: "12px",
-    color: "rgba(var(--tn-fg-rgb), 0.4)",
+    color: "var(--tn-text-3)",
     textAlign: "right",
     marginTop: "4px",
   },
@@ -450,12 +450,12 @@ const styles = {
     background: "rgba(var(--tn-fg-rgb), 0.1)",
     boxShadow: "none",
     cursor: "not-allowed",
-    color: "rgba(var(--tn-fg-rgb), 0.3)",
+    color: "var(--tn-text-3)",
   },
   notice: {
     textAlign: "center",
     fontSize: "12px",
-    color: "rgba(var(--tn-fg-rgb), 0.4)",
+    color: "var(--tn-text-3)",
     marginTop: "16px",
   },
   historyBtn: {

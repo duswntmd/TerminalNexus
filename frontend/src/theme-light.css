@@ -11,10 +11,10 @@ html[data-theme="light"] {
   --tn-text: #1b1f25;
   --tn-text-2: #3f4753;
   --tn-text-3: #646d79;
-  --tn-tape: #9a6b00;
+  --tn-tape: #8a5f00;
   --tn-tape-hover: #845b00;
   --tn-tape-ink: #ffffff;
-  --tn-led: #1a7f37;
+  --tn-led: #17722f;
   --tn-red: #c62828;
   --tn-blue: #0b62c4;
 }
@@ -37,7 +37,8 @@ html[data-theme="light"] pre { background: #1f2329; color: #e6e9ee; border-color
 html[data-theme="light"] .cb-copy { color: #c9ced6; border-color: #444b55; background: #2a2f36; }
 
 /* 홈 터미널은 밝은 화면에서도 어두운 콘솔 그대로 */
-html[data-theme="light"] .th2 {
+html[data-theme="light"] .th2,
+html[data-theme="light"] .nf-terminal {
   --tn-text: #eceef1; --tn-text-2: #b3bac5; --tn-text-3: #8c94a1; --tn-led: #3ddc84; --tn-red: #ff6257;
   --tn-panel: #262a31; --tn-line: #3a404a; --tn-fg-rgb: 255, 255, 255;
 }
@@ -57,3 +58,5 @@ html[data-theme="light"] .hm-path.started { border-color: rgba(26, 127, 55, 0.45
   background: transparent; color: var(--tn-text-2); cursor: pointer; font-size: 0.95rem; line-height: 1;
 }
 .hd-theme:hover { color: var(--tn-text); background: var(--tn-panel-2); }
+
+html[data-theme="light"] .nf-terminal { background: #1d2026; }

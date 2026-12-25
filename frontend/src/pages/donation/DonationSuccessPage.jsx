@@ -119,7 +119,7 @@ const styles = {
   },
   detailLabel: {
     fontSize: "14px",
-    color: "rgba(var(--tn-fg-rgb), 0.5)",
+    color: "var(--tn-text-3)",
   },
   detailValue: {
     fontSize: "15px",
@@ -128,7 +128,7 @@ const styles = {
   },
   message: {
     fontSize: "13px",
-    color: "rgba(var(--tn-fg-rgb), 0.5)",
+    color: "var(--tn-text-3)",
     lineHeight: "1.6",
     marginBottom: "32px",
   },

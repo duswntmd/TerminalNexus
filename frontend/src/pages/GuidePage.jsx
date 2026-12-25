@@ -18,7 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { isHiddenPath } from '../nav';
 
 // 카테고리별 강조 색상
-const GROUP_COLORS = ['var(--tn-tape)', '#34d399', '#f9ca24'];
+const GROUP_COLORS = ['var(--tn-tape)', 'var(--tn-led)', 'var(--tn-blue)'];
 
 const GuidePage = () => {
   const { t } = useTranslation();
@@ -166,7 +166,7 @@ const GuidePage = () => {
                               />
                             )}
                           </Stack>
-                          <Typography sx={{ color: '#8b8b94', fontSize: { xs: '0.88rem', md: '0.92rem' }, lineHeight: 1.7 }}>
+                          <Typography sx={{ color: 'var(--tn-text-2)', fontSize: { xs: '0.88rem', md: '0.92rem' }, lineHeight: 1.7 }}>
                             {item.desc}
                           </Typography>
                         </Box>
@@ -270,7 +270,7 @@ const GuidePage = () => {
                     <Typography
                       fontWeight={600}
                       sx={{
-                        color: expanded === i ? '#e4e4e7' : 'var(--tn-text-2)',
+                        color: expanded === i ? 'var(--tn-text)' : 'var(--tn-text-2)',
                         fontSize: { xs: '0.9rem', md: '0.98rem' },
                         transition: 'color 0.2s',
                         pr: 2,
