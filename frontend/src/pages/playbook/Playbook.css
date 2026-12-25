@@ -75,7 +75,7 @@
 @media print {
   .pb-check, .pb-reset, .cb-copy, .pb-more { display: none; }
 }
-.pb-field { margin-left: 0.45rem; padding: 0.05rem 0.4rem; border-radius: 4px; font-style: normal; font-size: 0.7rem; font-weight: 700; color: var(--tn-green, #1a7f37); background: color-mix(in srgb, var(--tn-green, #1a7f37) 12%, transparent); }
+.pb-field { margin-left: 0.45rem; padding: 0.05rem 0.4rem; border-radius: 4px; font-style: normal; font-size: 0.7rem; font-weight: 700; color: var(--tn-led); background: color-mix(in srgb, var(--tn-led) 12%, transparent); }
 .pb-field-note { margin-top: 0.7rem; font-size: 0.82rem; color: var(--tn-text-3); }
 .pb-field-note .pb-field { margin-left: 0; margin-right: 0.3rem; }
 /* 작업 계획서 */
