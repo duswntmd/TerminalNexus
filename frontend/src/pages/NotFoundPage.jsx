@@ -16,6 +16,10 @@ const NotFoundPage = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
+  const last = location.pathname.split('/').filter(Boolean).pop() || '';
+  let word = last;
+  try { word = decodeURIComponent(last); } catch { /* 잘못된 %xx 는 그대로 */ }
+  const guess = word.replace(/\.html$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 40);
   const [displayText, setDisplayText] = useState('404');
   const [scanY, setScanY] = useState(0);
 
@@ -91,9 +95,11 @@ const NotFoundPage = () => {
           <div className="nf-links">
             <span className="nf-links-label">{t('notfound.quick')}:</span>
             {[
-              { path: '/chat', label: t('header.chat') },
-              { path: '/forge', label: '⚒️ FORGE' },
-              { path: '/freeboard', label: t('header.freeboard') },
+              // 없는 주소의 마지막 낱말로 사이트 검색 (예: /learn/lvm-extnd → lvm extnd)
+              ...(guess ? [{ path: '/search?q=' + encodeURIComponent(guess), label: t('notfound.search', { q: guess }) }] : []),
+              { path: '/playbook', label: t('nav.playbook.name') },
+              { path: '/learn', label: t('nav.learn.name') },
+              { path: '/paths', label: t('nav.paths.name') },
             ].map(({ path, label }) => (
               <button key={path} className="nf-quick-link" onClick={() => navigate(path)}>
                 {label}

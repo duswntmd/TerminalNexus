@@ -389,7 +389,8 @@
     "hint": "The page you requested does not exist or has moved.",
     "home": "Back to home",
     "back": "Previous page",
-    "quick": "Quick links"
+    "quick": "Quick links",
+    "search": "Search \"{{q}}\""
   },
   "lotto": {
     "meta_title": "Korean Lotto 6/45 results & statistics | TerminalNexus",
