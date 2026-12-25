@@ -1433,7 +1433,8 @@
     "cat_ops": "Field notes",
     "cat_ops_desc": "Real incidents from running this site on a single Raspberry Pi (Korean).",
     "cat_basics": "Server basics",
-    "cat_basics_desc": "Common server topics with command examples (Korean)."
+    "cat_basics_desc": "Common server topics with command examples (Korean).",
+    "practice": "Runbooks and drills that use this"
   },
   "rules": {
     "meta_title": "Game rules guide - Seotda, Go-Stop, Renju | TerminalNexus",
