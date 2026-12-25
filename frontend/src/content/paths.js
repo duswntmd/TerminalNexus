@@ -16,6 +16,7 @@ export const PATHS = [
       ['playbook', 'new-server-setup', '새 서버 기본 설정을 한 번에'],
       ['drill', 'static-ip-nmcli', '고정 IP 를 nmcli 로'],
       ['learn', 'disk-full-troubleshooting', '디스크가 찼을 때 찾는 순서'],
+      ['playbook', 'server-slow-triage', '느리다는 연락을 받았을 때 가르는 순서'],
     ],
   },
   {
@@ -58,6 +59,7 @@ export const PATHS = [
     steps: [
       ['learn', 'raid-levels-compared', 'RAID 레벨별 차이'],
       ['drill', 'lvm-add-extend', '디스크 붙이고 LVM 늘리기'],
+      ['playbook', 'vm-disk-grow-lvm', 'VM 디스크 늘린 뒤 OS 에서 늘리기'],
       ['drill', 'fstab-check', '재부팅 전에 fstab 검사'],
       ['playbook', 'fstab-emergency-mode', '응급 모드로 떨어졌을 때'],
       ['playbook', 'xfs-repair', 'XFS 파일시스템 복구'],
@@ -91,6 +93,7 @@ export const PATHS = [
     steps: [
       ['playbook', 'esxi-patch-esxcli', 'ESXi 패치 절차'],
       ['drill', 'esxi-patch-esxcli', 'esxcli 명령 연습'],
+      ['playbook', 'vmware-snapshot-cleanup', '스냅샷 정리와 통합'],
       ['playbook', 'vmware-datastore-migration', '데이터스토어 옮기기'],
       ['playbook', 'proxmox-homelab-setup', 'Proxmox 설치와 기본 설정'],
       ['drill', 'proxmox-vm-cli', 'qm·vzdump 로 VM 다루기'],

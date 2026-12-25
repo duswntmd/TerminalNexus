@@ -1562,4 +1562,201 @@ export const FIELD_PLAYBOOKS = [
     related: { learn: ['disk-full-troubleshooting', 'raid-levels-compared'], tools: [] },
   },
 
+
+  {
+    ...F,
+    date: '2026-12-25',
+    slug: 'vm-disk-grow-lvm',
+    title: 'VM 디스크를 늘린 뒤 리눅스에서 용량 늘리기: growpart, pvresize, lvextend -r',
+    desc: 'vCenter 에서 디스크 크기를 키웠는데 df 에는 그대로일 때, 파티션 → PV → LV → 파일시스템 순서로 재부팅 없이 늘리는 방법입니다. 새 디스크를 붙여 늘리는 방법도 함께 둡니다.',
+    area: 'storage',
+    minutes: 20,
+    risk: 'mid',
+    env: 'VMware VM, RHEL·Rocky 8/9 (LVM + XFS, ext4 도 같음)',
+    when: [
+      '루트(/)나 데이터 볼륨이 꽉 차서 VM 디스크를 늘려 달라는 요청을 받았을 때',
+      'vCenter 에서 디스크를 키웠는데 OS 의 lsblk·df 에 반영되지 않을 때',
+    ],
+    before: [
+      { text: '지금 구조를 기록합니다. 어떤 디스크의 몇 번 파티션이 LVM PV 인지가 핵심입니다.', code: 'lsblk\ndf -hT\npvs; vgs; lvs' },
+      { text: 'VM 에 스냅샷이 있으면 vCenter 가 디스크 크기 변경을 막습니다. 스냅샷 용도를 확인하고 정리한 뒤 진행합니다(절차서 "VMware 스냅샷 정리" 참고).' },
+      { text: '백업이 최근에 성공했는지 확인합니다. 늘리는 작업은 보통 안전하지만, 파티션 표를 고치는 단계가 있어 되돌릴 수단이 있어야 합니다.' },
+    ],
+    steps: [
+      {
+        title: 'vCenter 에서 디스크 크기 늘리기',
+        why: 'VM 설정 편집 > 하드 디스크 크기를 키웁니다. 켜진 채로 됩니다. 줄이는 것은 VMware 도 리눅스(XFS)도 안 되므로 필요한 만큼만 늘립니다. PowerCLI 로는 아래와 같습니다(web01 은 예시 VM 이름).',
+        code: "Get-HardDisk -VM web01 | Where-Object Name -eq 'Hard disk 1' | Set-HardDisk -CapacityGB 120 -Confirm:$false",
+      },
+      {
+        title: 'OS 가 새 크기를 다시 읽게 하기',
+        why: '재부팅하지 않으면 커널은 예전 크기를 그대로 알고 있습니다. 해당 디스크만 다시 읽힙니다(sda 는 예시).',
+        code: 'echo 1 > /sys/class/block/sda/device/rescan\nlsblk /dev/sda',
+      },
+      {
+        title: '파티션 끝을 디스크 끝까지 늘리기',
+        why: 'growpart 는 cloud-utils-growpart 패키지에 있습니다. 폐쇄망이라 패키지가 없으면 parted 로 같은 일을 합니다. 숫자 3 은 PV 가 들어 있는 파티션 번호입니다.',
+        code: 'growpart /dev/sda 3\n# growpart 가 없으면\nparted /dev/sda resizepart 3 100%\nlsblk /dev/sda',
+      },
+      {
+        title: 'PV 늘리기',
+        why: '파티션이 커져도 LVM 은 PV 크기를 따로 기억합니다. pvresize 뒤에 VG 의 여유(VFree)가 늘어난 것을 봅니다.',
+        code: 'pvresize /dev/sda3\npvs; vgs',
+      },
+      {
+        title: 'LV 와 파일시스템을 한 번에 늘리기',
+        why: '-r 을 붙이면 LV 를 늘린 뒤 파일시스템(XFS 는 xfs_growfs, ext4 는 resize2fs)까지 늘려 줍니다. 빼먹으면 LV 만 커지고 df 는 그대로입니다. LV 이름은 lvs 로 확인합니다(Rocky 는 rl, RHEL 은 rhel 이 흔함).',
+        code: 'lvextend -r -l +100%FREE /dev/rl/root',
+      },
+      {
+        title: '다른 방법: 새 디스크를 붙여 늘리기',
+        why: 'PV 파티션 뒤에 다른 파티션이 있거나(스왑 등) MBR 2TB 한계에 걸리면 파티션을 늘릴 수 없습니다. 이때는 새 디스크를 추가해 VG 에 넣습니다. 파티션 표를 건드리지 않아 더 안전합니다.',
+        code: 'echo "- - -" > /sys/class/scsi_host/host0/scan\nlsblk\npvcreate /dev/sdb\nvgextend rl /dev/sdb\nlvextend -r -l +100%FREE /dev/rl/root',
+      },
+    ],
+    verify: [
+      { text: '파일시스템 크기가 늘었는지 봅니다.', code: 'df -hT /\nlsblk' },
+      { text: '재부팅해도 그대로인지가 마지막 확인입니다. 운영 중이면 다음 정기 점검 때 재부팅으로 확인합니다.' },
+    ],
+    rollback: [
+      { text: 'XFS 는 줄일 수 없고 VMware 디스크도 줄일 수 없습니다. 늘린 것을 되돌리는 방법은 없으니 그대로 두는 것이 정상입니다.' },
+      { text: '파티션 단계에서 문제가 생겼다면 바로 재부팅하지 말고 lsblk·parted print 로 상태를 기록한 뒤 백업 복원을 준비합니다.' },
+    ],
+    pitfalls: [
+      'lvextend 에 -r 을 빼먹고 "df 가 안 늘었다"고 헤매는 경우가 가장 흔합니다. 늦게 알았으면 xfs_growfs / 를 따로 실행하면 됩니다.',
+      'MBR(msdos) 파티션 표는 2TB 를 넘길 수 없습니다. parted print 의 Partition Table 이 msdos 이고 2TB 를 넘기려면 새 디스크 방식을 씁니다.',
+      '예전 설치는 확장 파티션(sda2) 안에 논리 파티션(sda5)이 들어 있기도 합니다. 이때는 바깥 sda2 를 먼저 늘리고 sda5 를 늘립니다.',
+      '스냅샷이 있는 채로 디스크를 키우려 하면 vCenter 가 막습니다. 스냅샷을 정리하는 게 먼저입니다.',
+    ],
+    related: { learn: ['disk-full-troubleshooting'], tools: [] },
+  },
+
+  {
+    ...F,
+    date: '2026-12-25',
+    slug: 'server-slow-triage',
+    title: '서버가 느리다는 연락을 받았을 때: CPU·메모리·디스크·네트워크 중 어디인지 가르기',
+    desc: 'uptime, vmstat, iostat, free, ss 로 10분 안에 병목이 어디인지 가르는 순서입니다. 재부팅으로 덮기 전에 증거부터 남깁니다.',
+    area: 'incident',
+    minutes: 20,
+    risk: 'low',
+    env: 'RHEL·Rocky 8/9, Ubuntu (sysstat 패키지)',
+    when: [
+      '"서버가 느리다", "화면이 안 뜬다"는 연락을 받았을 때',
+      '감시 도구에서 load average 경고가 왔을 때',
+    ],
+    before: [
+      { text: '언제부터, 무엇이 느린지 묻습니다. 서버 전체인지, 특정 화면·서비스만인지에 따라 볼 곳이 다릅니다.' },
+      { text: '지금 상태를 파일로 남깁니다. 재부팅하거나 프로세스를 죽이면 원인을 다시 볼 수 없습니다.', code: 'f=/tmp/slow-$(date +%F-%H%M).txt\n{ date; uptime; free -h; df -h; top -b -n1 | head -40; } > $f\necho $f' },
+    ],
+    steps: [
+      {
+        title: '한눈에 보기: load 와 vmstat',
+        why: 'load average 를 CPU 개수(nproc)와 비교합니다. vmstat 에서 r 이 CPU 개수보다 계속 크면 CPU 부족, b 와 wa 가 크면 디스크 대기, si·so 가 0 이 아니면 메모리가 모자라 스왑을 쓰는 중입니다.',
+        code: 'nproc; uptime\nvmstat 1 5',
+      },
+      {
+        title: 'CPU: 누가 쓰고 있나',
+        why: '%CPU 는 코어 하나를 100% 로 셉니다(4코어면 최대 400%). 가상 머신에서 top 의 st(steal) 가 높으면 OS 안이 아니라 ESXi 호스트가 바쁜 것입니다.',
+        code: "ps -eo pid,user,%cpu,%mem,etime,cmd --sort=-%cpu | head -15\ntop -b -n1 | head -5",
+      },
+      {
+        title: '메모리: available 과 OOM',
+        why: 'free 의 free 가 작은 것은 정상입니다(캐시로 씀). available 이 작고 스왑이 늘고 있으면 부족입니다. OOM killer 가 프로세스를 죽였는지도 봅니다.',
+        code: "free -h\nps -eo pid,user,rss,cmd --sort=-rss | head -10\njournalctl -k --since '-2h' | grep -iE 'out of memory|killed process'",
+      },
+      {
+        title: '디스크: 어느 장치가 밀리나',
+        why: 'iostat -x 의 %util 이 100% 가깝고 r_await·w_await 가 수십 ms 이상이면 디스크가 병목입니다. pidstat -d 로 어떤 프로세스가 읽고 쓰는지 봅니다.',
+        code: 'iostat -xz 1 5\npidstat -d 1 5',
+      },
+      {
+        title: '네트워크와 의존 대상',
+        why: '연결 수가 폭증했는지, 인터페이스 오류가 쌓였는지 봅니다. 앱이 느린 원인은 DB·DNS 같은 바깥인 경우가 많아 이름 풀이 시간도 잽니다.',
+        code: 'ss -s\nip -s link\ntime getent hosts example.com',
+      },
+      {
+        title: '언제부터였나: sar 기록',
+        why: 'sysstat 이 켜져 있으면 10분 단위 기록이 남습니다. 문제 시작 시각과 그때 무엇이 튀었는지가 보고서의 핵심입니다. DD 는 날짜(일)입니다.',
+        code: 'sar -u -f /var/log/sa/saDD\nsar -r -f /var/log/sa/saDD\nsar -d -f /var/log/sa/saDD',
+      },
+    ],
+    verify: [
+      { text: '조치 뒤(원인 프로세스 정리, 설정 변경 등) 같은 명령으로 다시 봅니다.', code: 'vmstat 1 5\niostat -xz 1 3' },
+      { text: '사용자 쪽 응답 시간을 숫자로 확인합니다.', code: "curl -o /dev/null -s -w '%{time_total}\\n' http://localhost/" },
+    ],
+    rollback: [
+      { text: '이 절차의 명령은 모두 읽기만 합니다. 프로세스를 끝낼 때는 승인을 받고 kill -15(정상 종료)부터 씁니다.' },
+    ],
+    pitfalls: [
+      'load average 는 CPU 사용률이 아닙니다. 디스크·NFS 를 기다리는 D 상태 프로세스도 셉니다. NFS 가 멈추면 CPU 는 놀아도 load 가 수십이 됩니다.',
+      '가상 머신은 OS 안만 보면 원인을 못 찾을 때가 많습니다. steal 이 높거나 디스크 대기가 크면 vCenter 에서 호스트 CPU ready, 데이터스토어 지연을 같이 봅니다.',
+      '급하다고 재부팅부터 하면 원인이 사라져 같은 일이 또 납니다. 최소한 위 증거 파일은 남기고 재부팅합니다.',
+      'sysstat 은 설치만 하고 켜지 않은 경우가 많습니다. 평소에 systemctl enable --now sysstat 해 두면 다음 장애 때 기록이 있습니다.',
+    ],
+    related: { learn: ['linux-process-ps-top-kill', 'log-analysis-grep-awk', 'linux-port-check-ss', 'disk-full-troubleshooting'], tools: ['logs'] },
+  },
+
+  {
+    ...F,
+    date: '2026-12-25',
+    slug: 'vmware-snapshot-cleanup',
+    title: 'VMware 스냅샷 정리: 오래된 스냅샷 삭제와 "디스크 통합 필요" 경고 처리',
+    desc: '데이터스토어가 차오르거나 VM 이 느려졌을 때, 남아 있는 스냅샷을 안전하게 지우고 통합(Consolidate)까지 마치는 순서입니다. 삭제와 되돌리기(Revert)를 헷갈리지 않는 것이 핵심입니다.',
+    area: 'virt',
+    minutes: 40,
+    risk: 'mid',
+    env: 'vSphere 7/8 (vCenter 또는 ESXi Host Client)',
+    when: [
+      '데이터스토어 용량 경고가 왔을 때',
+      'VM 에 "가상 머신 디스크 통합이 필요합니다(Virtual machine disks consolidation is needed)" 경고가 뜰 때',
+      '백업 솔루션이 지우지 못한 스냅샷이 남아 있을 때',
+    ],
+    before: [
+      { text: '스냅샷 목록, 만든 날짜, 설명을 확인합니다. 누가 왜 만들었는지 고객에게 확인하고 지워도 된다는 답을 받습니다.' },
+      { text: 'ESXi 셸에서도 볼 수 있습니다. 데이터스토어의 -000001.vmdk, -sesparse.vmdk 파일 크기로 스냅샷이 얼마나 커졌는지 가늠합니다.', code: 'vim-cmd vmsvc/getallvms\nvim-cmd vmsvc/snapshot.get <vmid>\nls -lh /vmfs/volumes/<데이터스토어>/<VM이름>/' },
+      { text: '백업 작업 시간과 겹치지 않게 잡습니다. 큰 스냅샷은 지우는 동안 VM 디스크가 느려질 수 있어 업무 시간 밖이 좋습니다.' },
+    ],
+    steps: [
+      {
+        title: '스냅샷 목록과 크기 보기',
+        why: '화면에서는 VM > 스냅샷 > 스냅샷 관리입니다. 여기서 누르는 버튼이 "삭제(Delete)"인지 "되돌리기(Revert)"인지 두 번 확인합니다. 되돌리기를 누르면 스냅샷 이후의 데이터가 사라집니다. PowerCLI 로 전체 VM 의 스냅샷을 한 번에 볼 수 있습니다.',
+        code: 'Get-VM | Get-Snapshot | Select-Object VM, Name, Created, SizeGB | Sort-Object Created',
+      },
+      {
+        title: '스냅샷 삭제',
+        why: '삭제는 그 시점으로 돌아가는 것이 아니라, 스냅샷 동안 쌓인 변경을 원래 디스크에 합치는 일입니다. 하나만 지우거나 "모두 삭제"를 고릅니다. 셸에서는 아래 명령으로 같은 일을 합니다.',
+        code: 'vim-cmd vmsvc/snapshot.removeall <vmid>\n# 하나만: vim-cmd vmsvc/snapshot.remove <vmid> <snapshotId>',
+      },
+      {
+        title: '진행 지켜보기',
+        why: '오래되어 커진 스냅샷은 수십 분에서 몇 시간 걸립니다. 최근 작업(Recent Tasks)에서 진행률을 보고, 멈춘 것처럼 보여도 취소하지 않습니다. 셸에서는 진행 중인 작업 목록으로 봅니다.',
+        code: 'vim-cmd vimsvc/task_list\n# PowerCLI: Get-Task -Status Running',
+      },
+      {
+        title: '통합(Consolidate)',
+        why: '삭제가 끝났는데 "통합 필요" 경고가 남으면, 목록에서는 사라졌지만 디스크 파일이 아직 합쳐지지 않은 것입니다. 화면에서는 VM > 스냅샷 > 통합입니다.',
+        code: '$vm = Get-VM web01\n$vm.ExtensionData.Runtime.ConsolidationNeeded\n$vm.ExtensionData.ConsolidateVMDisks()',
+      },
+      {
+        title: '디스크 파일 이름 확인',
+        why: 'VM 설정 편집 > 하드 디스크 > 디스크 파일이 VM이름.vmdk(번호 없는 원본)로 돌아왔는지 봅니다. 아직 -000001.vmdk 를 가리키면 정리가 덜 된 것입니다.',
+        code: 'Get-HardDisk -VM web01 | Select-Object Name, Filename\n# ESXi 셸: grep -i vmdk /vmfs/volumes/<데이터스토어>/<VM이름>/<VM이름>.vmx',
+      },
+    ],
+    verify: [
+      { text: '스냅샷이 없고 통합 경고가 사라졌는지, 데이터스토어 여유가 늘었는지 봅니다.', code: 'vim-cmd vmsvc/snapshot.get <vmid>\nesxcli storage filesystem list' },
+      { text: '다음 백업 작업이 정상으로 끝나는지 확인합니다. 백업이 스냅샷을 남기는 원인이었다면 백업 쪽 오류부터 고쳐야 다시 생기지 않습니다.' },
+    ],
+    rollback: [
+      { text: '지운 스냅샷은 되돌릴 수 없습니다. 그 시점으로 돌아갈 일이 남아 있다면 지우지 않는 것이 맞습니다. 그래서 사전 확인이 이 작업의 전부입니다.' },
+    ],
+    pitfalls: [
+      '스냅샷은 백업이 아닙니다. 원본 디스크가 깨지면 스냅샷도 같이 못 씁니다.',
+      'VMware 권장은 스냅샷 하나를 72시간 넘게 두지 않는 것이고, 체인은 최대 32개지만 실무에서는 2~3개 이내로 둡니다. 오래 둘수록 커지고 지우는 시간도 길어집니다.',
+      '데이터스토어가 꽉 차면 그 위의 VM 들이 멈춥니다(질문 상태로 일시 중지). 공간이 거의 없을 때는 다른 VM 을 옮기거나 불필요한 파일을 먼저 지워 여유를 만든 뒤 삭제합니다.',
+      '데이터스토어 브라우저에서 -000001.vmdk 같은 델타 파일을 손으로 지우면 VM 디스크가 깨집니다. 반드시 스냅샷 관리 화면이나 vim-cmd 로 지웁니다.',
+    ],
+    related: { learn: ['disk-full-troubleshooting'], tools: [] },
+  },
 ];
