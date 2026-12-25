@@ -535,6 +535,29 @@ export const DRILLS = [
       { cmd: 'secedit /export /cfg C:\\secpol_after.inf', desc: '적용 후 정책 내보내기 (전후 비교용 증빙)', out: ['', 'The task has completed successfully.', 'See log %windir%\\security\\logs\\scesrv.log for detail info.'] },
     ],
   },
+  {
+    slug: 'slow-server-triage',
+    date: '2026-12-25',
+    title: '느린 서버 원인 찾기: load·vmstat·iostat·pidstat 으로 범인 잡고 확인하기 (실제 셸)',
+    desc: '연습용 부하(백업 tar 가 디스크를 붙잡은 상황)를 걸어 두고, load 가 왜 높은지 CPU·디스크·메모리 순서로 가른 뒤 원인 프로세스를 멈추고 숫자가 돌아오는지 확인합니다.',
+    area: 'service',
+    shell: true,
+    related: { playbook: 'server-slow-triage', learn: ['load-average-vmstat', 'linux-process-ps-top-kill'], tools: [] },
+    steps: [
+      { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
+      { cmd: 'slow-demo start', desc: '연습용 부하 걸기 (체험 셸에만 있는 명령)', why: '실제 서버에서는 치지 않습니다. 업무 시간에 누군가 큰 백업을 돌린 상황을 만듭니다.' },
+      { cmd: 'nproc', desc: 'CPU 개수 확인', why: 'load 는 이 숫자와 비교합니다. 2코어면 load 2 가 꽉 찬 것입니다.' },
+      { cmd: 'uptime', desc: 'load average 보기', why: '2코어에 3.84 이고 1분 > 5분 > 15분이라 지금 나빠지는 중입니다.' },
+      { cmd: 'vmstat 1 5', desc: '1초 간격 5번, 둘째 줄부터 읽기', why: 'r 은 작은데 b 가 계속 있고 wa 가 60% 안팎입니다. CPU 가 아니라 입출력을 기다리는 모양입니다.', blanks: ['1 5'] },
+      { cmd: 'top -b -n1 | head -12', desc: '한 번만 찍어 위쪽 보기', why: '%Cpu 줄의 wa 가 높고, 맨 위 tar 의 상태(S 칸)가 D(디스크 대기)입니다.', blanks: ['-b -n1'] },
+      { cmd: 'iostat -xz 1 3', desc: '디스크 장치별 사용률', why: 'sda 의 %util 이 100% 가깝고 w_await 가 85ms 입니다. 디스크가 병목이라는 증거입니다. 첫 묶음은 부팅 이후 평균입니다.', blanks: ['-xz'] },
+      { cmd: 'pidstat -d 1 3', desc: '어떤 프로세스가 읽고 쓰나', why: 'PID 4821 tar 가 초당 48MB 를 쓰고 있습니다. 범인입니다.', blanks: ['-d'] },
+      { cmd: 'ps -ef | grep tar', desc: '무슨 명령으로, 언제 시작했나', why: '명령줄과 시작 시각(STIME)을 보고서에 적습니다. 누가 왜 돌렸는지 확인하기 전에는 함부로 끝내지 않습니다.', alt: ['ps aux | grep tar'] },
+      { cmd: 'sar -q', desc: '언제부터 느려졌나 (sysstat 기록)', why: 'ldavg 와 blocked 가 오른 시각이 tar 시작 시각과 맞습니다.' },
+      { cmd: 'kill 4821', desc: '담당자 확인 뒤 tar 정상 종료 (SIGTERM)', why: '-9 가 아니라 기본 신호로 먼저 끝냅니다. 실무라면 업무 시간 밖으로 다시 잡도록 요청합니다.', blanks: ['4821'], alt: ['kill -15 4821', 'pkill tar'] },
+      { cmd: 'vmstat 1 3', desc: '숫자가 돌아왔는지 확인', why: 'b 와 wa 가 0 으로 돌아오면 끝입니다. 조치 전후 출력을 둘 다 남겨 두면 보고서가 됩니다.' },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);

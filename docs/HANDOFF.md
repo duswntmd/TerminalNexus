@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-25 dev: 명령 연습 `slow-server-triage`(21개) — 체험 셸에 vmstat·iostat·mpstat·pidstat·sar 추가(`lib/rocky/perf.js`), `slow-demo start` 로 백업 tar 가 디스크를 막은 상황을 만들고 uptime·top·ps·vmstat·iostat 가 그에 맞게 바뀜, kill 4821·pkill tar 로 풀림. sar 시각은 지금 기준
   - 12-25 dev: 학습 글 `load-average-vmstat`(43편) — load 가 세는 것(R+D), vmstat 칸별 뜻, CPU·디스크·메모리 세 모양 예시, D 상태, steal, sar. 절차서 server-slow-triage·첫 서버 경로에 연결. 학습 글 끝 "이 내용을 쓰는 절차서·연습" 칸
   - 12-25 dev: 첫 화면 가볍게 — 게임 전용 글꼴(VT323·Cinzel·JetBrains 800 이탤릭)을 해당 게임 화면으로(`styles/siteFonts.js` / `gameFonts.js`), 4KB 미만 글꼴을 CSS 에 base64 로 넣던 것 끔(`assetsInlineLimit`). 첫 CSS 314→208KB(압축 130→56KB). 404·강화 화면의 외부 구글 폰트 요청 제거. 게임 HTML 에서 애드센스 스크립트 제외
   - 12-25 dev: 현장 절차서 3편 → 36편: vm-disk-grow-lvm(VM 디스크 늘린 뒤 growpart·pvresize·lvextend -r, 새 디스크 방식), server-slow-triage(느릴 때 CPU·메모리·디스크·네트워크 가르기, 증거 먼저), vmware-snapshot-cleanup(삭제와 Revert 구분, 통합, PowerCLI). 학습 경로 3곳에 연결

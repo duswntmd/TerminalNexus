@@ -4,6 +4,7 @@
 //   ask: { prompt, mask } 가 있으면 다음 입력은 그 질문의 답으로 처리된다
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
 import { installOps } from './ops.js';
+import { installPerf } from './perf.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -34,7 +35,8 @@ const PKG_FILES = {
 export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
-  ['프로세스/서비스', 'ps top kill systemctl journalctl'],
+  ['프로세스/서비스', 'ps top kill pkill killall systemctl journalctl'],
+  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start)'],
   ['디스크/마운트', 'mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
@@ -1075,6 +1077,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
 
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
+  installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
