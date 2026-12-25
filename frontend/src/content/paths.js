@@ -16,6 +16,7 @@ export const PATHS = [
       ['playbook', 'new-server-setup', '새 서버 기본 설정을 한 번에'],
       ['drill', 'static-ip-nmcli', '고정 IP 를 nmcli 로'],
       ['learn', 'disk-full-troubleshooting', '디스크가 찼을 때 찾는 순서'],
+      ['learn', 'load-average-vmstat', 'load 와 vmstat 숫자 읽는 법'],
       ['playbook', 'server-slow-triage', '느리다는 연락을 받았을 때 가르는 순서'],
     ],
   },

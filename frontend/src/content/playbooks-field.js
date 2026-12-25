@@ -1694,7 +1694,7 @@ export const FIELD_PLAYBOOKS = [
       '급하다고 재부팅부터 하면 원인이 사라져 같은 일이 또 납니다. 최소한 위 증거 파일은 남기고 재부팅합니다.',
       'sysstat 은 설치만 하고 켜지 않은 경우가 많습니다. 평소에 systemctl enable --now sysstat 해 두면 다음 장애 때 기록이 있습니다.',
     ],
-    related: { learn: ['linux-process-ps-top-kill', 'log-analysis-grep-awk', 'linux-port-check-ss', 'disk-full-troubleshooting'], tools: ['logs'] },
+    related: { learn: ['load-average-vmstat', 'linux-process-ps-top-kill', 'log-analysis-grep-awk', 'linux-port-check-ss', 'disk-full-troubleshooting'], tools: ['logs'] },
   },
 
   {
