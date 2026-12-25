@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { HelmetProvider, Helmet } from "react-helmet-async";
 import { isHiddenPath } from "./nav";
 import { pullAndMerge } from "./lib/learnSync";
+import OfflineBar from "./components/OfflineBar";
 
 const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
 const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
@@ -117,6 +118,7 @@ const AppContent = () => {
       <ScrollToTop />
       <HiddenNoIndex />
       <LearnSync />
+      <OfflineBar />
       <VisitTracker />
       <AdminBar />
       <Header />

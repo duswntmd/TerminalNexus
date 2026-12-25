@@ -4190,5 +4190,19 @@
     "next": "Next",
     "start": "Start",
     "complete": "All done"
+  },
+  "offline": {
+    "title": "Read offline",
+    "desc": "Save every runbook, article and drill on this device so they open without internet.",
+    "status": "{{n}} pages saved · last full save {{date}}",
+    "status_none": "{{n}} pages saved (no full save yet)",
+    "save": "Save all",
+    "resave": "Save again",
+    "clear": "Clear saved pages",
+    "done": "Saved. These pages now open offline.",
+    "partial": "Saved, but {{n}} pages failed. Try again.",
+    "fail": "Could not save. Check your connection.",
+    "cleared": "Saved pages cleared.",
+    "bar": "You are offline. Only saved pages will open."
   }
 }

@@ -1,0 +1,13 @@
+.ofl { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1rem 1.1rem; border: 1px solid var(--tn-line); border-left: 3px solid var(--tn-led); border-radius: var(--tn-radius); background: var(--tn-panel); }
+.ofl-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.ofl h2 { margin: 0; font-size: 1rem; }
+.ofl p { margin: 0; color: var(--tn-text-2); font-size: 0.88rem; line-height: 1.6; }
+.ofl small { color: var(--tn-text-3); font-size: 0.8rem; }
+.ofl .ofl-msg { color: var(--tn-led); }
+.ofl-act { display: flex; align-items: center; gap: 0.6rem; }
+.ofl-act .tn-btn { padding: 0.5rem 1rem; white-space: nowrap; }
+.ofl-clear { border: 0; background: none; color: var(--tn-text-3); font-size: 0.8rem; cursor: pointer; text-decoration: underline; }
+.ofl-clear:hover { color: var(--tn-red); }
+.ofl-prog { position: relative; width: 180px; height: 26px; border-radius: 6px; background: var(--tn-line-soft); overflow: hidden; }
+.ofl-prog i { position: absolute; inset: 0 auto 0 0; background: var(--tn-led); opacity: 0.35; transition: width 0.2s; }
+.ofl-prog span { position: relative; display: block; text-align: center; font: 600 0.78rem/26px var(--tn-mono); color: var(--tn-text); }

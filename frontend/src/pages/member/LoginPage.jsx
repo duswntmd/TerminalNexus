@@ -15,7 +15,9 @@ import {
 } from '@mui/material';
 
 const BACKEND_API_BASE_URL = '';
-const OAUTH2_BASE_URL = 'http://localhost:8080';
+// 소셜 로그인은 같은 사이트 주소로 시작한다 (운영은 nginx, 개발은 vite 프록시가 백엔드로 넘김).
+// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록한 뒤 VITE_SOCIAL_LOGIN=1 로 켠다
+const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN === '1';
 
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
@@ -69,7 +71,7 @@ function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
-    window.location.href = `${OAUTH2_BASE_URL}/oauth2/authorization/${provider}`;
+    window.location.href = `/oauth2/authorization/${provider}`;
   };
 
   return (
@@ -217,6 +219,7 @@ function LoginPage() {
             </Box>
           </Box>
 
+          {SOCIAL_ON && (<>
           {/* 구분선 */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, my: 3 }}>
             <Divider sx={{ flex: 1, borderColor: 'rgba(var(--tn-fg-rgb), 0.07)' }} />
@@ -257,6 +260,7 @@ function LoginPage() {
               {t('auth.continue_with', { provider: 'Naver' })}
             </Button>
           </Stack>
+          </>)}
         </Container>
       </Box>
     </>
