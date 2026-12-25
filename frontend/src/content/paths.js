@@ -96,6 +96,7 @@ export const PATHS = [
       ['playbook', 'esxi-patch-esxcli', 'ESXi 패치 절차'],
       ['drill', 'esxi-patch-esxcli', 'esxcli 명령 연습'],
       ['playbook', 'vmware-snapshot-cleanup', '스냅샷 정리와 통합'],
+      ['drill', 'vmware-snapshot-cleanup', 'vim-cmd 로 스냅샷 지우기 연습'],
       ['playbook', 'vmware-datastore-migration', '데이터스토어 옮기기'],
       ['playbook', 'proxmox-homelab-setup', 'Proxmox 설치와 기본 설정'],
       ['drill', 'proxmox-vm-cli', 'qm·vzdump 로 VM 다루기'],

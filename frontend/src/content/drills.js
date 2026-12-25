@@ -558,6 +558,27 @@ export const DRILLS = [
       { cmd: 'vmstat 1 3', desc: '숫자가 돌아왔는지 확인', why: 'b 와 wa 가 0 으로 돌아오면 끝입니다. 조치 전후 출력을 둘 다 남겨 두면 보고서가 됩니다.' },
     ],
   },
+  {
+    slug: 'vmware-snapshot-cleanup',
+    date: '2026-12-25',
+    title: 'VMware 스냅샷 정리 (ESXi 셸 vim-cmd)',
+    desc: '오래된 스냅샷이 데이터스토어를 채운 상황에서 VM 번호 찾기, 스냅샷 확인, 델타 파일 크기 보기, 전체 삭제, 작업 진행, 통합 필요 여부 확인까지 ESXi 셸에서 치는 순서를 익힙니다.',
+    area: 'virt',
+    shell: false,
+    prompt: '[root@esxi01:~] ',
+    related: { playbook: 'vmware-snapshot-cleanup', learn: [], tools: [] },
+    steps: [
+      { cmd: 'df -h', desc: '데이터스토어 여유 공간 확인', why: '사용률이 90% 를 넘으면 그 위의 VM 이 멈출 수 있습니다. 작업 전 숫자를 적어 둡니다.', out: ['Filesystem   Size   Used Available Use% Mounted on', 'VMFS-6     931.2G 878.4G     52.8G  94% /vmfs/volumes/datastore1', 'vfat         4.0G 210.5M      3.8G   5% /vmfs/volumes/OSDATA-6512a3f0'] },
+      { cmd: 'vim-cmd vmsvc/getallvms', desc: 'VM 번호(Vmid) 찾기', why: '뒤의 명령은 이름이 아니라 Vmid 로 VM 을 가리킵니다.', blanks: ['getallvms'], out: ['Vmid   Name                File                       Guest OS        Version   Annotation', '1      web01     [datastore1] web01/web01.vmx   rhel9_64Guest   vmx-20', '2      db01      [datastore1] db01/db01.vmx     rhel9_64Guest   vmx-20'] },
+      { cmd: 'vim-cmd vmsvc/snapshot.get 2', desc: 'db01 의 스냅샷 목록', why: '만든 날짜와 이름을 보고 고객에게 지워도 되는지 확인합니다. 석 달 전 패치 직전 스냅샷이 그대로 남은 흔한 경우입니다.', blanks: ['snapshot.get'], out: ['Get Snapshot:', '|-ROOT', '--Snapshot Name        : before-patch', '--Snapshot Id        : 1', '--Snapshot Desciption  : ', '--Snapshot Created On  : 9/24/2026 22:10:41', '--Snapshot State       : powered on'] },
+      { cmd: 'ls -lh /vmfs/volumes/datastore1/db01/ | grep -E "000|sesparse"', desc: '델타 파일 크기 보기', why: '-000001-sesparse.vmdk 가 스냅샷 이후 쌓인 변경입니다. 클수록 삭제(합치기)가 오래 걸립니다.', out: ['-rw-------    1 root     root      182.4G Dec 25 11:02 db01-000001-sesparse.vmdk', '-rw-------    1 root     root         312 Sep 24 22:10 db01-000001.vmdk'] },
+      { cmd: 'vim-cmd vmsvc/snapshot.removeall 2', desc: '스냅샷 전부 삭제 (변경을 원본에 합침)', why: '되돌리기(revert)가 아닙니다. 그 시점으로 돌아가는 명령은 snapshot.revert 이고, 그걸 치면 이후 데이터가 사라집니다.', blanks: ['snapshot.removeall'], out: ['Remove All Snapshots:'] },
+      { cmd: 'vim-cmd vimsvc/task_list', desc: '진행 중인 작업 보기', why: '큰 델타는 수십 분 이상 걸립니다. 목록에 작업이 남아 있는 동안은 기다리고, 취소하지 않습니다.', blanks: ['task_list'], out: ['(ManagedObjectReference) [', '   \'vim.Task:haTask-2-vim.vm.Snapshot.removeAll-1873\'', ']'] },
+      { cmd: 'vim-cmd vimsvc/task_list', desc: '끝났는지 다시 보기', out: ['(ManagedObjectReference) []'] },
+      { cmd: 'vim-cmd vmsvc/get.summary 2 | grep consolidationNeeded', desc: '통합이 더 필요한지', why: 'true 면 목록에서는 사라졌어도 디스크 파일이 덜 합쳐진 것입니다. vCenter 에서 통합(Consolidate)을 실행합니다.', blanks: ['consolidationNeeded'], out: ['      consolidationNeeded = false,'] },
+      { cmd: 'df -h', desc: '여유 공간이 돌아왔는지 (작업 후 증빙)', out: ['Filesystem   Size   Used Available Use% Mounted on', 'VMFS-6     931.2G 696.1G    235.1G  75% /vmfs/volumes/datastore1', 'vfat         4.0G 210.5M      3.8G   5% /vmfs/volumes/OSDATA-6512a3f0'] },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);
