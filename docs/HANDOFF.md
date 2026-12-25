@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-25 dev: 밝은 테마를 모든 일반 화면으로 확장 — 홈(터미널은 어두운 콘솔 유지)·게시판·로그인·가입·내 정보·소개·약관·후원. 게임·채팅·관리자는 `DARK_ONLY_RE` 로 제외, 처음 방문은 기기 설정을 따름. 고정 흰색 글자·반투명 흰색을 변수(`--tn-text`, `--tn-fg-rgb`)로 바꿈. MUI 화면은 html data-theme 를 지켜보고 테마를 바꿈
   - 12-25 dev: 읽기 화면 밝은 테마 — 글·절차서·연습·도구·자격증·검색·규칙 화면에서 헤더 ☀ 버튼으로 전환(`themeMode.js`, `theme-light.css`, localStorage `tn.theme`). 홈·게임은 어두운 화면 고정. 깜빡임 방지 판정이 index.html 머리에도 있으니 READING_RE 바꾸면 둘 다 고칠 것
   - 12-25 dev: 숨김 결정 — 섯다·고스톱·로또·롤·ARC Raiders(와 화투·섯다·고스톱 규칙 글)를 메뉴·푸터·홈(로또 패널)·기능 안내·사이트 검색·sitemap 에서 빼고 noindex(`nav.js` HIDDEN_PATHS, `isHiddenPath`). 주소로는 접속 가능. sitemap 230→147
   - 12-24 배포 `995ca83`(main). 구글 서치콘솔: sitemap 재제출 230개, rss.xml 추가, 색인 요청(/playbook, /drill, SELinux 글, 폐쇄망 커널 패치, SSH 포트 연습). 네이버 서치어드바이저는 도구로 접속 불가 → 사용자가 직접

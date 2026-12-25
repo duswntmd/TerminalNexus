@@ -20,11 +20,11 @@ const OAUTH2_BASE_URL = 'http://localhost:8080';
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
   '& .MuiOutlinedInput-root': {
-    bgcolor: 'rgba(255,255,255,0.04)',
+    bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
     borderRadius: '10px',
-    color: '#f4f4f5',
-    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.25)' },
+    color: 'var(--tn-text)',
+    '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+    '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)' },
     '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
   },
   '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },
@@ -125,7 +125,7 @@ function LoginPage() {
             <Typography
               component="h1" variant="h4" fontWeight={800}
               sx={{
-                color: '#f4f4f5', letterSpacing: '-1.5px', mb: 1,
+                color: 'var(--tn-text)', letterSpacing: '-1.5px', mb: 1,
                 fontSize: { xs: '1.8rem', md: '2rem' },
               }}
             >
@@ -143,8 +143,8 @@ function LoginPage() {
             sx={{
               p: { xs: 3, md: 4 },
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.07)',
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+              bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)',
               backdropFilter: 'blur(8px)',
             }}
           >
@@ -219,9 +219,9 @@ function LoginPage() {
 
           {/* 구분선 */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, my: 3 }}>
-            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.07)' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(var(--tn-fg-rgb), 0.07)' }} />
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem' }}>{t('auth.or')}</Typography>
-            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.07)' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(var(--tn-fg-rgb), 0.07)' }} />
           </Box>
 
           {/* 소셜 로그인 */}
@@ -231,11 +231,11 @@ function LoginPage() {
               onClick={() => handleSocialLogin("google")}
               sx={{
                 py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(255,255,255,0.1)',
-                color: '#e4e4e7', textTransform: 'none',
-                bgcolor: 'rgba(255,255,255,0.03)',
+                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
+                color: 'var(--tn-text)', textTransform: 'none',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
                 fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.06)' },
+                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
               }}
             >
               <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🔵</Box>
@@ -246,11 +246,11 @@ function LoginPage() {
               onClick={() => handleSocialLogin("naver")}
               sx={{
                 py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(255,255,255,0.1)',
-                color: '#e4e4e7', textTransform: 'none',
-                bgcolor: 'rgba(255,255,255,0.03)',
+                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
+                color: 'var(--tn-text)', textTransform: 'none',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
                 fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.06)' },
+                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
               }}
             >
               <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🟢</Box>

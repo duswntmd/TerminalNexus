@@ -186,7 +186,7 @@ const FreeBoardRegister = () => {
     };
 
     return (
-        <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', pt: { xs: 10, md: 12 }, pb: 10 }}>
+        <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: 'var(--tn-text)', pt: { xs: 10, md: 12 }, pb: 10 }}>
             <Backdrop sx={{ color: 'var(--tn-tape)', zIndex: (theme) => theme.zIndex.drawer + 999 }} open={isLoading}>
                 <CircularProgress color="inherit" />
             </Backdrop>
@@ -199,13 +199,13 @@ const FreeBoardRegister = () => {
                         sx={{ mb: 2, bgcolor: 'rgba(242,194,48,0.08)', color: 'var(--tn-tape)', border: '1px solid rgba(242,194,48,0.2)', fontWeight: 700, fontSize: '0.76rem' }}
                     />
                     <Typography variant="h3" fontWeight={800}
-                        sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
+                        sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
                         {t(isEditMode ? 'board.heading_edit' : 'board.heading_new')}
                     </Typography>
                 </Box>
 
                 {/* 작성 카드 */}
-                <Box sx={{ borderRadius: '20px', border: '1px solid rgba(255,255,255,0.07)', bgcolor: 'rgba(255,255,255,0.02)', p: { xs: 3, md: 5 } }}>
+                <Box sx={{ borderRadius: '20px', border: '1px solid rgba(var(--tn-fg-rgb), 0.07)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', p: { xs: 3, md: 5 } }}>
                     <Box component="form" noValidate autoComplete="off">
                         {/* 제목 */}
                         <TextField
@@ -214,9 +214,9 @@ const FreeBoardRegister = () => {
                             sx={{
                                 mb: 4,
                                 '& .MuiOutlinedInput-root': {
-                                    bgcolor: 'rgba(255,255,255,0.04)', borderRadius: '12px', color: '#f4f4f5',
-                                    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-                                    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.22)' },
+                                    bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)', borderRadius: '12px', color: 'var(--tn-text)',
+                                    '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+                                    '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.22)' },
                                     '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
                                 },
                                 '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },
@@ -226,7 +226,7 @@ const FreeBoardRegister = () => {
 
                         {/* 기존 파일 목록 (수정 모드) */}
                         {isEditMode && existingFiles.length > 0 && (
-                            <Box sx={{ mb: 4, p: 2.5, borderRadius: '12px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+                            <Box sx={{ mb: 4, p: 2.5, borderRadius: '12px', bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', border: '1px solid rgba(var(--tn-fg-rgb), 0.07)' }}>
                                 <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', mb: 1.5 }}>
                                     {t('board.old_files')}
                                 </Typography>
@@ -246,11 +246,11 @@ const FreeBoardRegister = () => {
                                                     <DeleteIcon fontSize="small" />
                                                 </IconButton>
                                             }
-                                            sx={{ borderRadius: '8px', mb: 0.5, '&:hover': { bgcolor: 'rgba(255,255,255,0.03)' } }}>
+                                            sx={{ borderRadius: '8px', mb: 0.5, '&:hover': { bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)' } }}>
                                             <ListItemText
                                                 primary={`📎 ${file.fileName}`}
                                                 secondary={file.type || t('board.file')}
-                                                primaryTypographyProps={{ fontSize: '0.85rem', color: '#c4c4c8' }}
+                                                primaryTypographyProps={{ fontSize: '0.85rem', color: 'var(--tn-text-2)' }}
                                                 secondaryTypographyProps={{ fontSize: '0.72rem', color: 'var(--tn-text-3)' }}
                                             />
                                         </ListItem>
@@ -260,7 +260,7 @@ const FreeBoardRegister = () => {
                         )}
 
                         {/* 툴바 */}
-                        <Box sx={{ mb: 3, p: 2.5, borderRadius: '12px', border: '1px solid rgba(255,255,255,0.07)', bgcolor: 'rgba(255,255,255,0.02)' }}>
+                        <Box sx={{ mb: 3, p: 2.5, borderRadius: '12px', border: '1px solid rgba(var(--tn-fg-rgb), 0.07)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)' }}>
                             <Stack direction="row" spacing={1} mb={2} alignItems="center" flexWrap="wrap" useFlexGap>
                                 <Button variant="outlined" size="small" startIcon={<YouTubeIcon />}
                                     onClick={() => setOpenYoutubeDialog(true)}
@@ -280,7 +280,7 @@ const FreeBoardRegister = () => {
                             </Stack>
 
                             {fileDTOs.length > 0 && (
-                                <List dense sx={{ bgcolor: 'rgba(255,255,255,0.02)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.06)', mb: 2 }}>
+                                <List dense sx={{ bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', borderRadius: '8px', border: '1px solid rgba(var(--tn-fg-rgb), 0.06)', mb: 2 }}>
                                     {fileDTOs.map((file, idx) => (
                                         <React.Fragment key={idx}>
                                             <ListItem
@@ -291,9 +291,9 @@ const FreeBoardRegister = () => {
                                                     </IconButton>
                                                 }>
                                                 <ListItemText primary={`💾 ${file.fileName}`}
-                                                    primaryTypographyProps={{ fontSize: '0.83rem', color: '#c4c4c8' }} />
+                                                    primaryTypographyProps={{ fontSize: '0.83rem', color: 'var(--tn-text-2)' }} />
                                             </ListItem>
-                                            {idx < fileDTOs.length - 1 && <Divider sx={{ borderColor: 'rgba(255,255,255,0.05)' }} />}
+                                            {idx < fileDTOs.length - 1 && <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.05)' }} />}
                                         </React.Fragment>
                                     ))}
                                 </List>
@@ -313,7 +313,7 @@ const FreeBoardRegister = () => {
                         </Box>
 
                         {/* Toast UI Editor */}
-                        <Box sx={{ mb: 4, borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <Box sx={{ mb: 4, borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(var(--tn-fg-rgb), 0.08)' }}>
                             <Editor
                                 ref={editorRef}
                                 initialValue=" "
@@ -389,7 +389,7 @@ const FreeBoardRegister = () => {
                         {/* 하단 버튼 */}
                         <Stack direction="row" spacing={1.5} justifyContent="flex-end">
                             <Button variant="outlined" startIcon={<CancelIcon />} onClick={() => navigate('/freeboard')}
-                                sx={{ borderRadius: '10px', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-2)', textTransform: 'none', '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.03)' } }}>
+                                sx={{ borderRadius: '10px', borderColor: 'rgba(var(--tn-fg-rgb), 0.1)', color: 'var(--tn-text-2)', textTransform: 'none', '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)' } }}>
                                 {t('board.cancel')}
                             </Button>
                             <Button variant="contained" startIcon={<SaveIcon />} onClick={handleSubmit}
@@ -403,7 +403,7 @@ const FreeBoardRegister = () => {
 
             {/* YouTube Dialog */}
             <Dialog open={openYoutubeDialog} onClose={() => setOpenYoutubeDialog(false)}
-                PaperProps={{ sx: { bgcolor: '#111116', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '16px', color: '#f4f4f5' } }}>
+                PaperProps={{ sx: { bgcolor: 'var(--tn-panel)', border: '1px solid rgba(var(--tn-fg-rgb), 0.08)', borderRadius: '16px', color: 'var(--tn-text)' } }}>
                 <Box sx={{ px: 3, pt: 3, pb: 1 }}>
                     <Typography fontWeight={700} fontSize="1.05rem" mb={2}>{t('board.yt_title')}</Typography>
                     <TextField
@@ -413,9 +413,9 @@ const FreeBoardRegister = () => {
                         sx={{
                             mb: 2,
                             '& .MuiOutlinedInput-root': {
-                                bgcolor: 'rgba(255,255,255,0.04)', borderRadius: '10px', color: '#f4f4f5',
-                                '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-                                '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.22)' },
+                                bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)', borderRadius: '10px', color: 'var(--tn-text)',
+                                '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+                                '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.22)' },
                                 '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
                             },
                             '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },

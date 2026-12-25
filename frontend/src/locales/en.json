@@ -646,8 +646,8 @@
       "name": "Command drills",
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     },
-    "theme_light": "Read in light mode",
-    "theme_dark": "Read in dark mode",
+    "theme_light": "Light mode",
+    "theme_dark": "Dark mode",
     "paths": {
       "name": "Learning paths",
       "desc": "Ordered articles, runbooks and drills by topic"

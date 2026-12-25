@@ -71,7 +71,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>try{if(localStorage.getItem('tn.theme')==='light'&&/^\/(learn|playbook|drill|tools|cert|search|rules|my|paths)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
+    <script>try{var t=localStorage.getItem('tn.theme');if((t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))&&!/^\/(play|games|forge|chat|fruit-ai|lotto|admin)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

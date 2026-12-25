@@ -20,11 +20,11 @@ const BACKEND_API_BASE_URL = '';
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
   '& .MuiOutlinedInput-root': {
-    bgcolor: 'rgba(255,255,255,0.04)',
+    bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
     borderRadius: '10px',
-    color: '#f4f4f5',
-    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.25)' },
+    color: 'var(--tn-text)',
+    '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+    '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)' },
     '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
   },
   '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },
@@ -209,7 +209,7 @@ const JoinPage = () => {
             </Box>
             <Typography
               component="h1" variant="h4" fontWeight={800}
-              sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', mb: 1, fontSize: { xs: '1.8rem', md: '2rem' } }}
+              sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', mb: 1, fontSize: { xs: '1.8rem', md: '2rem' } }}
             >
               {t('auth.create_account')}
             </Typography>
@@ -223,8 +223,8 @@ const JoinPage = () => {
             sx={{
               p: { xs: 3, md: 4 },
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.07)',
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+              bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)',
               backdropFilter: 'blur(8px)',
             }}
           >
@@ -281,7 +281,7 @@ const JoinPage = () => {
                 endIcon={!loading.submit && <ArrowForwardIcon />}
                 sx={{
                   py: 1.6, borderRadius: '10px',
-                  bgcolor: isSubmitDisabled ? 'rgba(255,255,255,0.06)' : 'var(--tn-tape)',
+                  bgcolor: isSubmitDisabled ? 'rgba(var(--tn-fg-rgb), 0.06)' : 'var(--tn-tape)',
                   color: isSubmitDisabled ? 'var(--tn-text-3)' : '#000',
                   fontWeight: 700, fontSize: '0.95rem', textTransform: 'none',
                   boxShadow: 'none',
@@ -311,8 +311,8 @@ const JoinPage = () => {
           <Stack direction="row" justifyContent="center" gap={1.5} mt={3} flexWrap="wrap">
             {[t('auth.badge_secure'), t('auth.badge_instant'), t('auth.badge_free')].map(label => (
               <Chip key={label} label={label} size="small" sx={{
-                bgcolor: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(255,255,255,0.07)',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
+                border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
                 color: 'var(--tn-text-3)', fontSize: '0.7rem',
               }} />
             ))}
