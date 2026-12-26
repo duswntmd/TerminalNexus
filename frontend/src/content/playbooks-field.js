@@ -197,7 +197,7 @@ export const FIELD_PLAYBOOKS = [
       'faillock 은 root 에게는 기본으로 적용되지 않습니다(even_deny_root 를 넣어야 적용). 점검 항목이 root 포함인지 확인합니다.',
       '/etc/profile 에 직접 넣은 TMOUT 과 profile.d 의 값이 다르면 나중에 읽힌 값이 남습니다. grep -r TMOUT /etc/profile /etc/profile.d /etc/bashrc 로 한 곳만 남깁니다.',
     ],
-    related: { learn: ['ssh-hardening', 'linux-user-group-sudo', 'sed-config-edit', 'selinux-basics-fix-not-disable'], tools: [] },
+    related: { learn: ['ssh-hardening', 'linux-user-group-sudo', 'sed-config-edit', 'selinux-basics-fix-not-disable'], tools: ['sshd'] },
   },
 
   {
@@ -1026,7 +1026,7 @@ export const FIELD_PLAYBOOKS = [
       'Ubuntu 24.04 는 ssh.socket 이 포트를 정하므로 systemctl daemon-reload 와 ssh.socket 재시작이 필요합니다.',
       '포트 변경은 자동 스캔을 줄일 뿐 보안 대책은 아닙니다. 키 로그인과 접속 IP 제한을 함께 둡니다.',
     ],
-    related: { learn: ['ssh-hardening', 'linux-firewall-basics', 'selinux-basics-fix-not-disable'], tools: ['ports'] },
+    related: { learn: ['ssh-hardening', 'linux-firewall-basics', 'selinux-basics-fix-not-disable'], tools: ['sshd', 'ports'] },
   },
 
   {

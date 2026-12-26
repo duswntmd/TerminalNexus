@@ -222,7 +222,7 @@ export const COMMANDS = [
     tip: '애플리케이션은 /etc/hosts 를 먼저 보지만 dig 는 DNS 만 봅니다. 앱이 보는 결과는 `getent hosts` 로 확인하세요.', see: ['curl', 'ping'] },
   { name: 'ssh', cat: 'net', summary: '원격 서버에 안전하게 접속합니다.', syntax: 'ssh [옵션] 사용자@서버',
     ex: [['ssh -p 2222 admin@192.0.2.10', '포트 지정 접속'], ['ssh-keygen -t ed25519 && ssh-copy-id admin@192.0.2.10', '키 만들고 서버에 등록'], ['ssh -J jump@192.0.2.5 admin@10.0.0.10', '점프 서버 거쳐 접속'], ['sshd -t', 'sshd 설정 문법 검사 (재시작 전 필수)']],
-    tip: 'sshd 설정을 바꾼 뒤엔 `sshd -t` 로 검사하고, 지금 세션은 닫지 말고 새 창으로 접속이 되는지 확인한 다음 끊으세요.', see: ['scp', 'rsync'] },
+    tip: 'sshd 설정을 바꾼 뒤엔 `sshd -t` 로 검사하고, 지금 세션은 닫지 말고 새 창으로 접속이 되는지 확인한 다음 끊으세요.', see: ['scp', 'rsync'], tool: 'sshd' },
   { name: 'scp', cat: 'net', summary: 'SSH 로 파일을 복사합니다.', syntax: 'scp [옵션] 원본 대상',
     ex: [['scp app.tar.gz admin@192.0.2.10:/tmp/', '내 파일을 서버로'], ['scp -P 2222 admin@192.0.2.10:/var/log/messages .', '서버 파일을 여기로 (포트는 대문자 P)'], ['scp -r conf/ admin@192.0.2.10:/etc/app/', '폴더째']],
     tip: '큰 파일이나 끊길 수 있는 전송은 이어받기가 되는 `rsync -P` 가 낫습니다.', see: ['rsync', 'ssh'], tool: 'transfer' },

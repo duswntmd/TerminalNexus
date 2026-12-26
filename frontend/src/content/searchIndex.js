@@ -7,7 +7,7 @@ import { PLAYBOOKS } from './playbooks.js';
 import { DRILLS } from './drills.js';
 import { COMMANDS } from './commands.js';
 
-export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
+export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'sshd', 'compose', 'transfer'];
 
 const blockText = (b) => {
   if (b.h) return b.h;

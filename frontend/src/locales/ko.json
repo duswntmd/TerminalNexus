@@ -1243,6 +1243,40 @@
       ],
       "unit_label": "서비스 이름"
     },
+    "sshd": {
+      "name": "sshd_config 보안 점검",
+      "desc": "sshd_config(또는 sshd -T 출력)를 붙여 넣으면 root 접속·세션 타임아웃·약한 암호 같은 항목을 양호·취약으로 판정하고 고칠 설정 조각과 적용 명령을 만들어요.",
+      "input": "sshd_config 내용 (sudo cat /etc/ssh/sshd_config, 실제 적용값은 sudo sshd -T)",
+      "privacy": "붙여 넣은 내용은 브라우저 안에서만 읽고 어디에도 보내지 않습니다.",
+      "s_bad": "취약",
+      "s_warn": "확인",
+      "s_ok": "양호",
+      "s_info": "참고",
+      "default": "기본값",
+      "line": "행",
+      "effective": "sshd -T 출력으로 보여서 실제 적용값으로 판정했습니다.",
+      "include_first": "맨 위에 Include {{path}} 가 있습니다. sshd 는 처음 나온 값을 쓰므로 그 폴더 파일의 값이 이 본문보다 우선합니다. 그 파일들도 함께 보거나, sudo sshd -T 출력을 붙여 넣으면 실제 적용값으로 판정합니다.",
+      "include_late": "Include {{path}} 가 설정 중간에 있습니다. 그보다 위에 쓴 값이 이기고, 아래 값은 그 폴더 파일에 같은 키가 있으면 무시됩니다.",
+      "dupes": "같은 키가 두 번 나옵니다. 처음 값만 적용됩니다: {{list}}",
+      "match": "{{n}}행부터 Match 블록입니다. 조건부 설정이라 점검은 그 위 전역 설정만 봤습니다.",
+      "snippet": "고칠 항목 설정 조각",
+      "apply": "적용 순서",
+      "note": "판정 기준은 Rocky·RHEL 9 기본값과 주요정보통신기반시설 점검에서 자주 보는 항목입니다. 기관마다 기준이 다르니 점검표와 맞춰 보세요. 비밀번호 로그인 끄기·AllowGroups 는 잠기기 쉬워 자동 조각에 넣지 않았습니다.",
+      "guide": [
+        {
+          "q": "고쳤는데 그대로예요.",
+          "a": "RHEL 9 는 sshd_config 맨 위에 Include /etc/ssh/sshd_config.d/*.conf 가 있어서 그 폴더 파일의 값이 먼저 적용됩니다. 예를 들어 01-permitrootlogin.conf 에 yes 가 있으면 본문에 no 를 써도 소용없습니다. sudo sshd -T | grep -i 키이름 으로 실제 적용값을 확인하세요."
+        },
+        {
+          "q": "적용하다 접속이 끊길까 봐 걱정돼요.",
+          "a": "지금 터미널은 그대로 두고 sudo sshd -t 로 문법을 검사한 뒤 reload 합니다. reload 는 이미 붙은 세션을 끊지 않습니다. 새 터미널로 접속이 되는지 확인한 다음에 기존 세션을 닫으세요. 가능하면 iLO·vCenter 콘솔도 열어 둡니다."
+        },
+        {
+          "q": "Ciphers 를 직접 써야 하나요?",
+          "a": "RHEL 8·9 는 시스템 암호 정책(update-crypto-policies)이 SSH·TLS 를 함께 정합니다. sshd_config 에 Ciphers 를 직접 쓰면 정책보다 우선해 나중에 관리가 어려워집니다. 보통은 update-crypto-policies --set DEFAULT 또는 FUTURE 로 맞춥니다."
+        }
+      ]
+    },
     "compose": {
       "name": "docker run → compose 변환",
       "desc": "docker run 명령을 붙여 넣으면 docker compose용 compose.yaml로 바꿔 줘요. 포트, 볼륨, 환경 변수, 재시작, 네트워크, 헬스 체크까지.",

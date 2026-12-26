@@ -1249,6 +1249,40 @@
       ],
       "unit_label": "Service name"
     },
+    "sshd": {
+      "name": "sshd_config security check",
+      "desc": "Paste sshd_config (or sshd -T output) to grade root login, session timeout, weak ciphers and more, with a fix snippet and apply commands.",
+      "input": "sshd_config contents (sudo cat /etc/ssh/sshd_config, effective values: sudo sshd -T)",
+      "privacy": "Your input is read only in the browser and never sent anywhere.",
+      "s_bad": "Weak",
+      "s_warn": "Review",
+      "s_ok": "Good",
+      "s_info": "Info",
+      "default": "default",
+      "line": "",
+      "effective": "Looks like sshd -T output, so these are effective values.",
+      "include_first": "Include {{path}} comes first. sshd uses the first value it sees, so files there override this file. Check them too, or paste sudo sshd -T output.",
+      "include_late": "Include {{path}} is in the middle. Values above it win; values below lose to the same keys in those files.",
+      "dupes": "Duplicate keys. Only the first value applies: {{list}}",
+      "match": "Match block starts at line {{n}}. Only global settings above it were checked.",
+      "snippet": "Fix snippet",
+      "apply": "Apply steps",
+      "note": "Based on Rocky/RHEL 9 defaults and common Korean infrastructure audit items. Disabling password login and AllowGroups are left out of the snippet because they can lock you out. Explanations are in Korean.",
+      "guide": [
+        {
+          "q": "I changed it but nothing happened.",
+          "a": "RHEL 9 includes /etc/ssh/sshd_config.d/*.conf at the top, so those files win. Check effective values with sudo sshd -T."
+        },
+        {
+          "q": "Will I get locked out?",
+          "a": "Keep your session open, run sudo sshd -t, then reload. Reload does not drop existing sessions. Test a new login before closing the old one."
+        },
+        {
+          "q": "Should I set Ciphers directly?",
+          "a": "On RHEL 8/9, update-crypto-policies controls SSH and TLS together. Setting Ciphers in sshd_config overrides it and is harder to maintain."
+        }
+      ]
+    },
     "compose": {
       "name": "docker run → compose converter",
       "desc": "Paste a docker run command and get a compose.yaml for docker compose: ports, volumes, environment, restart, networks and health checks.",
