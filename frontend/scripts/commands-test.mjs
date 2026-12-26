@@ -63,7 +63,7 @@ check(chips.join() === 'pvs,lvextend,df', `단계 명령 칩: vgs 는 pvs 항목
     check(!/command not found/.test(out), `${c.name}: 셸에서 "${cmd}" 가 command not found`);
   }
   check(n >= 80, `셸에서 쳐 볼 수 있는 예시가 충분함 (${n})`);
-  check(!runnableInShell('cat > a <<EOF', SHELL_COMMANDS) && !runnableInShell('awk 1 f', SHELL_COMMANDS), '여러 줄·셸에 없는 명령은 제외');
+  check(!runnableInShell('cat > a <<EOF', SHELL_COMMANDS) && !runnableInShell('rsync -av a b', SHELL_COMMANDS), '여러 줄·셸에 없는 명령은 제외');
 }
 
 // 검색
