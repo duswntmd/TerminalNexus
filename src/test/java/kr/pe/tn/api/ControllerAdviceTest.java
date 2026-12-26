@@ -25,6 +25,8 @@ class ControllerAdviceTest {
         @GetMapping("/t/throttle") void throttle() { throw new WriteThrottle.TooManyWritesException(12, "글은 30초에 한 번"); }
         @GetMapping("/t/status") void st() { throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "토큰"); }
         @GetMapping("/t/bad") void bad() { throw new IllegalArgumentException("잘못된 값"); }
+        record In(@jakarta.validation.constraints.Max(value = 10, message = "10 이하") int n) {}
+        @org.springframework.web.bind.annotation.PostMapping("/t/valid") void valid(@jakarta.validation.Valid @org.springframework.web.bind.annotation.RequestBody In in) {}
         @GetMapping("/t/crash") void crash() { throw new RuntimeException("SQL syntax error near 'users' table secret"); }
     }
 
@@ -37,6 +39,10 @@ class ControllerAdviceTest {
                 .andExpect(content().string(containsString("30초")));
         mvc.perform(get("/t/status")).andExpect(status().isUnauthorized());
         mvc.perform(get("/t/bad")).andExpect(status().isBadRequest()).andExpect(content().string(containsString("잘못된 값")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/t/valid").contentType("application/json").content("{\"n\":99}"))
+                .andExpect(status().isBadRequest()).andExpect(content().string(containsString("10 이하")));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/t/valid").contentType("application/json").content("{oops"))
+                .andExpect(status().isBadRequest());
         mvc.perform(get("/t/crash")).andExpect(status().isInternalServerError())
                 .andExpect(content().string(not(containsString("SQL"))));
     }

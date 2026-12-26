@@ -58,6 +58,8 @@ HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referre
 - 예외 처리기는 이 클래스 하나입니다(예전에는 두 클래스로 나뉘어 어느 쪽이 먼저 잡을지 정해지지 않았음).
 - 500 응답에는 예외 메시지를 싣지 않고 로그에만 남깁니다. SQL 오류·클래스 이름 같은 내부 정보가 밖으로 나가지 않게 합니다.
 - 권한 없음은 403, 글쓰기 제한은 429, refresh 토큰 문제는 401 입니다(예전에는 모두 500 으로 나가던 것).
+- @Valid 실패는 400 과 첫 항목 안내 문구, JSON 형식 오류는 400 입니다.
+- `server.error.include-message=never`: 처리기 밖(필터 등)에서 난 오류도 메시지를 내보내지 않습니다. `spring.jpa.show-sql=false`: 모든 SQL 을 로그에 찍지 않습니다(라즈베리파이 디스크·성능).
 - 시험: `src/test/java/kr/pe/tn/api/ControllerAdviceTest.java`
 
 ## 알고 있는 한계

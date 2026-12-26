@@ -50,6 +50,19 @@ public class CustomControllerAdvice {
         return body(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** @Valid 검사 실패 (400) — 첫 항목의 안내 문구 */
+    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, String>> handleInvalid(org.springframework.web.bind.MethodArgumentNotValidException ex) {
+        var fe = ex.getBindingResult().getFieldError();
+        return body(HttpStatus.BAD_REQUEST, fe != null && fe.getDefaultMessage() != null ? fe.getField() + ": " + fe.getDefaultMessage() : "입력값을 확인해 주세요.");
+    }
+
+    /** 본문이 JSON 이 아니거나 형식이 틀림 (400) */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadable(org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        return body(HttpStatus.BAD_REQUEST, "요청 형식이 잘못되었습니다.");
+    }
+
     /** 글·댓글을 너무 빨리 쓸 때 (429 + Retry-After) */
     @ExceptionHandler(WriteThrottle.TooManyWritesException.class)
     public ResponseEntity<Map<String, String>> handleTooManyWrites(WriteThrottle.TooManyWritesException ex) {
