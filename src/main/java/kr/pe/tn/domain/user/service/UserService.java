@@ -62,6 +62,11 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
     @Transactional
     public Long addUser(UserRequestDTO dto) {
 
+        AccountRules.checkUsername(dto.getUsername());
+        AccountRules.checkPassword(dto.getPassword());
+        AccountRules.checkEmail(dto.getEmail());
+        dto.setNickname(AccountRules.cleanNickname(dto.getNickname()));
+
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("이미 유저가 존재합니다.");
         }
@@ -113,6 +118,10 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
         UserEntity entity = userRepository.findByUsernameAndIsLockAndIsSocial(dto.getUsername(), false, false)
                 .orElseThrow(() -> new UsernameNotFoundException(dto.getUsername()));
 
+        // 닉네임을 바꿀 때만 규칙 확인 (예전 규칙으로 만든 닉네임은 그대로 둠)
+        if (!entity.getNickname().equals(dto.getNickname())) dto.setNickname(AccountRules.cleanNickname(dto.getNickname()));
+        AccountRules.checkEmail(dto.getEmail());
+
         // 닉네임 중복 확인 (기존 닉네임과 다를 경우에만)
         if (!entity.getNickname().equals(dto.getNickname()) && userRepository.existsByNickname(dto.getNickname())) {
             throw new IllegalArgumentException("이미 존재하는 닉네임입니다.");
@@ -120,6 +129,7 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
 
         // 비밀번호 변경 로직 (입력된 경우)
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            AccountRules.checkPassword(dto.getPassword());
 
             // 현재 비밀번호 검증 (소셜 로그인이 아닐 경우)
             if (!entity.getIsSocial()) {

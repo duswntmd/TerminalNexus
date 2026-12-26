@@ -107,7 +107,7 @@ const JoinPage = () => {
 
   const handleSignUp = async () => {
     const { username, password, nickname, email } = formData;
-    if (username.length < 4 || password.length < 4 || !nickname || !email) {
+    if (username.length < 4 || password.length < 8 || !nickname || !email) {
       setErrorMsg(t('auth.fill_all')); return;
     }
     if (validity.username !== true || validity.nickname !== true) {
@@ -120,7 +120,11 @@ const JoinPage = () => {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "include", body: JSON.stringify(formData),
       });
-      if (!res.ok) throw new Error('signup failed');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setErrorMsg(body.message || t('auth.signup_error'));
+        return;
+      }
       alert(t('auth.signup_done'));
       navigate("/login");
     } catch {
@@ -132,7 +136,7 @@ const JoinPage = () => {
 
   const isError = (v) => v === false || v === "server_error" || v === "network_error";
   const isSubmitDisabled = loading.submit || validity.username !== true || validity.nickname !== true
-    || formData.password.length < 4 || !formData.email;
+    || formData.password.length < 8 || !formData.email;
 
   const getHelper = (field) => {
     if (field === 'username') {
@@ -242,8 +246,8 @@ const JoinPage = () => {
                 fullWidth label={t('auth.password')} name="password"
                 type="password" value={formData.password} onChange={handleChange}
                 autoComplete="new-password"
-                helperText={formData.password.length > 0 && formData.password.length < 4 ? t('auth.min4') : ""}
-                error={formData.password.length > 0 && formData.password.length < 4}
+                helperText={formData.password.length > 0 && formData.password.length < 8 ? t('auth.pw_min8') : ""}
+                error={formData.password.length > 0 && formData.password.length < 8}
                 sx={darkInput}
               />
               <TextField

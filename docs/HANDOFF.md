@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-27 dev: 가입 입력 규칙 AccountRules(예전 @Size 는 그룹 누락으로 안 돌던 것), 가입 화면 비밀번호 8자·서버 문구 표시
   - 12-27 dev: 채팅 방어 — 비로그인 연결 발신·입장 차단, 없는 방 차단, 500자, 1초·600/시간, type 강제 CHAT
   - 12-27 dev: 계정별 글쓰기 제한 WriteThrottle(글 30초·20/시간, 댓글 5초·120/시간, 429)
   - 12-27 dev: /tools/systemd 에 유닛 파일 점검(checkUnit, scripts/systemd-check-test.mjs), 연습 화면 색 클래스 보강

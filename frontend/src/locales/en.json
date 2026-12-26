@@ -504,7 +504,8 @@
     "badge_secure": "🔒 Secure connection",
     "badge_instant": "⚡ Instant activation",
     "badge_free": "🆓 Free",
-    "locked": "Too many failed logins. This account is locked for {{min}} min."
+    "locked": "Too many failed logins. This account is locked for {{min}} min.",
+    "pw_min8": "Use at least 8 characters."
   },
   "linux": {
     "title": "Rocky Linux 9.6 Lab Terminal",
