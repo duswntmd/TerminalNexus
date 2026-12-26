@@ -598,6 +598,29 @@ export const DRILLS = [
       { cmd: "awk '$9 == 404 {n++} END {print n}' /var/log/sample/access.log", desc: '404 개수만 숫자로', why: 'END 블록은 마지막 줄을 다 읽은 뒤 한 번 실행됩니다. 모니터링 스크립트에 숫자 하나로 넘길 때 씁니다.', blanks: ['END'] },
     ],
   },
+  {
+    slug: 'backup-script-cron',
+    date: '2026-12-26',
+    title: '설정 백업 스크립트 만들고 cron 에 등록하기: tar·date·find -mtime·crontab (실제 셸)',
+    desc: '/etc 를 날짜 붙인 tar.gz 로 묶는 스크립트를 만들고, 7일 지난 백업은 지우게 한 뒤, 손으로 한 번 돌려 확인하고 매일 새벽 cron 에 등록합니다. 묶음을 풀어 복원이 되는지까지 봅니다.',
+    area: 'service',
+    shell: true,
+    related: { playbook: 'mysql-dump-restore', learn: ['tar-gzip-guide', 'mysql-backup-cron'], tools: ['cron'] },
+    steps: [
+      { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
+      { cmd: 'mkdir -p /backup', desc: '백업 폴더 만들기', why: '실무에서는 OS 와 다른 디스크(또는 NFS)에 둡니다. 같은 디스크면 디스크가 죽을 때 백업도 같이 사라집니다.' },
+      { cmd: 'date +%F', desc: '파일 이름에 붙일 날짜 형식 보기', why: '%F 는 2026-12-26 처럼 연-월-일입니다. 이름순 정렬이 곧 날짜순이 됩니다.', blanks: ['+%F'] },
+      { cmd: "echo '#!/bin/bash' > /root/backup.sh", desc: '스크립트 첫 줄 (어떤 셸로 실행할지)', why: '> 는 새로 쓰고, 다음 줄부터는 >> 로 덧붙입니다.' },
+      { cmd: "echo 'tar czf /backup/etc-$(date +%F).tar.gz -C / etc' >> /root/backup.sh", desc: '/etc 를 날짜 붙여 묶는 줄', why: '작은따옴표 안의 $(date) 는 지금 바뀌지 않고 글자 그대로 들어갑니다. -C / etc 는 / 로 들어가 etc 를 묶으라는 뜻이라 "Removing leading /" 경고 없이 etc/... 경로로 담깁니다.', blanks: ['czf', '$(date +%F)'] },
+      { cmd: "echo 'find /backup -name \"etc-*.tar.gz\" -mtime +7 -delete' >> /root/backup.sh", desc: '7일 지난 백업 지우는 줄', why: '이 줄이 없으면 언젠가 백업 디스크가 꽉 찹니다. -delete 는 맨 뒤에 둡니다(앞에 두면 조건보다 먼저 지움).', blanks: ['-mtime +7', '-delete'] },
+      { cmd: 'chmod 700 /root/backup.sh', desc: 'root 만 읽고 실행하게', why: '백업 스크립트에는 DB 비밀번호 같은 값이 들어가기 쉽습니다.' },
+      { cmd: '/root/backup.sh', desc: '손으로 한 번 실행', why: 'cron 에 넣기 전에 반드시 직접 돌려 봅니다. 여기서 안 되면 새벽에도 안 됩니다.', alt: ['bash /root/backup.sh'] },
+      { cmd: 'tar tzf /backup/etc-$(date +%F).tar.gz | head -5', desc: '묶음 안에 무엇이 들었나', why: '파일이 생겼다고 백업이 된 것이 아닙니다. 안을 열어 봐야 합니다.', blanks: ['tzf'] },
+      { cmd: 'mkdir -p /tmp/restore && tar xzf /backup/etc-$(date +%F).tar.gz -C /tmp/restore && ls /tmp/restore/etc | head -5', desc: '다른 곳에 풀어 복원 시험', why: '복원해 본 적 없는 백업은 백업이 아닙니다. 원래 자리(/)에 바로 풀면 지금 설정을 덮어쓰니 -C 로 다른 폴더에 풉니다.', blanks: ['-C /tmp/restore'] },
+      { cmd: 'echo "0 2 * * * /root/backup.sh >> /var/log/backup.log 2>&1" | crontab -', desc: '매일 새벽 2시에 실행 등록', why: '분 시 일 월 요일 순서입니다. 출력과 오류를 로그로 남겨야 실패했을 때 이유를 압니다. crontab - 는 기존 목록을 덮어쓰니 이미 있으면 crontab -l 로 먼저 확인합니다.', blanks: ['0 2 * * *', '2>&1'] },
+      { cmd: 'crontab -l', desc: '등록 확인' },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);

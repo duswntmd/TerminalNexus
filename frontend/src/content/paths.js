@@ -19,6 +19,7 @@ export const PATHS = [
       ['learn', 'load-average-vmstat', 'load 와 vmstat 숫자 읽는 법'],
       ['playbook', 'server-slow-triage', '느리다는 연락을 받았을 때 가르는 순서'],
       ['drill', 'slow-server-triage', '부하를 걸어 두고 직접 범인 잡기'],
+      ['drill', 'backup-script-cron', '설정 백업을 자동으로, 복원까지 시험'],
     ],
   },
   {

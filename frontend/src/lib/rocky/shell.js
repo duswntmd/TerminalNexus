@@ -5,7 +5,7 @@
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
 import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
-import { installText } from './textops.js';
+import { installText, installTar } from './textops.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -38,7 +38,7 @@ export const HELP = [
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start)'],
-  ['디스크/마운트', 'mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['디스크/마운트', 'tar mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
@@ -214,6 +214,19 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     let cur = '', q = null, has = false, globOk = true;
     const push = () => { if (has) toks.push({ t: 'w', v: cur, g: globOk }); cur = ''; has = false; globOk = true; };
     const expand = (i) => {
+      if (line[i + 1] === '(' && line[i + 2] !== '(') {
+        // $(명령): 안쪽을 실행해 출력으로 바꾼다 (괄호 짝·따옴표 고려, 3단계까지)
+        let depth = 0; let qq = null; let end = -1;
+        for (let k = i + 1; k < line.length; k++) {
+          const ch = line[k];
+          if (qq) { if (ch === qq) qq = null; continue; }
+          if (ch === "'" || ch === '"') { qq = ch; continue; }
+          if (ch === '(') depth++;
+          if (ch === ')' && --depth === 0) { end = k; break; }
+        }
+        if (end < 0) return [null, 0];
+        return [substitute(line.slice(i + 2, end)), end - i + 1];
+      }
       const m = line.slice(i).match(/^\$(\?|\{(\w+)\}|(\w+))/);
       if (!m) return [null, 0];
       const name = m[1] === '?' ? '?' : (m[2] || m[3]);
@@ -242,6 +255,16 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (q) return { error: 'syntax error: unexpected end of file (따옴표가 닫히지 않았어요)' };
     push();
     return { toks };
+  }
+  let substDepth = 0;
+  function substitute(inner) {
+    if (substDepth >= 3) return '';
+    substDepth++;
+    try {
+      const r = run(inner, true, 1);
+      return r.lines.filter((l) => !(l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err'))
+        .map((l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((x) => x.t).join('') : l.t)).join('\n').replace(/\n+$/, '');
+    } finally { substDepth--; }
   }
   function envGet(n) {
     const u = cur();
@@ -324,7 +347,14 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (fl.has('o')) o.push('GNU/Linux');
     return R([o.join(' ')]);
   };
-  C.date = () => R([dateStr()]);
+  C.date = (a = []) => {
+    const f = a.find((x) => x.startsWith('+'));
+    if (!f) return R([dateStr()]);
+    const d = kst(); const p2 = (n) => String(n).padStart(2, '0');
+    const map = { Y: d.getUTCFullYear(), y: p2(d.getUTCFullYear() % 100), m: p2(d.getUTCMonth() + 1), d: p2(d.getUTCDate()), H: p2(d.getUTCHours()), M: p2(d.getUTCMinutes()), S: p2(d.getUTCSeconds()), s: Math.floor(Date.now() / 1000), Z: 'KST', z: '+0900', '%': '%' };
+    map.F = `${map.Y}-${map.m}-${map.d}`; map.T = `${map.H}:${map.M}:${map.S}`; map.D = `${map.m}/${map.d}/${map.y}`;
+    return R([f.slice(1).replace(/%(.)/g, (m0, k) => (k in map ? String(map[k]) : m0))]);
+  };
   C.uptime = () => R([` ${kst().toISOString().slice(11, 19)} up ${uptimeStr()},  1 user,  load average: 0.00, 0.01, 0.05`]);
   C.w = () => R([...C.uptime().out, 'USER     TTY        LOGIN@   IDLE   JCPU   PCPU WHAT', `${pad(S.base, 8)} pts/0      09:00    0.00s  0.03s  0.00s w`]);
   C.who = () => R([`${pad(S.base, 8)} pts/0        2026-10-28 09:00 (192.168.10.2)`]);
@@ -601,27 +631,55 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     const k = total(n);
     return R([`${fl.has('h') ? (k >= 1024 ? (k / 1024).toFixed(1) + 'M' : k + 'K') : k}\t${t}`]);
   };
+  // find: -name·-iname·-type·-maxdepth·-mtime/-mmin(체험판 파일은 모두 방금 바뀐 것으로 봄)·-size·-perm·-delete·-print
   C.find = (a) => {
     let start = '.'; let i = 0;
     if (a[0] && !a[0].startsWith('-')) { start = a[0]; i = 1; }
-    let name = null, type = null, iname = false;
+    let name = null, type = null, iname = false, maxd = Infinity, del = false, age = null, size = null, perm = null;
     for (; i < a.length; i++) {
       if (a[i] === '-name' || a[i] === '-iname') { iname = a[i] === '-iname'; name = a[++i]; }
       else if (a[i] === '-type') type = a[++i];
+      else if (a[i] === '-maxdepth') maxd = +a[++i];
+      else if (a[i] === '-mtime' || a[i] === '-mmin') age = a[++i] || '';
+      else if (a[i] === '-size') size = a[++i] || '';
+      else if (a[i] === '-perm') perm = a[++i] || '';
+      else if (a[i] === '-delete') del = true;
     }
     const re = name ? new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', iname ? 'i' : '') : null;
-    const out = []; const err = [];
-    const walk = (parts, label) => {
+    const unit = { c: 1, k: 1024, M: 1048576, G: 1073741824 };
+    const sizeOk = (n) => {
+      if (!size) return true;
+      const m = size.match(/^([+-]?)(\d+)([ckMG]?)$/); if (!m) return true;
+      const bytes = n.type === 'dir' ? 4096 : n.size || (n.content || '').length;
+      const lim = +m[2] * (unit[m[3]] || 512);
+      return m[1] === '+' ? bytes > lim : m[1] === '-' ? bytes < lim : Math.ceil(bytes / (unit[m[3]] || 512)) === +m[2];
+    };
+    const ageOk = () => !age || age.startsWith('-') || age === '0'; // 모두 방금 만든 파일: +N 은 해당 없음
+    const permOk = (n) => {
+      if (!perm) return true;
+      const want = perm.replace(/^[-/]/, ''); const have = (n.mode || '').padStart(4, '0');
+      if (!/^\d+$/.test(want)) return true;
+      const w = want.padStart(4, '0');
+      return perm.startsWith('-') ? [...w].every((d, k) => (parseInt(have[k], 8) & parseInt(d, 8)) === parseInt(d, 8)) : have.endsWith(want);
+    };
+    const out = []; const err = []; const gone = [];
+    const walk = (parts, label, depth) => {
       const n = getNode(parts); if (!n) { err.push(`find: '${label}': No such file or directory`); return; }
       const base = parts[parts.length - 1] || '/';
-      if ((!re || re.test(base)) && (!type || (type === 'd' ? n.type === 'dir' : n.type !== 'dir'))) out.push(label);
-      if (n.type === 'dir') {
+      const hit = (!re || re.test(base)) && (!type || (type === 'd' ? n.type === 'dir' : n.type !== 'dir')) && sizeOk(n) && ageOk() && permOk(n);
+      if (hit) (del ? gone : out).push([parts, label, n]);
+      if (n.type === 'dir' && depth < maxd) {
         if (!canRead(n)) { err.push(`find: '${label}': Permission denied`); return; }
-        Object.keys(n.children).sort().forEach((c) => walk([...parts, c], (label === '/' ? '' : label) + '/' + c));
+        Object.keys(n.children).sort().forEach((ch) => walk([...parts, ch], (label === '/' ? '' : label) + '/' + ch, depth + 1));
       }
     };
-    walk(resolve(start), start.replace(/\/$/, '') || '/');
-    return { out, err, code: err.length ? 1 : 0 };
+    walk(resolve(start), start.replace(/\/$/, '') || '/', 0);
+    for (const [parts, label, n] of gone.reverse()) {
+      if (n.type === 'dir' && Object.keys(n.children).length) { err.push(`find: cannot delete '${label}': Directory not empty`); continue; }
+      if (!canWriteDir(parts.slice(0, -1))) { err.push(`find: cannot delete '${label}': Permission denied`); continue; }
+      delete getNode(parts.slice(0, -1)).children[parts[parts.length - 1]];
+    }
+    return { out: out.map(([, l]) => l), err, code: err.length ? 1 : 0 };
   };
   C.tree = (a) => {
     const t = a.find((x) => !x.startsWith('-')) || '.'; const n = getNode(resolve(t));
@@ -1079,6 +1137,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
   installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
+  installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
 
   // ---------- 실행기 ----------

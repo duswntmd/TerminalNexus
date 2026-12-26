@@ -288,3 +288,70 @@ export const sampleAccessLog = () => {
   }
   return out.join('\n');
 };
+
+/** tar: c(묶기)·t(목록)·x(풀기), z·j·J·v·f, -C 폴더. 묶음 파일 노드의 archive 에 [경로, 노드 복사본] 을 담는다 */
+export function installTar(ctx) {
+  const { C, R, E, getNode, resolve, mkdirp, now, canRead, curUser } = ctx;
+  const clone = (n) => JSON.parse(JSON.stringify(n));
+  const sizeOf = (n) => (n.type === 'dir' ? Object.values(n.children || {}).reduce((s, x) => s + sizeOf(x), 0) : n.size || (n.content || '').length);
+  const walk = (node, rel, out) => {
+    out.push([rel + (node.type === 'dir' ? '/' : ''), node]);
+    if (node.type === 'dir') Object.keys(node.children || {}).sort().forEach((k) => walk(node.children[k], `${rel}/${k}`, out));
+  };
+  C.tar = (a) => {
+    let mode = null; let v = false; let file = null; let dir = null; const paths = [];
+    const args = [...a];
+    if (args[0] && /^[a-zA-Z]+$/.test(args[0]) && /[ctx]/.test(args[0])) args[0] = `-${args[0]}`; // tar czf 처럼 - 없이
+    for (let i = 0; i < args.length; i++) {
+      const x = args[i];
+      if (x === '-C') { dir = args[++i]; continue; }
+      if (/^--/.test(x)) continue;
+      if (/^-[a-zA-Z]+$/.test(x)) {
+        for (const ch of x.slice(1)) {
+          if ('ctx'.includes(ch)) mode = ch;
+          else if (ch === 'v') v = true;
+          else if (ch === 'f') file = args[++i];
+        }
+        continue;
+      }
+      paths.push(x);
+    }
+    if (!mode) return E(["tar: You must specify one of the '-Acdtrux', '--delete' or '--test-label' options", "Try 'tar --help' or 'tar --usage' for more information."], 2);
+    if (!file) return E('tar: Refusing to read archive contents from terminal (missing -f option?)', 2);
+    const fileParts = resolve(file);
+    if (mode === 'c') {
+      if (!paths.length) return E('tar: Cowardly refusing to create an empty archive', 2);
+      const entries = []; const err = []; const out = [];
+      let stripped = false;
+      for (const p of paths) {
+        const n = getNode(resolve(dir && !p.startsWith('/') ? `${dir.replace(/\/$/, '')}/${p}` : p));
+        if (!n) { err.push(`tar: ${p}: Cannot stat: No such file or directory`); continue; }
+        if (!canRead(n)) { err.push(`tar: ${p}: Cannot open: Permission denied`); continue; }
+        if (p.startsWith('/')) stripped = true;
+        const list = []; walk(n, p.replace(/^\/+/, '').replace(/\/+$/, ''), list);
+        list.forEach(([rel, node]) => { entries.push([rel, node.type === 'dir' ? { ...clone(node), children: {} } : clone(node)]); if (v) out.push(rel); });
+      }
+      if (!entries.length) return { out: [], err: [...err, 'tar: Exiting with failure status due to previous errors'], code: 2 };
+      const parent = mkdirp(fileParts.slice(0, -1));
+      parent.children[fileParts[fileParts.length - 1]] = { type: 'file', content: '', archive: entries, size: Math.max(512, Math.round(entries.reduce((s, [, n]) => s + sizeOf(n), 0) * 0.3)), mode: '644', owner: curUser(), mtime: now() };
+      return { out, err: [...(stripped ? ["tar: Removing leading `/' from member names"] : []), ...err], code: err.length ? 2 : 0 };
+    }
+    const arc = getNode(fileParts);
+    if (!arc) return E([`tar: ${file}: Cannot open: No such file or directory`, 'tar: Error is not recoverable: exiting now'], 2);
+    if (!arc.archive) return E(['tar: This does not look like a tar archive', 'tar: Exiting with failure status due to previous errors'], 2);
+    if (mode === 't') {
+      return R(arc.archive.map(([rel, n]) => (v ? `${n.type === 'dir' ? 'd' : '-'}rw-r--r-- ${n.owner || 'root'}/${n.owner || 'root'} ${String(sizeOf(n)).padStart(8)} 2026-12-26 10:00 ${rel}` : rel)));
+    }
+    // x: 지금 폴더(또는 -C) 아래에 다시 만든다
+    const base = dir ? resolve(dir) : resolve('.');
+    if (dir && !getNode(base)) return E(`tar: ${dir}: Cannot open: No such file or directory`, 2);
+    const out = [];
+    for (const [rel, n] of arc.archive) {
+      const parts = [...base, ...rel.replace(/\/$/, '').split('/').filter(Boolean)];
+      if (n.type === 'dir') mkdirp(parts);
+      else mkdirp(parts.slice(0, -1)).children[parts[parts.length - 1]] = clone(n);
+      if (v) out.push(rel);
+    }
+    return R(out);
+  };
+}
