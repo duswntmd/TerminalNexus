@@ -53,6 +53,13 @@ HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referre
 - 상태 확인 `/api/health`는 버전·메모리 같은 내부 정보를 내보내지 않습니다.
 - 서비스 워커(`public/sw.js`)는 `/api`, 로그인, 관리자, 업로드 주소를 저장하지 않습니다. 로그인한 사람의 응답이 기기에 남지 않게 하기 위해서입니다.
 
+## 오류 응답 (`api/CustomControllerAdvice.java`)
+
+- 예외 처리기는 이 클래스 하나입니다(예전에는 두 클래스로 나뉘어 어느 쪽이 먼저 잡을지 정해지지 않았음).
+- 500 응답에는 예외 메시지를 싣지 않고 로그에만 남깁니다. SQL 오류·클래스 이름 같은 내부 정보가 밖으로 나가지 않게 합니다.
+- 권한 없음은 403, 글쓰기 제한은 429, refresh 토큰 문제는 401 입니다(예전에는 모두 500 으로 나가던 것).
+- 시험: `src/test/java/kr/pe/tn/api/ControllerAdviceTest.java`
+
 ## 알고 있는 한계
 
 - 로그인 토큰(access·refresh)을 브라우저 localStorage 에 둡니다. 화면에 스크립트를 끼워 넣는 구멍(XSS)이 생기면 토큰을 가져갈 수 있습니다. 그래서 게시글 본문은 DOMPurify 로 거르고(유튜브 삽입만 허용), 화면 코드의 `dangerouslySetInnerHTML` 은 번역 문구에만 씁니다. access 토큰은 1시간, refresh 는 7일이고 refresh 는 쓸 때마다 새로 바꾸며 서버에 기록합니다.
