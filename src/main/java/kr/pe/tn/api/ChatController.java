@@ -106,7 +106,7 @@ public class ChatController {
             chatMessage.setSenderId(null);
         }
 
-        log.info("[{}] {} : {}", roomId, chatMessage.getSender(), chatMessage.getContent());
+        log.debug("[{}] {} : {}", roomId, chatMessage.getSender(), chatMessage.getContent()); // 대화 내용은 운영 로그에 남기지 않음
 
         // CHAT 타입만 비동기로 DB 저장 (WebSocket 응답 지연 없음)
         chatService.saveMessageAsync(chatMessage);
