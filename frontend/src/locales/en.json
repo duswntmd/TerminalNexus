@@ -1283,6 +1283,35 @@
         }
       ]
     },
+    "fstab": {
+      "name": "fstab checker",
+      "desc": "Paste /etc/fstab to find lines that would drop the server into emergency mode (missing UUID, field count, duplicate mounts, NFS without nofail, plain passwords), with fixed lines and verify commands.",
+      "input": "/etc/fstab contents",
+      "blkid": "blkid output (optional) to verify UUIDs exist",
+      "clean": "Clean lines {{n}}/{{total}}",
+      "fine": "No problems.",
+      "l_bad": "Risk",
+      "l_warn": "Review",
+      "l_info": "Note",
+      "fixed": "Fixed:",
+      "fixed_all": "Fixed fstab (devices unchanged, options and pass only)",
+      "verify": "Verify before reboot",
+      "note": "Only options (_netdev, nofail, credentials) and pass values are changed automatically. Messages are in Korean.",
+      "guide": [
+        {
+          "q": "The server boots into emergency mode.",
+          "a": "Log in as root, find the failing line with journalctl -xb, remount / read-write, comment the line, daemon-reload and reboot."
+        },
+        {
+          "q": "mount -a works but the share is missing after reboot.",
+          "a": "Usually _netdev is missing, or the iSCSI/multipath service is not up yet."
+        },
+        {
+          "q": "Why daemon-reload after editing fstab?",
+          "a": "systemd generates mount units from fstab on RHEL 8+. Without daemon-reload it keeps using the old version."
+        }
+      ]
+    },
     "compose": {
       "name": "docker run → compose converter",
       "desc": "Paste a docker run command and get a compose.yaml for docker compose: ports, volumes, environment, restart, networks and health checks.",

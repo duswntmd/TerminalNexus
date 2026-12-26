@@ -380,7 +380,7 @@ export const FIELD_PLAYBOOKS = [
       'RAID 5 는 디스크가 3개 이상 필요하고, 대용량 HDD 에서는 재구성 시간이 길어 RAID 6 를 권하는 경우도 있습니다.',
       'fstab 에 nofail 을 붙이면 디스크가 없어도 부팅은 됩니다. 데이터 디스크에는 붙여 두는 것도 방법입니다.',
     ],
-    related: { learn: ['disk-full-troubleshooting'], tools: [] },
+    related: { learn: ['disk-full-troubleshooting'], tools: ['fstab'] },
   },
 
   {
@@ -1316,7 +1316,7 @@ export const FIELD_PLAYBOOKS = [
       '/dev/sdb 같은 이름은 디스크를 추가·교체하면 바뀝니다. fstab 에는 UUID 나 /dev/mapper 이름을 씁니다.',
       'fstab 을 고친 뒤에는 재부팅 전에 반드시 mount -a 와 findmnt --verify 로 검사합니다.',
     ],
-    related: { learn: [], tools: [] },
+    related: { learn: [], tools: ['fstab'] },
   },
 
   {
@@ -1382,7 +1382,7 @@ export const FIELD_PLAYBOOKS = [
       'multipath.conf 의 blacklist 에 로컬 부팅 디스크를 넣지 않으면 부팅 디스크까지 multipath 로 잡히는 경우가 있습니다.',
       '장비 회사가 권장하는 device 설정(path_grouping_policy 등)이 있으면 장비 문서 값을 따릅니다.',
     ],
-    related: { learn: ['multipath-basics'], tools: [] },
+    related: { learn: ['multipath-basics'], tools: ['fstab'] },
   },
 
   {

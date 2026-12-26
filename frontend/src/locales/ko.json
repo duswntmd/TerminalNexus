@@ -1277,6 +1277,35 @@
         }
       ]
     },
+    "fstab": {
+      "name": "fstab 검사기",
+      "desc": "/etc/fstab 을 붙여 넣으면 재부팅 때 응급 모드로 떨어질 줄(없는 UUID, 칸 수, 중복 마운트, NFS nofail 빠짐, 평문 비밀번호)을 찾고 고친 줄과 검증 명령을 만들어요.",
+      "input": "/etc/fstab 내용 (cat /etc/fstab)",
+      "blkid": "blkid 출력 (선택, sudo blkid) — 넣으면 UUID 가 실제로 있는지 맞춰 봅니다",
+      "clean": "문제 없는 줄 {{n}}/{{total}}",
+      "fine": "문제 없습니다.",
+      "l_bad": "위험",
+      "l_warn": "확인",
+      "l_info": "참고",
+      "fixed": "고친 줄:",
+      "fixed_all": "고친 fstab (장치 이름은 그대로, 옵션·pass 만 보강)",
+      "verify": "재부팅 전 검증 순서",
+      "note": "자동으로 고치는 것은 옵션(_netdev·nofail·credentials)과 pass 값뿐입니다. /dev/sdX 를 UUID 로 바꾸는 것은 blkid 로 장치를 확인한 뒤 직접 하세요. 루트(/)·/boot 에는 nofail 을 넣지 않습니다(없으면 부팅이 멈추는 게 맞음).",
+      "guide": [
+        {
+          "q": "재부팅했더니 응급 모드(emergency mode)로 떠요.",
+          "a": "루트 비밀번호로 들어가 journalctl -xb | grep -i mount 로 실패한 줄을 찾습니다. mount -o remount,rw / 로 쓰기 가능하게 한 뒤 fstab 의 그 줄을 # 으로 막고 systemctl daemon-reload, reboot 합니다. 콘솔(iLO·vCenter)이 있어야 할 수 있는 작업이라, 미리 이 검사와 mount -a 를 하는 것이 훨씬 쌉니다."
+        },
+        {
+          "q": "mount -a 는 됐는데 재부팅하면 안 붙어요.",
+          "a": "네트워크 파일시스템에 _netdev 가 없거나, 서비스(iscsi, multipathd)가 아직 안 떴을 때 흔합니다. _netdev 와 x-systemd.requires=iscsi.service 같은 옵션으로 순서를 정합니다."
+        },
+        {
+          "q": "fstab 을 고친 뒤 daemon-reload 는 왜 하나요?",
+          "a": "RHEL 8 이상은 systemd 가 fstab 을 읽어 .mount 유닛을 만듭니다. 고친 뒤 daemon-reload 를 안 하면 mount 명령이 \"fstab 이 바뀌었는데 systemd 는 옛 버전을 쓰고 있다\" 는 경고를 내고, 옛 내용으로 동작할 수 있습니다."
+        }
+      ]
+    },
     "compose": {
       "name": "docker run → compose 변환",
       "desc": "docker run 명령을 붙여 넣으면 docker compose용 compose.yaml로 바꿔 줘요. 포트, 볼륨, 환경 변수, 재시작, 네트워크, 헬스 체크까지.",

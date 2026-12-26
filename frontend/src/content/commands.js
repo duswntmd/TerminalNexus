@@ -184,7 +184,7 @@ export const COMMANDS = [
     tip: 'fstab 에는 /dev/sdb1 대신 UUID 를 쓰세요. 디스크 순서가 바뀌어도 엉뚱한 곳이 마운트되지 않습니다.', see: ['lsblk', 'mount'] },
   { name: 'mount', cat: 'disk', summary: '파일시스템을 폴더에 붙입니다.', syntax: 'mount [옵션] 장치 폴더',
     ex: [['mount /dev/vg_data/lv_data /data', '붙이기'], ['mount -a', 'fstab 에 적은 것 전부 (재부팅 전 검사)'], ['findmnt --verify', 'fstab 문법·장치 검사'], ['umount /data', '떼기']],
-    tip: 'fstab 을 고친 뒤 `mount -a` 나 `findmnt --verify` 를 안 하고 재부팅하면, 오타 하나로 서버가 응급 모드로 뜹니다.', see: ['blkid', 'df', 'lsof'] },
+    tip: 'fstab 을 고친 뒤 `mount -a` 나 `findmnt --verify` 를 안 하고 재부팅하면, 오타 하나로 서버가 응급 모드로 뜹니다.', see: ['blkid', 'df', 'lsof'], tool: 'fstab' },
   { name: 'pvs', cat: 'disk', summary: 'LVM 물리 볼륨·볼륨 그룹·논리 볼륨 상태를 봅니다 (pvs·vgs·lvs).', syntax: 'pvs / vgs / lvs',
     ex: [['pvs', '어떤 디스크가 어느 VG 에 속했나'], ['vgs', 'VG 마다 남은 공간(VFree)'], ['lvs', '논리 볼륨 목록과 크기']],
     tip: '늘리기 전에 `vgs` 의 VFree 부터 봅니다. 0 이면 디스크를 먼저 추가(pvcreate·vgextend)해야 합니다.', see: ['lvextend', 'lsblk'] },

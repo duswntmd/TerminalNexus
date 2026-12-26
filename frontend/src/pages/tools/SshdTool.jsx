@@ -20,7 +20,7 @@ export const SshdTool = () => {
         <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} spellCheck="false" />
       </label>
       <p className="tl-note">{t('tools.sshd.privacy')}</p>
-      <div className="tl-sshd-sum" role="status">
+      <div className="tl-chk-sum" role="status">
         <span className="bad">{t('tools.sshd.s_bad')} {sum.bad}</span>
         <span className="warn">{t('tools.sshd.s_warn')} {sum.warn}</span>
         <span className="ok">{t('tools.sshd.s_ok')} {sum.ok}</span>
@@ -30,13 +30,13 @@ export const SshdTool = () => {
       {r.includes.length > 0 && !r.includes.some((x) => x.beforeSettings) && <p className="tl-note">{t('tools.sshd.include_late', { path: r.includes[0].value })}</p>}
       {r.dupes.length > 0 && <p className="tl-error">{t('tools.sshd.dupes', { list: r.dupes.map((d) => `${d.key} (${d.kept}행 적용, ${d.ignored}행 무시)`).join(', ') })}</p>}
       {r.matchLine > 0 && <p className="tl-note">{t('tools.sshd.match', { n: r.matchLine })}</p>}
-      <ul className="tl-sshd-list">
+      <ul className="tl-chk-list">
         {items.map((x) => (
-          <li key={x.id} className={`tl-sshd-${x.status}`}>
-            <div className="tl-sshd-head">
-              <span className="tl-sshd-badge">{t(`tools.sshd.s_${x.status}`)}</span>
+          <li key={x.id} className={`tl-chk-${x.status}`}>
+            <div className="tl-chk-head">
+              <span className="tl-chk-badge">{t(`tools.sshd.s_${x.status}`)}</span>
               <code>{x.key}</code>
-              <span className="tl-sshd-val">{x.value}{x.isDefault ? ` (${t('tools.sshd.default')})` : x.line ? ` · ${x.line}${t('tools.sshd.line')}` : ''}</span>
+              <span className="tl-chk-val">{x.value}{x.isDefault ? ` (${t('tools.sshd.default')})` : x.line ? ` · ${x.line}${t('tools.sshd.line')}` : ''}</span>
             </div>
             <p>{x.why}</p>
           </li>

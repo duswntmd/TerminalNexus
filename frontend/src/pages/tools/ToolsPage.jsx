@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ChmodTool, ComposeTool, CronTool, HttpStatusTool, LogTool, NginxTool, PortsTool, RaidTool, SubnetTool, SystemdTool, TransferTool, YamlTool } from './ToolPanels';
 import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RandomTool, RegexTool, TimestampTool } from './DevToolPanels';
 import SshdTool from './SshdTool';
+import FstabTool from './FstabTool';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import { ARTICLES } from '../../content/articles';
@@ -30,6 +31,7 @@ const TOOLS = [
   { id: 'nginx', group: 'infra', glyph: '{ }', Panel: NginxTool },
   { id: 'systemd', group: 'infra', glyph: '[S]', Panel: SystemdTool },
   { id: 'sshd', group: 'infra', glyph: 'ssh', Panel: SshdTool },
+  { id: 'fstab', group: 'infra', glyph: '/etc', Panel: FstabTool },
   { id: 'compose', group: 'infra', glyph: 'yml', Panel: ComposeTool },
   { id: 'transfer', group: 'infra', glyph: 'Gb', Panel: TransferTool },
 ];

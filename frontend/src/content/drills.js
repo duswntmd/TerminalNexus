@@ -61,7 +61,7 @@ export const DRILLS = [
     desc: '폐쇄망 서버에서 DVD ISO를 마운트하고 .repo 파일을 써서 dnf install 이 되게 합니다. 재부팅 후에도 유지되게 fstab까지 등록합니다.',
     area: 'package',
     shell: true,
-    related: { learn: [], tools: [] },
+    related: { learn: [], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'mkdir -p /mnt/iso', desc: 'ISO를 연결할 빈 폴더 만들기', blanks: ['-p'] },
@@ -146,7 +146,7 @@ export const DRILLS = [
     desc: '메모리가 모자란 작은 서버에 2GB 스왑 파일을 만들어 켜고, fstab에 등록해 재부팅 후에도 쓰게 합니다.',
     area: 'disk',
     shell: true,
-    related: { learn: ['raspberry-pi-server-health', 'disk-full-troubleshooting'], tools: [] },
+    related: { learn: ['raspberry-pi-server-health', 'disk-full-troubleshooting'], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'free -h', desc: '지금 메모리와 스왑 크기 보기' },
@@ -210,7 +210,7 @@ export const DRILLS = [
     desc: '새 디스크를 PV → VG → LV로 만들어 /data에 붙이고, 나중에 디스크를 하나 더 넣어 서비스를 멈추지 않고 용량을 늘립니다. 리눅스마스터 실기와 실무에서 가장 자주 나오는 작업입니다.',
     area: 'disk',
     shell: true,
-    related: { learn: ['disk-full-troubleshooting'], tools: [] },
+    related: { learn: ['disk-full-troubleshooting'], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'lsblk', desc: '새 디스크 확인 (sdb 20G, sdc 10G)', why: '디스크 이름을 틀리면 OS 디스크를 지울 수 있습니다. 크기와 마운트 여부로 새 디스크가 맞는지 꼭 봅니다.' },
@@ -237,7 +237,7 @@ export const DRILLS = [
     desc: '한 서버의 폴더를 네트워크로 공유하고, 다른 서버에서 내 디스크처럼 붙여 씁니다. 연습에서는 같은 서버가 서버와 클라이언트 역할을 함께 합니다.',
     area: 'service',
     shell: true,
-    related: { learn: ['linux-firewall-basics'], tools: ['ports'] },
+    related: { learn: ['linux-firewall-basics'], tools: ['fstab', 'ports'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'dnf install -y nfs-utils', desc: 'NFS 패키지 설치 (서버·클라이언트 둘 다 필요)', blanks: ['nfs-utils'] },
@@ -442,7 +442,7 @@ export const DRILLS = [
     desc: '새 디스크를 fstab 에 등록하면서 흔한 실수(마운트 지점 없음, 포맷 안 함, 종류 오타, 없는 UUID)를 일부러 만들고 findmnt --verify 로 잡아 고칩니다. 응급 모드에 빠지는 사고를 막는 습관입니다.',
     area: 'disk',
     shell: true,
-    related: { playbook: 'fstab-emergency-mode', learn: [], tools: [] },
+    related: { playbook: 'fstab-emergency-mode', learn: [], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'cp -p /etc/fstab /etc/fstab.bak', desc: '고치기 전에 백업', why: 'fstab 을 고치는 모든 작업의 첫 줄입니다. 망가지면 이 파일로 되돌립니다.', blanks: ['/etc/fstab.bak'] },
