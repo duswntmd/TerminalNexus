@@ -35,3 +35,10 @@ HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referre
 - CORS는 사이트 주소와 로컬 개발 주소만 허용합니다(`config/SecurityConfig.java`).
 - 상태 확인 `/api/health`는 버전·메모리 같은 내부 정보를 내보내지 않습니다.
 - 서비스 워커(`public/sw.js`)는 `/api`, 로그인, 관리자, 업로드 주소를 저장하지 않습니다. 로그인한 사람의 응답이 기기에 남지 않게 하기 위해서입니다.
+
+## 알고 있는 한계
+
+- 로그인 토큰(access·refresh)을 브라우저 localStorage 에 둡니다. 화면에 스크립트를 끼워 넣는 구멍(XSS)이 생기면 토큰을 가져갈 수 있습니다. 그래서 게시글 본문은 DOMPurify 로 거르고(유튜브 삽입만 허용), 화면 코드의 `dangerouslySetInnerHTML` 은 번역 문구에만 씁니다. access 토큰은 1시간, refresh 는 7일이고 refresh 는 쓸 때마다 새로 바꾸며 서버에 기록합니다.
+- 더 줄이려면 refresh 를 HttpOnly 쿠키만으로 주고받게 바꾸는 방법이 있습니다(지금도 쿠키로도 내려 줌). 로그인·재발급·로그아웃 흐름을 함께 바꿔야 해서 운영에서 로그인 시험을 할 수 있을 때 진행합니다.
+- 실습 셸의 awk 는 사용자가 친 글을 `eval` 하지 않고 정해 둔 형태만 직접 해석합니다(`lib/rocky/textops.js`).
+- 도구(sshd·fstab 점검, 로그 분석 등)는 붙여 넣은 내용을 서버로 보내지 않습니다.
