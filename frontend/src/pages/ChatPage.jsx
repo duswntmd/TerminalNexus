@@ -478,6 +478,7 @@ const ChatPage = () => {
                                         onChange={(e) => setInputMessage(e.target.value)}
                                         onKeyPress={handleKeyPress}
                                         disabled={!connected}
+                                        slotProps={{ htmlInput: { maxLength: 500 } }}
                                         variant="outlined"
                                         sx={{
                                             '& .MuiOutlinedInput-root': {

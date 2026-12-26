@@ -43,6 +43,31 @@ public class ChatController {
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ChatController.class);
     private final ChatService chatService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final kr.pe.tn.domain.common.guard.WriteThrottle writeThrottle;
+
+    /** 한 메시지 최대 글자 수 (넘으면 자름) */
+    static final int MAX_CONTENT = 500;
+
+    /** 빈 메시지는 null, 길면 잘라서 돌려준다 */
+    static String cleanContent(String raw) {
+        if (raw == null) return null;
+        String s = raw.strip();
+        if (s.isEmpty()) return null;
+        return s.length() > MAX_CONTENT ? s.substring(0, MAX_CONTENT) : s;
+    }
+
+    /** 너무 빨리 보내면 본인에게만 안내하고 false */
+    private boolean allowed(Principal principal) {
+        try {
+            String key = principal instanceof UsernamePasswordAuthenticationToken a && a.getDetails() != null ? a.getDetails().toString() : principal.getName();
+            writeThrottle.check(key, kr.pe.tn.domain.common.guard.WriteThrottle.Kind.CHAT);
+            return true;
+        } catch (kr.pe.tn.domain.common.guard.WriteThrottle.TooManyWritesException e) {
+            messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/whisper", ChatMessage.builder()
+                    .type(ChatMessage.MessageType.CHAT).sender("시스템").content(e.getMessage()).timestamp(LocalDateTime.now()).build());
+            return false;
+        }
+    }
 
     /**
      * 메시지 전송 (WebSocket)
@@ -53,6 +78,13 @@ public class ChatController {
     @SendTo("/topic/{roomId}")
     public ChatMessage sendMessage(@DestinationVariable String roomId,
             @Payload ChatMessage chatMessage, Principal principal) {
+
+        // 로그인한 연결만, 있는 방에만, 내용이 있을 때만 (돌려주는 값이 null 이면 아무것도 보내지 않음)
+        if (principal == null || chatService.getRoom(roomId) == null) return null;
+        String content = cleanContent(chatMessage.getContent());
+        if (content == null || !allowed(principal)) return null;
+        chatMessage.setContent(content);
+        chatMessage.setType(ChatMessage.MessageType.CHAT); // 입장·퇴장 같은 시스템 메시지 흉내 방지
 
         boolean anonymous = "anonymous".equals(roomId)
                 || chatMessage.getRoomType() == ChatMessage.RoomType.ANONYMOUS
@@ -69,8 +101,9 @@ public class ChatController {
         if (principal instanceof UsernamePasswordAuthenticationToken auth && auth.getDetails() != null) {
             chatMessage.setSenderId(auth.getDetails().toString());
             chatMessage.setSender(anonymous ? "익명" : auth.getName());
-        } else if (anonymous) {
-            chatMessage.setSender("익명");
+        } else {
+            chatMessage.setSender(anonymous ? "익명" : principal.getName());
+            chatMessage.setSenderId(null);
         }
 
         log.info("[{}] {} : {}", roomId, chatMessage.getSender(), chatMessage.getContent());
@@ -102,7 +135,9 @@ public class ChatController {
             SimpMessageHeaderAccessor headerAccessor,
             Principal principal) {
 
-        String username = principal != null ? principal.getName() : chatMessage.getSender();
+        // 이름은 클라이언트 값 대신 인증된 사용자로 (비로그인 연결은 입장 처리 안 함)
+        if (principal == null || chatService.getRoom(roomId) == null) return null;
+        String username = principal.getName();
         String sessionId = headerAccessor.getSessionId();
 
         // 세션에 사용자 정보 저장
@@ -134,6 +169,9 @@ public class ChatController {
         }
         chatMessage.setSender(principal.getName());
         chatMessage.setSenderId(null);
+        String content = cleanContent(chatMessage.getContent());
+        if (content == null || chatMessage.getReceiver() == null || !allowed(principal)) return;
+        chatMessage.setContent(content);
 
         String receiver = chatMessage.getReceiver();
 

@@ -17,7 +17,8 @@ public class WriteThrottle {
 
     public enum Kind {
         POST(30, 20, "글"),
-        COMMENT(5, 120, "댓글");
+        COMMENT(5, 120, "댓글"),
+        CHAT(1, 600, "채팅");
 
         final int minGapSec;
         final int perHour;
