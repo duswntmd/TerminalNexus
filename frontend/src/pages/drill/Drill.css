@@ -46,7 +46,10 @@
 .dr-entry > div:first-child { color: var(--tn-text); }
 .dr-prompt { color: var(--tn-led); margin-right: 0.15rem; white-space: pre; }
 .dr-c-ok { color: var(--tn-led); }
-.dr-c-err { color: var(--tn-red); }
+.dr-c-err, .dr-c-err-status, .dr-c-diff-del { color: var(--tn-red); }
+.dr-c-diff-add { color: var(--tn-led); }
+.dr-c-grep-hit { color: var(--tn-red); font-weight: 700; }
+.dr-c-grep-pre { color: var(--tn-blue); }
 .dr-c-dim, .dr-why-log { color: var(--tn-text-3); }
 .dr-c-dir { color: var(--tn-blue); }
 .dr-c-exec { color: var(--tn-led); }
