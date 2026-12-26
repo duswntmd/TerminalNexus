@@ -305,5 +305,22 @@ for (const d of DRILLS) {
   check(/sshd .*TCP \*:22 \(LISTEN\)/.test(ok(s, 'lsof -i :22')), 'lsof -i :22 → sshd');
 }
 
+// ---------- 직접 만든 systemd 유닛 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "printf '#!/bin/bash\\nsleep 1\\n' > /usr/local/bin/x.sh"); ok(s, 'chmod 755 /usr/local/bin/x.sh');
+  ok(s, "printf '[Service]\\nUser=ghost\\nExecStart=/usr/local/bin/x.sh\\n' > /etc/systemd/system/x.service");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl start x');
+  check(text(s.exec('systemctl is-active x').lines).trim() === 'failed', '없는 User= 면 failed');
+  check(/217\/USER/.test(text(s.exec('systemctl status x').lines)), 'status 에 217/USER');
+  check(/no installation config/.test(text(s.exec('systemctl enable x').lines)), '[Install] 없으면 enable 안 됨');
+  ok(s, "sed -i 's/User=ghost/User=root/' /etc/systemd/system/x.service");
+  check(/changed on disk/.test(text(s.exec('systemctl restart x').lines)), 'daemon-reload 전에는 바뀜 경고');
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart x');
+  check(ok(s, 'systemctl is-active x') === 'active', '고친 뒤 active');
+  ok(s, "printf '[Service]\\nExecStart=x.sh\\n' > /etc/systemd/system/y.service"); ok(s, 'systemctl daemon-reload');
+  bad(s, 'systemctl start y', /bad unit file setting/, 'ExecStart 가 상대 경로면 거절');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

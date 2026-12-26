@@ -82,6 +82,7 @@ export const PATHS = [
       ['playbook', 'nginx-config-change', '설정 바꿀 때 끊기지 않게'],
       ['playbook', 'https-certbot', '인증서 발급과 자동 갱신'],
       ['playbook', 'spring-boot-systemd', '자바 서비스를 systemd 로'],
+      ['drill', 'systemd-unit-create', '유닛 파일 직접 쓰고 실패 원인 찾기'],
       ['learn', 'docker-compose-basics', 'Compose 기초'],
       ['playbook', 'docker-compose-update-rollback', '업데이트와 되돌리기'],
       ['learn', 'nginx-502-503-504', '502·503·504 원인 찾기'],

@@ -48,7 +48,7 @@
 
 .rk-prompt { color: #3fb950; font-weight: 600; }
 .rk-prompt-root { color: #f85149; font-weight: 600; }
-.rk-err { color: #ff7b72; }
+.rk-err, .rk-err-status { color: #ff7b72; }
 .rk-ok { color: #3fb950; }
 .rk-dim { color: #7d8590; font-style: italic; }
 .rk-dir { color: #58a6ff; font-weight: 600; }

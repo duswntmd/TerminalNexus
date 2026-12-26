@@ -739,7 +739,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   // ---------- 프로세스 ----------
   const procs = () => {
     const base = [[1, 'root', '/usr/lib/systemd/systemd --switched-root --system --deserialize 31'], [2, 'root', '[kthreadd]'], [556, 'root', '/usr/lib/systemd/systemd-journald']];
-    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || n]); });
+    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : s.custom ? s.user : 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || (s.custom ? s.exec : n)]); });
     base.push([1201, S.base, `sshd: ${S.base}@pts/0`], [1202, S.base, '-bash']);
     if (S.stack.length > 1) base.push([1290, 'root', '-bash']);
     return base.sort((x, y) => x[0] - y[0]);
@@ -766,6 +766,44 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   };
   C.killall = (a) => { const n = a.filter((x) => !x.startsWith('-'))[0]; const s = S.services[n] || S.services[n?.replace(/d$/, '')]; if (!s || !s.active) return E(`${n}: no process found`); if (!isRoot()) return E(`${n}(${s.pid}): Operation not permitted`); s.active = false; return R(); };
 
+  // ---------- 직접 만든 유닛 (/etc/systemd/system/*.service) ----------
+  const UNIT_DIR = ['etc', 'systemd', 'system'];
+  const parseUnit = (text) => {
+    const kv = {}; let sec = '';
+    text.split('\n').forEach((l) => {
+      const t = l.trim(); if (!t || t.startsWith('#') || t.startsWith(';')) return;
+      const m = t.match(/^\[(\w+)\]$/); if (m) { sec = m[1]; return; }
+      const e = t.match(/^(\w+)\s*=\s*(.*)$/); if (e) kv[`${sec}.${e[1]}`] = e[2];
+    });
+    return kv;
+  };
+  // 유닛 파일을 읽어 서비스로 올린다. 이미 올라가 있고 파일이 바뀌었으면 'stale' 을 돌려준다 (daemon-reload 전까지 옛 내용 유지)
+  function loadCustom(n, force = false) {
+    const f = getNode([...UNIT_DIR, `${n}.service`]);
+    const prev = S.services[n];
+    if (!f || f.type !== 'file') { if (prev && prev.custom && force) delete S.services[n]; return null; }
+    if (prev && !prev.custom) return null;
+    if (prev && prev.src === f.content) return 'ok';
+    if (prev && !force) return 'stale';
+    const kv = parseUnit(f.content);
+    S.services[n] = { active: false, enabled: false, ...prev, custom: true, pkg: 'systemd', src: f.content, desc: kv['Unit.Description'] || `${n}.service`, exec: kv['Service.ExecStart'] || '', user: kv['Service.User'] || 'root', hasInstall: !!kv['Install.WantedBy'], failCode: prev?.failCode || null };
+    return 'ok';
+  }
+  // 직접 만든 서비스 시작: 실제 systemd 처럼 Type=simple 은 시작 명령이 성공으로 끝나고, 실패는 status 에서 보인다
+  function startCustom(n, s) {
+    const exe = (s.exec.replace(/^[-@+!:]+/, '').split(/\s+/)[0]) || '';
+    const fail = (code, msg) => { s.active = false; s.failCode = code; log(`${n}.service`.replace('.service', '[' + (3000 + (Date.now() % 900)) + ']'), msg); log('systemd[1]', `${n}.service: Main process exited, code=exited, status=${code}`); log('systemd[1]', `${n}.service: Failed with result 'exit-code'.`); };
+    if (!s.exec) return `Failed to start ${n}.service: Unit ${n}.service has a bad unit file setting.`;
+    if (!exe.startsWith('/')) { log('systemd[1]', `/etc/systemd/system/${n}.service: Neither a valid executable name nor an absolute path: ${exe}`); return `Failed to start ${n}.service: Unit ${n}.service has a bad unit file setting.`; }
+    log('systemd[1]', `Started ${s.desc}.`);
+    if (!userInfo(s.user)) { fail('217/USER', `${n}.service: Failed to determine user credentials: No such process`); return null; }
+    const node = getNode(resolve(exe));
+    if (!node || node.type !== 'file') { fail('203/EXEC', `${n}.service: Failed to locate executable ${exe}: No such file or directory`); return null; }
+    if (!/x/.test(modeStr(node).slice(1, 10))) { fail('203/EXEC', `${n}.service: Failed to execute ${exe}: Permission denied`); return null; }
+    s.active = true; s.failCode = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000);
+    return null;
+  }
+
   C.systemctl = (a) => {
     const args = a.filter((x) => !['--no-pager', '-l', '--now', '--type=service', '--all'].includes(x));
     const now_ = a.includes('--now');
@@ -775,24 +813,33 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       return R(['  UNIT                        LOAD   ACTIVE SUB     DESCRIPTION', ...rows.map(([n, s]) => `  ${pad(n + '.service', 27)} loaded ${pad(s.active ? 'active' : 'inactive', 6)} ${pad(s.active ? 'running' : 'dead', 7)} ${s.desc}`), '', `${rows.length} loaded units listed.`]);
     }
     if (sub === 'list-unit-files') return R(['UNIT FILE                     STATE    PRESET', ...Object.entries(S.services).filter(([, s]) => installed(s.pkg)).map(([n, s]) => `${pad(n + '.service', 29)} ${pad(s.enabled ? 'enabled' : 'disabled', 8)} ${s.enabled ? 'enabled' : 'disabled'}`)]);
-    if (sub === 'daemon-reload') return isRoot() ? R() : E('Failed to reload daemon: Access denied');
+    if (sub === 'daemon-reload') {
+      if (!isRoot()) return E('Failed to reload daemon: Access denied');
+      const dir = getNode(UNIT_DIR);
+      Object.keys(S.services).filter((k) => S.services[k].custom).forEach((k) => loadCustom(k, true));
+      Object.keys(dir?.children || {}).filter((f) => f.endsWith('.service')).forEach((f) => loadCustom(f.replace(/\.service$/, ''), true));
+      return R();
+    }
     if (['poweroff', 'reboot'].includes(sub)) return C[sub]([]);
     if (!units.length) return E(`Too few arguments.`);
     const out = []; const err = []; let code = 0;
     for (const raw of units) {
-      const n = svcName(raw); const s = S.services[n];
+      const n = svcName(raw);
+      if (loadCustom(n) === 'stale') err.push({ t: `Warning: The unit file, source configuration file or drop-ins of ${n}.service changed on disk. Run 'systemctl daemon-reload' to reload units.`, c: 'dim' });
+      const s = S.services[n];
       const exists = s && installed(s.pkg);
       if (sub === 'status') {
         if (!exists) { err.push(`Unit ${n}.service could not be found.`); code = 4; continue; }
-        const unitPath = `/usr/lib/systemd/system/${n}.service`;
-        out.push([{ t: s.active ? '● ' : '○ ', c: s.active ? 'ok' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
+        const unitPath = s.custom ? `/etc/systemd/system/${n}.service` : `/usr/lib/systemd/system/${n}.service`;
+        out.push([{ t: s.active ? '● ' : s.failCode ? '× ' : '○ ', c: s.active ? 'ok' : s.failCode ? 'err-status' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
           `     Loaded: loaded (${unitPath}; ${s.enabled ? 'enabled' : 'disabled'}; preset: ${INITIAL_SERVICES[n]?.enabled ? 'enabled' : 'disabled'})`,
-          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : `     Active: inactive (dead)`);
+          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ' (Result: exit-code)' }] : `     Active: inactive (dead)`);
+        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec} (code=exited, status=${s.failCode})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
         if (!s.active) code = 3;
         continue;
       }
-      if (sub === 'is-active') { out.push(exists && s.active ? 'active' : 'inactive'); if (!(exists && s.active)) code = 3; continue; }
+      if (sub === 'is-active') { out.push(exists && s.active ? 'active' : exists && s.failCode ? 'failed' : 'inactive'); if (!(exists && s.active)) code = 3; continue; }
       if (sub === 'is-enabled') { if (!exists) { err.push(`Failed to get unit file state for ${n}.service: No such file or directory`); code = 1; continue; } out.push(s.enabled ? 'enabled' : 'disabled'); if (!s.enabled) code = 1; continue; }
       if (!['start', 'stop', 'restart', 'reload', 'enable', 'disable', 'mask', 'unmask'].includes(sub)) return E(`Unknown command verb ${sub}.`);
       if (!exists) {
@@ -805,9 +852,11 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
         code = 1; continue;
       }
       if (sub === 'enable' || sub === 'disable') {
-        if (sub === 'enable' && !s.enabled) out.push(`Created symlink /etc/systemd/system/multi-user.target.wants/${n}.service → /usr/lib/systemd/system/${n}.service.`);
+        if (sub === 'enable' && s.custom && !s.hasInstall) { out.push(`The unit files have no installation config (WantedBy=, RequiredBy=, Also=,`, 'Alias= settings in the [Install] section, and DefaultInstance= for template', 'units). This means they are not meant to be enabled or disabled using systemctl.'); continue; }
+        if (sub === 'enable' && !s.enabled) out.push(`Created symlink /etc/systemd/system/multi-user.target.wants/${n}.service → ${s.custom ? '/etc' : '/usr/lib'}/systemd/system/${n}.service.`);
         if (sub === 'disable' && s.enabled) out.push(`Removed "/etc/systemd/system/multi-user.target.wants/${n}.service".`);
         s.enabled = sub === 'enable';
+        if (now_ && s.custom && sub === 'enable') { const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
         if (now_) { s.active = sub === 'enable'; s.since = Date.now(); if (s.active) s.pid = s.pid || 2000 + Math.floor(Math.random() * 3000); }
         continue;
       }
@@ -817,9 +866,10 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
           err.push(`Job for ${n}.service failed because the control process exited with error code.`, `See "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.`);
           log(n, `(98)Address already in use: could not bind to address 0.0.0.0:${s.port}`); code = 1; continue;
         }
+        if (s.custom) { if (sub === 'reload') { err.push(`Failed to reload ${n}.service: Job type reload is not applicable for unit ${n}.service.`); code = 1; continue; } const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
         s.active = true; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000); log('systemd[1]', `Started ${s.desc}.`);
       }
-      if (sub === 'stop') { s.active = false; log('systemd[1]', `Stopped ${s.desc}.`); }
+      if (sub === 'stop') { s.active = false; s.failCode = null; log('systemd[1]', `Stopped ${s.desc}.`); }
     }
     return { out, err, code };
   };

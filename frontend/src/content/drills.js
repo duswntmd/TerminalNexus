@@ -621,6 +621,32 @@ export const DRILLS = [
       { cmd: 'crontab -l', desc: '등록 확인' },
     ],
   },
+  {
+    slug: 'systemd-unit-create',
+    date: '2026-12-27',
+    title: '내 프로그램을 systemd 서비스로 등록하기: 유닛 파일, daemon-reload, 실패 원인 찾기 (실제 셸)',
+    desc: '전용 계정과 실행 스크립트를 만들고 /etc/systemd/system 에 유닛 파일을 써서 서비스로 올립니다. 첫 시작이 일부러 실패하게 두고 status·journalctl 로 203/EXEC 원인을 찾아 고친 뒤 부팅 자동 시작까지 겁니다.',
+    area: 'service',
+    shell: true,
+    related: { playbook: 'spring-boot-systemd', learn: ['systemd-service'], tools: ['systemd'] },
+    steps: [
+      { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
+      { cmd: 'useradd -r -s /sbin/nologin appuser', desc: '서비스 전용 계정 만들기', why: '-r 은 시스템 계정, nologin 은 SSH 로 들어올 수 없게 합니다. 서비스를 root 로 돌리면 프로그램에 구멍이 났을 때 서버 전체가 넘어갑니다.', blanks: ['-r', '/sbin/nologin'] },
+      { cmd: 'mkdir -p /opt/myapp', desc: '프로그램 폴더' },
+      { cmd: "printf '#!/bin/bash\\nwhile true; do date; sleep 60; done\\n' > /opt/myapp/run.sh", desc: '실행 스크립트 만들기 (실무에서는 java -jar 같은 명령 자리)', why: '서비스로 돌릴 프로그램은 앞에서(포그라운드) 계속 돌아야 합니다. 스스로 백그라운드로 빠지는 프로그램은 Type=forking 이 필요합니다.' },
+      { cmd: "printf '[Unit]\\nDescription=My App\\nAfter=network-online.target\\n\\n[Service]\\nUser=appuser\\nExecStart=/opt/myapp/run.sh\\nRestart=on-failure\\nRestartSec=5\\n\\n[Install]\\nWantedBy=multi-user.target\\n' > /etc/systemd/system/myapp.service", desc: '유닛 파일 쓰기', why: '직접 만든 유닛은 /etc/systemd/system 에 둡니다(/usr/lib/systemd/system 은 패키지 몫). ExecStart 는 반드시 절대 경로, Restart=on-failure 는 죽으면 5초 뒤 다시 띄웁니다. 실무에서는 vi 로 씁니다.', blanks: ['ExecStart=', 'WantedBy=multi-user.target'] },
+      { cmd: 'systemctl daemon-reload', desc: 'systemd 가 새 유닛 파일을 읽게 하기', why: '유닛 파일을 만들거나 고친 뒤에는 꼭 합니다. 안 하면 "changed on disk" 경고와 함께 옛 내용으로 돕니다.', blanks: ['daemon-reload'] },
+      { cmd: 'systemctl start myapp', desc: '시작 (아무 말이 없어도 성공이 아님)', why: 'Type=simple 서비스는 프로그램을 띄우는 순간 명령이 끝나서, 바로 죽어도 여기서는 조용합니다. 그래서 시작 뒤에는 반드시 status 를 봅니다.' },
+      { cmd: 'systemctl status myapp', expectFail: true, desc: '상태 보기: failed, status=203/EXEC', why: '203/EXEC 는 "실행 파일을 실행하지 못함" 입니다. 경로가 틀렸거나 실행 권한이 없을 때 납니다. 217/USER 는 User= 계정이 없을 때입니다.' },
+      { cmd: 'journalctl -u myapp -n 5', desc: '로그에서 이유 확인: Permission denied', why: 'status 는 결과만, journalctl 은 이유를 보여 줍니다. 서비스 장애는 이 두 명령이 한 짝입니다.', blanks: ['-u myapp'], alt: ['journalctl -xeu myapp'] },
+      { cmd: 'chmod 755 /opt/myapp/run.sh', desc: '실행 권한 주기', why: 'printf 나 vi 로 만든 파일은 실행 권한이 없습니다(644).' },
+      { cmd: 'systemctl restart myapp', desc: '다시 시작' },
+      { cmd: 'systemctl status myapp', desc: 'active (running), 실행 계정 확인', why: 'Main PID 와 CGroup 아래 실제 명령이 보입니다.' },
+      { cmd: 'ps aux | grep run.sh', desc: 'root 가 아닌 appuser 로 도는지', why: '첫 칸이 appuser 여야 User= 가 먹은 것입니다.' },
+      { cmd: 'systemctl enable myapp', desc: '부팅 때 자동 시작', why: '[Install] 의 WantedBy 를 보고 multi-user.target 에 링크를 겁니다. [Install] 이 없으면 enable 이 안 됩니다. start 와 함께 하려면 enable --now.', alt: ['systemctl enable --now myapp'] },
+      { cmd: 'systemctl is-enabled myapp', desc: '확인: enabled' },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);
