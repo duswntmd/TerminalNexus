@@ -189,3 +189,34 @@
 .tl-snippet { margin: 0.5rem 0 0; font-size: 0.8rem; }
 .tl-error ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
 .tl-seg-row .tl-inline { display: inline-flex; align-items: center; margin-left: auto; color: var(--tn-text-2); font-size: 0.88rem; }
+
+/* 설정 점검 결과 목록 (sshd·fstab) */
+.tl-chk-sum { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0 0.75rem; font-weight: 600; font-size: 0.9rem; }
+.tl-chk-sum span { padding: 0.25rem 0.7rem; border-radius: 999px; border: 1px solid var(--tn-line); }
+.tl-chk-sum .bad { color: var(--tn-red); border-color: var(--tn-red); }
+.tl-chk-sum .warn { color: var(--tn-tape); border-color: var(--tn-tape); }
+.tl-chk-sum .ok { color: var(--tn-led); border-color: var(--tn-led); }
+.tl-chk-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.tl-chk-list li { padding: 0.7rem 0.85rem; border: 1px solid var(--tn-line-soft); border-left-width: 3px; border-radius: var(--tn-radius); background: var(--tn-panel); }
+.tl-chk-list li.tl-chk-bad { border-left-color: var(--tn-red); }
+.tl-chk-list li.tl-chk-warn { border-left-color: var(--tn-tape); }
+.tl-chk-list li.tl-chk-ok { border-left-color: var(--tn-led); }
+.tl-chk-list li.tl-chk-info { border-left-color: var(--tn-line); }
+.tl-chk-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.tl-chk-head code { font: 600 0.92rem var(--tn-mono); }
+.tl-chk-badge { font-size: 0.75rem; font-weight: 700; }
+.tl-chk-bad .tl-chk-badge { color: var(--tn-red); }
+.tl-chk-warn .tl-chk-badge { color: var(--tn-tape); }
+.tl-chk-ok .tl-chk-badge { color: var(--tn-led); }
+.tl-chk-info .tl-chk-badge { color: var(--tn-text-3); }
+.tl-chk-val { font: 0.82rem var(--tn-mono); color: var(--tn-text-2); overflow-wrap: anywhere; }
+.tl-chk-list p { margin: 0.35rem 0 0; font-size: 0.88rem; line-height: 1.6; color: var(--tn-text-2); }
+.tl-chk-list p b { margin-right: 0.25rem; }
+.tl-chk-msg-bad b { color: var(--tn-red); }
+.tl-chk-msg-warn b { color: var(--tn-tape); }
+.tl-chk-msg-info b { color: var(--tn-text-3); }
+.tl-chk-fix code { font: 0.82rem var(--tn-mono); color: var(--tn-led); overflow-wrap: anywhere; }
+.tl-chk-fix b { color: var(--tn-led); }
+
+/* systemd 유닛 점검 구역 */
+.tl-unitchk { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--tn-line); }

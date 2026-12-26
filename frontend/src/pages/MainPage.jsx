@@ -8,6 +8,7 @@ import HomeRack from './home/HomeRack';
 import LatestGuides from './home/LatestGuides';
 import LatestPractice from './home/LatestPractice';
 import HomePaths from './home/HomePaths';
+import TodayCommand from './home/TodayCommand';
 import { PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
 import './home/MainPage.css';
@@ -60,6 +61,7 @@ const MainPage = () => {
 
       <HomePaths />
       <LatestPractice />
+      <TodayCommand />
       <LatestGuides />
 
       <HomeRack />

@@ -1,0 +1,53 @@
+.cm-search {
+  width: 100%; box-sizing: border-box; padding: 0.75rem 0.9rem; font: inherit; color: var(--tn-text);
+  background: var(--tn-panel); border: 1px solid var(--tn-line); border-radius: var(--tn-radius);
+}
+.cm-search:focus { outline: 2px solid var(--tn-tape); outline-offset: 1px; }
+.cm-cats { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.85rem 0 1.5rem; }
+.cm-cats button {
+  padding: 0.35rem 0.75rem; font: inherit; font-size: 0.85rem; cursor: pointer; color: var(--tn-text-2);
+  background: transparent; border: 1px solid var(--tn-line); border-radius: 999px;
+}
+.cm-cats button:hover { color: var(--tn-text); border-color: var(--tn-tape); }
+.cm-cats button.on { color: var(--tn-bg-deep, #111); background: var(--tn-tape); border-color: var(--tn-tape); font-weight: 600; }
+.cm-sec { margin-bottom: 1.75rem; }
+.cm-sec h2 { font-size: 1.05rem; margin: 0 0 0.6rem; }
+.cm-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.55rem; }
+.cm-grid a {
+  display: flex; flex-direction: column; gap: 0.2rem; height: 100%; box-sizing: border-box; padding: 0.75rem 0.85rem;
+  color: inherit; text-decoration: none; background: var(--tn-panel); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius);
+}
+.cm-grid a:hover { border-color: var(--tn-tape); }
+.cm-grid code { font: 600 0.98rem var(--tn-mono); color: var(--tn-tape); }
+.cm-grid span { font-size: 0.85rem; line-height: 1.45; color: var(--tn-text-2); }
+.cm-empty, .cm-foot { color: var(--tn-text-2); font-size: 0.92rem; }
+.cm-foot { margin-top: 1.75rem; }
+.cm-foot a, .cm-empty a { color: var(--tn-tape); }
+
+.cm-h1 code { font-family: var(--tn-mono); color: var(--tn-tape); }
+.cm-h2 { font-size: 1.1rem; margin: 1.75rem 0 0.6rem; }
+.cm-syntax {
+  margin: 0; padding: 0.7rem 0.9rem; overflow-x: auto; font: 0.9rem/1.6 var(--tn-mono);
+  background: var(--tn-bg-deep); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius);
+}
+.cm-ex { display: grid; gap: 0.9rem; }
+.cm-ex-row p { margin: 0 0 0.3rem; font-size: 0.92rem; color: var(--tn-text-2); }
+.cm-tip {
+  margin-top: 1.5rem; padding: 0.9rem 1rem; border-left: 3px solid var(--tn-tape);
+  background: rgba(var(--tn-fg-rgb), 0.04); border-radius: 0 var(--tn-radius) var(--tn-radius) 0;
+}
+.cm-tip strong { font-size: 0.85rem; color: var(--tn-tape); }
+.cm-tip p { margin: 0.3rem 0 0; line-height: 1.7; }
+.cm-tip code, .cm-see code { font: 0.88em var(--tn-mono); padding: 0.05em 0.3em; border-radius: 4px; background: rgba(var(--tn-fg-rgb), 0.08); }
+.cm-refs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.cm-refs-col h3 { font-size: 0.85rem; color: var(--tn-text-3); margin: 0 0 0.4rem; font-weight: 600; }
+.cm-refs-col ul { margin: 0; padding-left: 1.1rem; }
+.cm-refs-col li { margin-bottom: 0.3rem; font-size: 0.9rem; line-height: 1.5; }
+.cm-refs-col a { color: var(--tn-text); }
+.cm-refs-col a:hover { color: var(--tn-tape); }
+.cm-see { display: flex; flex-direction: column; gap: 0.4rem; }
+.cm-see a { color: var(--tn-text); text-decoration: none; font-size: 0.92rem; }
+.cm-see a span { color: var(--tn-text-2); }
+.cm-see a:hover span { color: var(--tn-tape); }
+.cm-try { display: inline-block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--tn-text-2); text-decoration: none; }
+.cm-try:hover { color: var(--tn-tape); }

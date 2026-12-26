@@ -7,6 +7,7 @@ import { DRILLS } from '../../content/drills';
 import { readBookmarks, toggleBookmark } from '../../lib/bookmarks';
 import { lastSynced, pullAndMerge } from '../../lib/learnSync';
 import { useAuth } from '../../context/AuthContext';
+import OfflineBox from '../../components/OfflineBox';
 import './MyLearn.css';
 
 const read = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch { return fb; } };
@@ -63,6 +64,8 @@ const MyLearnPage = () => {
           </div>
         )}
       </header>
+
+      <OfflineBox />
 
       {empty && (
         <div className="my-empty">

@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 
 const KO_CONTENT = (
   <>
-    <Typography variant="h4" component="h1" fontWeight={800} color="#00ff66" gutterBottom sx={{ letterSpacing: '-1px' }}>
+    <Typography variant="h4" component="h1" fontWeight={800} color="var(--tn-led)" gutterBottom sx={{ letterSpacing: '-1px' }}>
       🔒 개인정보처리방침
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
       본 방침은 2026년 11월 1일부터 시행됩니다.
     </Typography>
-    <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)', mb: 4 }} />
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5 }}>
+    <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.08)', mb: 4 }} />
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5 }}>
       1. 수집하는 개인정보의 항목 및 수집 방법
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -21,7 +21,7 @@ const KO_CONTENT = (
       - <strong>소셜 로그인 연동 시:</strong> 소셜 서비스 제공업체(구글, 네이버 등)로부터 전달받은 사용자 식별 식별자(ID) 및 닉네임, 프로필 이미지 URL<br />
       - <strong>자동 수집 항목:</strong> 서비스 이용 기록, 접속 로그, 쿠키(Cookie), 접속 IP 정보, 브라우저 환경 정보
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       2. 개인정보의 수집 및 이용 목적
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -31,7 +31,7 @@ const KO_CONTENT = (
       - <strong>고객 기술 지원:</strong> 서비스 이용 중 발생한 버그 제보 처리, 시스템 장애 문의 대처 및 중요 고지사항 전달<br />
       - <strong>방문 통계:</strong> 날짜별 방문자 수와 페이지별 조회 수를 셉니다. 접속 IP와 브라우저 정보는 그날만 쓰는 열쇠로 되돌릴 수 없게 바꾼 값으로만 저장하며 IP 원본은 저장하지 않고, 이 기록은 400일 뒤 지웁니다.
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       3. 개인정보의 보유 및 이용 기간
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -39,7 +39,7 @@ const KO_CONTENT = (
       - <strong>회원 탈퇴 시:</strong> 즉시 파기 처리 (단, 악의적 가입/탈퇴 반복을 방지하기 위해 7일간 탈퇴 정보 유예 보관 가능)<br />
       - <strong>전자상거래 등에서의 소비자보호에 관한 법률:</strong> 계약 또는 청약철회 등에 관한 기록(5년)
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       4. 광고 및 쿠키
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -50,7 +50,7 @@ const KO_CONTENT = (
       - 브라우저 설정에서 쿠키를 거부할 수 있으며, 일부 기능이 제한될 수 있습니다.<br />
       - 노래 가사 맞히기와 게시판의 유튜브 영상은 YouTube가 직접 재생합니다(youtube-nocookie 주소 사용). 재생할 때 YouTube가 자체 정책에 따라 정보를 수집할 수 있습니다.
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       5. 개인정보 보호책임자 및 기술 문의 연락처
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -62,14 +62,14 @@ const KO_CONTENT = (
 
 const EN_CONTENT = (
   <>
-    <Typography variant="h4" component="h1" fontWeight={800} color="#00ff66" gutterBottom sx={{ letterSpacing: '-1px' }}>
+    <Typography variant="h4" component="h1" fontWeight={800} color="var(--tn-led)" gutterBottom sx={{ letterSpacing: '-1px' }}>
       🔒 Privacy Policy
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
       Effective date: November 1, 2026
     </Typography>
-    <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)', mb: 4 }} />
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5 }}>
+    <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.08)', mb: 4 }} />
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5 }}>
       1. Collected Items and Collection Method
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -78,7 +78,7 @@ const EN_CONTENT = (
       - <strong>Social Logins:</strong> User identifier (ID), Nickname, and Profile Image URL provided by OAuth2 services (Google, Naver)<br />
       - <strong>Automatically Collected:</strong> Service usage history, access logs, cookies, IP address, browser configuration details
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       2. Purpose of Collection and Use
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -87,7 +87,7 @@ const EN_CONTENT = (
       - <strong>Service Provision:</strong> Supplying isolated remote virtual terminal sandboxes, API request limits, processing donation/support details<br />
       - <strong>Customer Support:</strong> Resolving bug reports, dealing with system outages, and conveying essential announcements
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       3. Retention and Deletion Period
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -95,7 +95,7 @@ const EN_CONTENT = (
       - <strong>Upon Account Withdrawal:</strong> Instantly deleted (except for a 7-day safety period to prevent abuse)<br />
       - <strong>Statutory Requirements:</strong> Electronic Commerce Consumer Protection Act holds records for 5 years
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       4. Advertising and Cookies
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -105,7 +105,7 @@ const EN_CONTENT = (
       - See <a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer">how Google uses advertising data</a> for details.<br />
       - You can refuse cookies in your browser, though some features may be limited.
     </Typography>
-    <Typography variant="h6" fontWeight={700} sx={{ color: '#fff', mb: 1.5, mt: 4 }}>
+    <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
       5. Protection Contact
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
@@ -126,16 +126,16 @@ const PrivacyPolicyPage = () => {
         <meta name="description" content={isKo ? "TerminalNexus의 개인정보처리방침입니다." : "Privacy Policy guidelines for TerminalNexus."} />
       </Helmet>
       
-      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', py: 10 }}>
+      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: 'var(--tn-text)', py: 10 }}>
         <Container maxWidth="md">
           <Paper 
             elevation={0} 
             sx={{ 
               p: { xs: 3, md: 6 }, 
-              bgcolor: 'rgba(10, 10, 18, 0.75)', 
+              bgcolor: 'var(--tn-panel)', 
               border: '1px solid rgba(0, 255, 102, 0.2)',
               borderRadius: '20px',
-              color: '#f4f4f5'
+              color: 'var(--tn-text)'
             }}
           >
             {isKo ? KO_CONTENT : EN_CONTENT}

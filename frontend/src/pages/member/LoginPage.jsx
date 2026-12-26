@@ -15,16 +15,18 @@ import {
 } from '@mui/material';
 
 const BACKEND_API_BASE_URL = '';
-const OAUTH2_BASE_URL = 'http://localhost:8080';
+// 소셜 로그인은 같은 사이트 주소로 시작한다 (운영은 nginx, 개발은 vite 프록시가 백엔드로 넘김).
+// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록한 뒤 VITE_SOCIAL_LOGIN=1 로 켠다
+const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN === '1';
 
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
   '& .MuiOutlinedInput-root': {
-    bgcolor: 'rgba(255,255,255,0.04)',
+    bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
     borderRadius: '10px',
-    color: '#f4f4f5',
-    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.25)' },
+    color: 'var(--tn-text)',
+    '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+    '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)' },
     '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
   },
   '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },
@@ -57,8 +59,11 @@ function LoginPage() {
         body: JSON.stringify({ username, password }),
       });
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || t('auth.login_failed'));
+        if (res.status === 429) {
+          const sec = Number(res.headers.get('Retry-After')) || 900;
+          throw new Error(t('auth.locked', { min: Math.max(1, Math.ceil(sec / 60)) }));
+        }
+        throw new Error(t('auth.login_failed'));
       }
       const data = await res.json();
       login(data.accessToken, data.refreshToken);
@@ -69,7 +74,7 @@ function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
-    window.location.href = `${OAUTH2_BASE_URL}/oauth2/authorization/${provider}`;
+    window.location.href = `/oauth2/authorization/${provider}`;
   };
 
   return (
@@ -125,7 +130,7 @@ function LoginPage() {
             <Typography
               component="h1" variant="h4" fontWeight={800}
               sx={{
-                color: '#f4f4f5', letterSpacing: '-1.5px', mb: 1,
+                color: 'var(--tn-text)', letterSpacing: '-1.5px', mb: 1,
                 fontSize: { xs: '1.8rem', md: '2rem' },
               }}
             >
@@ -143,8 +148,8 @@ function LoginPage() {
             sx={{
               p: { xs: 3, md: 4 },
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.07)',
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+              bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)',
               backdropFilter: 'blur(8px)',
             }}
           >
@@ -217,11 +222,12 @@ function LoginPage() {
             </Box>
           </Box>
 
+          {SOCIAL_ON && (<>
           {/* 구분선 */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, my: 3 }}>
-            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.07)' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(var(--tn-fg-rgb), 0.07)' }} />
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem' }}>{t('auth.or')}</Typography>
-            <Divider sx={{ flex: 1, borderColor: 'rgba(255,255,255,0.07)' }} />
+            <Divider sx={{ flex: 1, borderColor: 'rgba(var(--tn-fg-rgb), 0.07)' }} />
           </Box>
 
           {/* 소셜 로그인 */}
@@ -231,11 +237,11 @@ function LoginPage() {
               onClick={() => handleSocialLogin("google")}
               sx={{
                 py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(255,255,255,0.1)',
-                color: '#e4e4e7', textTransform: 'none',
-                bgcolor: 'rgba(255,255,255,0.03)',
+                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
+                color: 'var(--tn-text)', textTransform: 'none',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
                 fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.06)' },
+                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
               }}
             >
               <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🔵</Box>
@@ -246,17 +252,18 @@ function LoginPage() {
               onClick={() => handleSocialLogin("naver")}
               sx={{
                 py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(255,255,255,0.1)',
-                color: '#e4e4e7', textTransform: 'none',
-                bgcolor: 'rgba(255,255,255,0.03)',
+                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
+                color: 'var(--tn-text)', textTransform: 'none',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
                 fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.06)' },
+                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
               }}
             >
               <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🟢</Box>
               {t('auth.continue_with', { provider: 'Naver' })}
             </Button>
           </Stack>
+          </>)}
         </Container>
       </Box>
     </>

@@ -4,6 +4,8 @@
 //   ask: { prompt, mask } 가 있으면 다음 입력은 그 질문의 답으로 처리된다
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
 import { installOps } from './ops.js';
+import { installPerf } from './perf.js';
+import { installText, installTar } from './textops.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -32,10 +34,11 @@ const PKG_FILES = {
 };
 
 export const HELP = [
-  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed printf echo'],
+  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
-  ['프로세스/서비스', 'ps top kill systemctl journalctl'],
-  ['디스크/마운트', 'mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab systemctl journalctl'],
+  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start)'],
+  ['디스크/마운트', 'tar mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
@@ -211,6 +214,19 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     let cur = '', q = null, has = false, globOk = true;
     const push = () => { if (has) toks.push({ t: 'w', v: cur, g: globOk }); cur = ''; has = false; globOk = true; };
     const expand = (i) => {
+      if (line[i + 1] === '(' && line[i + 2] !== '(') {
+        // $(명령): 안쪽을 실행해 출력으로 바꾼다 (괄호 짝·따옴표 고려, 3단계까지)
+        let depth = 0; let qq = null; let end = -1;
+        for (let k = i + 1; k < line.length; k++) {
+          const ch = line[k];
+          if (qq) { if (ch === qq) qq = null; continue; }
+          if (ch === "'" || ch === '"') { qq = ch; continue; }
+          if (ch === '(') depth++;
+          if (ch === ')' && --depth === 0) { end = k; break; }
+        }
+        if (end < 0) return [null, 0];
+        return [substitute(line.slice(i + 2, end)), end - i + 1];
+      }
       const m = line.slice(i).match(/^\$(\?|\{(\w+)\}|(\w+))/);
       if (!m) return [null, 0];
       const name = m[1] === '?' ? '?' : (m[2] || m[3]);
@@ -239,6 +255,16 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (q) return { error: 'syntax error: unexpected end of file (따옴표가 닫히지 않았어요)' };
     push();
     return { toks };
+  }
+  let substDepth = 0;
+  function substitute(inner) {
+    if (substDepth >= 3) return '';
+    substDepth++;
+    try {
+      const r = run(inner, true, 1);
+      return r.lines.filter((l) => !(l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err'))
+        .map((l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((x) => x.t).join('') : l.t)).join('\n').replace(/\n+$/, '');
+    } finally { substDepth--; }
   }
   function envGet(n) {
     const u = cur();
@@ -321,7 +347,14 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (fl.has('o')) o.push('GNU/Linux');
     return R([o.join(' ')]);
   };
-  C.date = () => R([dateStr()]);
+  C.date = (a = []) => {
+    const f = a.find((x) => x.startsWith('+'));
+    if (!f) return R([dateStr()]);
+    const d = kst(); const p2 = (n) => String(n).padStart(2, '0');
+    const map = { Y: d.getUTCFullYear(), y: p2(d.getUTCFullYear() % 100), m: p2(d.getUTCMonth() + 1), d: p2(d.getUTCDate()), H: p2(d.getUTCHours()), M: p2(d.getUTCMinutes()), S: p2(d.getUTCSeconds()), s: Math.floor(Date.now() / 1000), Z: 'KST', z: '+0900', '%': '%' };
+    map.F = `${map.Y}-${map.m}-${map.d}`; map.T = `${map.H}:${map.M}:${map.S}`; map.D = `${map.m}/${map.d}/${map.y}`;
+    return R([f.slice(1).replace(/%(.)/g, (m0, k) => (k in map ? String(map[k]) : m0))]);
+  };
   C.uptime = () => R([` ${kst().toISOString().slice(11, 19)} up ${uptimeStr()},  1 user,  load average: 0.00, 0.01, 0.05`]);
   C.w = () => R([...C.uptime().out, 'USER     TTY        LOGIN@   IDLE   JCPU   PCPU WHAT', `${pad(S.base, 8)} pts/0      09:00    0.00s  0.03s  0.00s w`]);
   C.who = () => R([`${pad(S.base, 8)} pts/0        2026-10-28 09:00 (192.168.10.2)`]);
@@ -598,27 +631,55 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     const k = total(n);
     return R([`${fl.has('h') ? (k >= 1024 ? (k / 1024).toFixed(1) + 'M' : k + 'K') : k}\t${t}`]);
   };
+  // find: -name·-iname·-type·-maxdepth·-mtime/-mmin(체험판 파일은 모두 방금 바뀐 것으로 봄)·-size·-perm·-delete·-print
   C.find = (a) => {
     let start = '.'; let i = 0;
     if (a[0] && !a[0].startsWith('-')) { start = a[0]; i = 1; }
-    let name = null, type = null, iname = false;
+    let name = null, type = null, iname = false, maxd = Infinity, del = false, age = null, size = null, perm = null;
     for (; i < a.length; i++) {
       if (a[i] === '-name' || a[i] === '-iname') { iname = a[i] === '-iname'; name = a[++i]; }
       else if (a[i] === '-type') type = a[++i];
+      else if (a[i] === '-maxdepth') maxd = +a[++i];
+      else if (a[i] === '-mtime' || a[i] === '-mmin') age = a[++i] || '';
+      else if (a[i] === '-size') size = a[++i] || '';
+      else if (a[i] === '-perm') perm = a[++i] || '';
+      else if (a[i] === '-delete') del = true;
     }
     const re = name ? new RegExp('^' + name.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$', iname ? 'i' : '') : null;
-    const out = []; const err = [];
-    const walk = (parts, label) => {
+    const unit = { c: 1, k: 1024, M: 1048576, G: 1073741824 };
+    const sizeOk = (n) => {
+      if (!size) return true;
+      const m = size.match(/^([+-]?)(\d+)([ckMG]?)$/); if (!m) return true;
+      const bytes = n.type === 'dir' ? 4096 : n.size || (n.content || '').length;
+      const lim = +m[2] * (unit[m[3]] || 512);
+      return m[1] === '+' ? bytes > lim : m[1] === '-' ? bytes < lim : Math.ceil(bytes / (unit[m[3]] || 512)) === +m[2];
+    };
+    const ageOk = () => !age || age.startsWith('-') || age === '0'; // 모두 방금 만든 파일: +N 은 해당 없음
+    const permOk = (n) => {
+      if (!perm) return true;
+      const want = perm.replace(/^[-/]/, ''); const have = (n.mode || '').padStart(4, '0');
+      if (!/^\d+$/.test(want)) return true;
+      const w = want.padStart(4, '0');
+      return perm.startsWith('-') ? [...w].every((d, k) => (parseInt(have[k], 8) & parseInt(d, 8)) === parseInt(d, 8)) : have.endsWith(want);
+    };
+    const out = []; const err = []; const gone = [];
+    const walk = (parts, label, depth) => {
       const n = getNode(parts); if (!n) { err.push(`find: '${label}': No such file or directory`); return; }
       const base = parts[parts.length - 1] || '/';
-      if ((!re || re.test(base)) && (!type || (type === 'd' ? n.type === 'dir' : n.type !== 'dir'))) out.push(label);
-      if (n.type === 'dir') {
+      const hit = (!re || re.test(base)) && (!type || (type === 'd' ? n.type === 'dir' : n.type !== 'dir')) && sizeOk(n) && ageOk() && permOk(n);
+      if (hit) (del ? gone : out).push([parts, label, n]);
+      if (n.type === 'dir' && depth < maxd) {
         if (!canRead(n)) { err.push(`find: '${label}': Permission denied`); return; }
-        Object.keys(n.children).sort().forEach((c) => walk([...parts, c], (label === '/' ? '' : label) + '/' + c));
+        Object.keys(n.children).sort().forEach((ch) => walk([...parts, ch], (label === '/' ? '' : label) + '/' + ch, depth + 1));
       }
     };
-    walk(resolve(start), start.replace(/\/$/, '') || '/');
-    return { out, err, code: err.length ? 1 : 0 };
+    walk(resolve(start), start.replace(/\/$/, '') || '/', 0);
+    for (const [parts, label, n] of gone.reverse()) {
+      if (n.type === 'dir' && Object.keys(n.children).length) { err.push(`find: cannot delete '${label}': Directory not empty`); continue; }
+      if (!canWriteDir(parts.slice(0, -1))) { err.push(`find: cannot delete '${label}': Permission denied`); continue; }
+      delete getNode(parts.slice(0, -1)).children[parts[parts.length - 1]];
+    }
+    return { out: out.map(([, l]) => l), err, code: err.length ? 1 : 0 };
   };
   C.tree = (a) => {
     const t = a.find((x) => !x.startsWith('-')) || '.'; const n = getNode(resolve(t));
@@ -678,7 +739,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   // ---------- 프로세스 ----------
   const procs = () => {
     const base = [[1, 'root', '/usr/lib/systemd/systemd --switched-root --system --deserialize 31'], [2, 'root', '[kthreadd]'], [556, 'root', '/usr/lib/systemd/systemd-journald']];
-    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || n]); });
+    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : s.custom ? s.user : 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || (s.custom ? s.exec : n)]); });
     base.push([1201, S.base, `sshd: ${S.base}@pts/0`], [1202, S.base, '-bash']);
     if (S.stack.length > 1) base.push([1290, 'root', '-bash']);
     return base.sort((x, y) => x[0] - y[0]);
@@ -705,6 +766,44 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   };
   C.killall = (a) => { const n = a.filter((x) => !x.startsWith('-'))[0]; const s = S.services[n] || S.services[n?.replace(/d$/, '')]; if (!s || !s.active) return E(`${n}: no process found`); if (!isRoot()) return E(`${n}(${s.pid}): Operation not permitted`); s.active = false; return R(); };
 
+  // ---------- 직접 만든 유닛 (/etc/systemd/system/*.service) ----------
+  const UNIT_DIR = ['etc', 'systemd', 'system'];
+  const parseUnit = (text) => {
+    const kv = {}; let sec = '';
+    text.split('\n').forEach((l) => {
+      const t = l.trim(); if (!t || t.startsWith('#') || t.startsWith(';')) return;
+      const m = t.match(/^\[(\w+)\]$/); if (m) { sec = m[1]; return; }
+      const e = t.match(/^(\w+)\s*=\s*(.*)$/); if (e) kv[`${sec}.${e[1]}`] = e[2];
+    });
+    return kv;
+  };
+  // 유닛 파일을 읽어 서비스로 올린다. 이미 올라가 있고 파일이 바뀌었으면 'stale' 을 돌려준다 (daemon-reload 전까지 옛 내용 유지)
+  function loadCustom(n, force = false) {
+    const f = getNode([...UNIT_DIR, `${n}.service`]);
+    const prev = S.services[n];
+    if (!f || f.type !== 'file') { if (prev && prev.custom && force) delete S.services[n]; return null; }
+    if (prev && !prev.custom) return null;
+    if (prev && prev.src === f.content) return 'ok';
+    if (prev && !force) return 'stale';
+    const kv = parseUnit(f.content);
+    S.services[n] = { active: false, enabled: false, ...prev, custom: true, pkg: 'systemd', src: f.content, desc: kv['Unit.Description'] || `${n}.service`, exec: kv['Service.ExecStart'] || '', user: kv['Service.User'] || 'root', hasInstall: !!kv['Install.WantedBy'], failCode: prev?.failCode || null };
+    return 'ok';
+  }
+  // 직접 만든 서비스 시작: 실제 systemd 처럼 Type=simple 은 시작 명령이 성공으로 끝나고, 실패는 status 에서 보인다
+  function startCustom(n, s) {
+    const exe = (s.exec.replace(/^[-@+!:]+/, '').split(/\s+/)[0]) || '';
+    const fail = (code, msg) => { s.active = false; s.failCode = code; log(`${n}.service`.replace('.service', '[' + (3000 + (Date.now() % 900)) + ']'), msg); log('systemd[1]', `${n}.service: Main process exited, code=exited, status=${code}`); log('systemd[1]', `${n}.service: Failed with result 'exit-code'.`); };
+    if (!s.exec) return `Failed to start ${n}.service: Unit ${n}.service has a bad unit file setting.`;
+    if (!exe.startsWith('/')) { log('systemd[1]', `/etc/systemd/system/${n}.service: Neither a valid executable name nor an absolute path: ${exe}`); return `Failed to start ${n}.service: Unit ${n}.service has a bad unit file setting.`; }
+    log('systemd[1]', `Started ${s.desc}.`);
+    if (!userInfo(s.user)) { fail('217/USER', `${n}.service: Failed to determine user credentials: No such process`); return null; }
+    const node = getNode(resolve(exe));
+    if (!node || node.type !== 'file') { fail('203/EXEC', `${n}.service: Failed to locate executable ${exe}: No such file or directory`); return null; }
+    if (!/x/.test(modeStr(node).slice(1, 10))) { fail('203/EXEC', `${n}.service: Failed to execute ${exe}: Permission denied`); return null; }
+    s.active = true; s.failCode = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000);
+    return null;
+  }
+
   C.systemctl = (a) => {
     const args = a.filter((x) => !['--no-pager', '-l', '--now', '--type=service', '--all'].includes(x));
     const now_ = a.includes('--now');
@@ -714,24 +813,33 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       return R(['  UNIT                        LOAD   ACTIVE SUB     DESCRIPTION', ...rows.map(([n, s]) => `  ${pad(n + '.service', 27)} loaded ${pad(s.active ? 'active' : 'inactive', 6)} ${pad(s.active ? 'running' : 'dead', 7)} ${s.desc}`), '', `${rows.length} loaded units listed.`]);
     }
     if (sub === 'list-unit-files') return R(['UNIT FILE                     STATE    PRESET', ...Object.entries(S.services).filter(([, s]) => installed(s.pkg)).map(([n, s]) => `${pad(n + '.service', 29)} ${pad(s.enabled ? 'enabled' : 'disabled', 8)} ${s.enabled ? 'enabled' : 'disabled'}`)]);
-    if (sub === 'daemon-reload') return isRoot() ? R() : E('Failed to reload daemon: Access denied');
+    if (sub === 'daemon-reload') {
+      if (!isRoot()) return E('Failed to reload daemon: Access denied');
+      const dir = getNode(UNIT_DIR);
+      Object.keys(S.services).filter((k) => S.services[k].custom).forEach((k) => loadCustom(k, true));
+      Object.keys(dir?.children || {}).filter((f) => f.endsWith('.service')).forEach((f) => loadCustom(f.replace(/\.service$/, ''), true));
+      return R();
+    }
     if (['poweroff', 'reboot'].includes(sub)) return C[sub]([]);
     if (!units.length) return E(`Too few arguments.`);
     const out = []; const err = []; let code = 0;
     for (const raw of units) {
-      const n = svcName(raw); const s = S.services[n];
+      const n = svcName(raw);
+      if (loadCustom(n) === 'stale') err.push({ t: `Warning: The unit file, source configuration file or drop-ins of ${n}.service changed on disk. Run 'systemctl daemon-reload' to reload units.`, c: 'dim' });
+      const s = S.services[n];
       const exists = s && installed(s.pkg);
       if (sub === 'status') {
         if (!exists) { err.push(`Unit ${n}.service could not be found.`); code = 4; continue; }
-        const unitPath = `/usr/lib/systemd/system/${n}.service`;
-        out.push([{ t: s.active ? '● ' : '○ ', c: s.active ? 'ok' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
+        const unitPath = s.custom ? `/etc/systemd/system/${n}.service` : `/usr/lib/systemd/system/${n}.service`;
+        out.push([{ t: s.active ? '● ' : s.failCode ? '× ' : '○ ', c: s.active ? 'ok' : s.failCode ? 'err-status' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
           `     Loaded: loaded (${unitPath}; ${s.enabled ? 'enabled' : 'disabled'}; preset: ${INITIAL_SERVICES[n]?.enabled ? 'enabled' : 'disabled'})`,
-          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : `     Active: inactive (dead)`);
+          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ' (Result: exit-code)' }] : `     Active: inactive (dead)`);
+        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec} (code=exited, status=${s.failCode})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
         if (!s.active) code = 3;
         continue;
       }
-      if (sub === 'is-active') { out.push(exists && s.active ? 'active' : 'inactive'); if (!(exists && s.active)) code = 3; continue; }
+      if (sub === 'is-active') { out.push(exists && s.active ? 'active' : exists && s.failCode ? 'failed' : 'inactive'); if (!(exists && s.active)) code = 3; continue; }
       if (sub === 'is-enabled') { if (!exists) { err.push(`Failed to get unit file state for ${n}.service: No such file or directory`); code = 1; continue; } out.push(s.enabled ? 'enabled' : 'disabled'); if (!s.enabled) code = 1; continue; }
       if (!['start', 'stop', 'restart', 'reload', 'enable', 'disable', 'mask', 'unmask'].includes(sub)) return E(`Unknown command verb ${sub}.`);
       if (!exists) {
@@ -744,9 +852,11 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
         code = 1; continue;
       }
       if (sub === 'enable' || sub === 'disable') {
-        if (sub === 'enable' && !s.enabled) out.push(`Created symlink /etc/systemd/system/multi-user.target.wants/${n}.service → /usr/lib/systemd/system/${n}.service.`);
+        if (sub === 'enable' && s.custom && !s.hasInstall) { out.push(`The unit files have no installation config (WantedBy=, RequiredBy=, Also=,`, 'Alias= settings in the [Install] section, and DefaultInstance= for template', 'units). This means they are not meant to be enabled or disabled using systemctl.'); continue; }
+        if (sub === 'enable' && !s.enabled) out.push(`Created symlink /etc/systemd/system/multi-user.target.wants/${n}.service → ${s.custom ? '/etc' : '/usr/lib'}/systemd/system/${n}.service.`);
         if (sub === 'disable' && s.enabled) out.push(`Removed "/etc/systemd/system/multi-user.target.wants/${n}.service".`);
         s.enabled = sub === 'enable';
+        if (now_ && s.custom && sub === 'enable') { const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
         if (now_) { s.active = sub === 'enable'; s.since = Date.now(); if (s.active) s.pid = s.pid || 2000 + Math.floor(Math.random() * 3000); }
         continue;
       }
@@ -756,9 +866,10 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
           err.push(`Job for ${n}.service failed because the control process exited with error code.`, `See "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.`);
           log(n, `(98)Address already in use: could not bind to address 0.0.0.0:${s.port}`); code = 1; continue;
         }
+        if (s.custom) { if (sub === 'reload') { err.push(`Failed to reload ${n}.service: Job type reload is not applicable for unit ${n}.service.`); code = 1; continue; } const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
         s.active = true; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000); log('systemd[1]', `Started ${s.desc}.`);
       }
-      if (sub === 'stop') { s.active = false; log('systemd[1]', `Stopped ${s.desc}.`); }
+      if (sub === 'stop') { s.active = false; s.failCode = null; log('systemd[1]', `Stopped ${s.desc}.`); }
     }
     return { out, err, code };
   };
@@ -1075,6 +1186,9 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
 
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
+  installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
+  installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
+  installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

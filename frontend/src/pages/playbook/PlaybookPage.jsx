@@ -10,6 +10,7 @@ import BookmarkButton from '../../components/BookmarkButton';
 import SupportBox from '../../components/SupportBox';
 import { notifyLearnChange } from '../../lib/learnSync';
 import CodeBlock from '../../components/CodeBlock';
+import CommandChips from '../../components/CommandChips';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
 import './Playbook.css';
@@ -259,6 +260,7 @@ const PlaybookDetail = ({ pb }) => {
               </div>
               <p className="pb-why">{s.why}</p>
               <CodeBlock code={s.code} />
+              <CommandChips code={s.code} />
               {s.expect && <p className="pb-expect"><b>{t('playbook.expect')}</b> {s.expect}</p>}
             </li>
           ))}

@@ -20,11 +20,11 @@ const BACKEND_API_BASE_URL = '';
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
   '& .MuiOutlinedInput-root': {
-    bgcolor: 'rgba(255,255,255,0.04)',
+    bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
     borderRadius: '10px',
-    color: '#f4f4f5',
-    '& fieldset': { borderColor: 'rgba(255,255,255,0.1)' },
-    '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.25)' },
+    color: 'var(--tn-text)',
+    '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.1)' },
+    '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)' },
     '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
   },
   '& .MuiInputLabel-root': { color: 'var(--tn-text-3)' },
@@ -107,7 +107,7 @@ const JoinPage = () => {
 
   const handleSignUp = async () => {
     const { username, password, nickname, email } = formData;
-    if (username.length < 4 || password.length < 4 || !nickname || !email) {
+    if (username.length < 4 || password.length < 8 || !nickname || !email) {
       setErrorMsg(t('auth.fill_all')); return;
     }
     if (validity.username !== true || validity.nickname !== true) {
@@ -120,7 +120,11 @@ const JoinPage = () => {
         method: "POST", headers: { "Content-Type": "application/json" },
         credentials: "include", body: JSON.stringify(formData),
       });
-      if (!res.ok) throw new Error('signup failed');
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setErrorMsg(body.message || t('auth.signup_error'));
+        return;
+      }
       alert(t('auth.signup_done'));
       navigate("/login");
     } catch {
@@ -132,7 +136,7 @@ const JoinPage = () => {
 
   const isError = (v) => v === false || v === "server_error" || v === "network_error";
   const isSubmitDisabled = loading.submit || validity.username !== true || validity.nickname !== true
-    || formData.password.length < 4 || !formData.email;
+    || formData.password.length < 8 || !formData.email;
 
   const getHelper = (field) => {
     if (field === 'username') {
@@ -209,7 +213,7 @@ const JoinPage = () => {
             </Box>
             <Typography
               component="h1" variant="h4" fontWeight={800}
-              sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', mb: 1, fontSize: { xs: '1.8rem', md: '2rem' } }}
+              sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', mb: 1, fontSize: { xs: '1.8rem', md: '2rem' } }}
             >
               {t('auth.create_account')}
             </Typography>
@@ -223,8 +227,8 @@ const JoinPage = () => {
             sx={{
               p: { xs: 3, md: 4 },
               borderRadius: '20px',
-              border: '1px solid rgba(255,255,255,0.07)',
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+              bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)',
               backdropFilter: 'blur(8px)',
             }}
           >
@@ -242,8 +246,8 @@ const JoinPage = () => {
                 fullWidth label={t('auth.password')} name="password"
                 type="password" value={formData.password} onChange={handleChange}
                 autoComplete="new-password"
-                helperText={formData.password.length > 0 && formData.password.length < 4 ? t('auth.min4') : ""}
-                error={formData.password.length > 0 && formData.password.length < 4}
+                helperText={formData.password.length > 0 && formData.password.length < 8 ? t('auth.pw_min8') : ""}
+                error={formData.password.length > 0 && formData.password.length < 8}
                 sx={darkInput}
               />
               <TextField
@@ -281,7 +285,7 @@ const JoinPage = () => {
                 endIcon={!loading.submit && <ArrowForwardIcon />}
                 sx={{
                   py: 1.6, borderRadius: '10px',
-                  bgcolor: isSubmitDisabled ? 'rgba(255,255,255,0.06)' : 'var(--tn-tape)',
+                  bgcolor: isSubmitDisabled ? 'rgba(var(--tn-fg-rgb), 0.06)' : 'var(--tn-tape)',
                   color: isSubmitDisabled ? 'var(--tn-text-3)' : '#000',
                   fontWeight: 700, fontSize: '0.95rem', textTransform: 'none',
                   boxShadow: 'none',
@@ -311,8 +315,8 @@ const JoinPage = () => {
           <Stack direction="row" justifyContent="center" gap={1.5} mt={3} flexWrap="wrap">
             {[t('auth.badge_secure'), t('auth.badge_instant'), t('auth.badge_free')].map(label => (
               <Chip key={label} label={label} size="small" sx={{
-                bgcolor: 'rgba(255,255,255,0.03)',
-                border: '1px solid rgba(255,255,255,0.07)',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
+                border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
                 color: 'var(--tn-text-3)', fontSize: '0.7rem',
               }} />
             ))}

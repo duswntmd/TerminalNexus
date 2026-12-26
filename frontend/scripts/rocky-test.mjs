@@ -281,5 +281,46 @@ for (const d of DRILLS) {
   }));
 }
 
+// ---------- 텍스트 명령: awk·cut·xargs·diff·crontab·lsof ----------
+{
+  const s = sh();
+  check(ok(s, "awk -F: '$3>=1000 {print $1}' /etc/passwd").split('\n').includes('tester'), 'awk -F 조건과 칸');
+  check(ok(s, "awk -F: '{n++} END {print n}' /etc/passwd") === ok(s, 'wc -l /etc/passwd').trim().split(/\s+/)[0], 'awk END 개수 = wc -l');
+  check(ok(s, "echo '3 x' '4 y' | xargs -n2 echo | awk '{s+=$1} END {print s}'") === '7', 'xargs -n2 와 awk 합계');
+  check(ok(s, 'cut -d: -f1 /etc/passwd | head -1') === 'root', 'cut -d -f');
+  check(ok(s, 'echo abcdef | cut -c2-4') === 'bcd', 'cut -c 범위');
+  ok(s, 'cp /etc/hosts h2'); ok(s, "echo '192.0.2.10 db01' >> h2");
+  const d = s.exec('diff -u /etc/hosts h2');
+  check(s.serialize().last === 1 && /\+192\.0\.2\.10 db01/.test(text(d.lines)) && !errs(d.lines).length, 'diff -u 는 다르면 1, 추가 줄 +');
+  check(s.exec('diff /etc/hosts /etc/hosts').lines.length === 0 && s.serialize().last === 0, '같으면 출력 없이 0');
+  bad(s, "awk '{print $1' /etc/hosts", /짝/, 'awk 문법 오류는 알려 줌');
+  bad(s, "awk 'system(\"id\")' /etc/hosts", /모르는 식/, 'awk 는 임의 실행을 하지 않음');
+  ok(s, 'echo "0 2 * * * /root/backup.sh" | crontab -');
+  check(ok(s, 'crontab -l') === '0 2 * * * /root/backup.sh', 'crontab - 로 넣고 -l 로 보기');
+  bad(s, "echo 'oops' | crontab -", /bad minute/, '잘못된 cron 줄 거절');
+  bad(s, 'crontab -u root -l', /privileged/, '일반 계정은 -u 불가');
+  bad(s, 'lsof -i :22', /command not found/, 'lsof 는 설치 전에 없음');
+  ok(s, 'sudo dnf install -y lsof');
+  ok(s, 'sudo -i');
+  check(/sshd .*TCP \*:22 \(LISTEN\)/.test(ok(s, 'lsof -i :22')), 'lsof -i :22 → sshd');
+}
+
+// ---------- 직접 만든 systemd 유닛 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "printf '#!/bin/bash\\nsleep 1\\n' > /usr/local/bin/x.sh"); ok(s, 'chmod 755 /usr/local/bin/x.sh');
+  ok(s, "printf '[Service]\\nUser=ghost\\nExecStart=/usr/local/bin/x.sh\\n' > /etc/systemd/system/x.service");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl start x');
+  check(text(s.exec('systemctl is-active x').lines).trim() === 'failed', '없는 User= 면 failed');
+  check(/217\/USER/.test(text(s.exec('systemctl status x').lines)), 'status 에 217/USER');
+  check(/no installation config/.test(text(s.exec('systemctl enable x').lines)), '[Install] 없으면 enable 안 됨');
+  ok(s, "sed -i 's/User=ghost/User=root/' /etc/systemd/system/x.service");
+  check(/changed on disk/.test(text(s.exec('systemctl restart x').lines)), 'daemon-reload 전에는 바뀜 경고');
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart x');
+  check(ok(s, 'systemctl is-active x') === 'active', '고친 뒤 active');
+  ok(s, "printf '[Service]\\nExecStart=x.sh\\n' > /etc/systemd/system/y.service"); ok(s, 'systemctl daemon-reload');
+  bad(s, 'systemctl start y', /bad unit file setting/, 'ExecStart 가 상대 경로면 거절');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

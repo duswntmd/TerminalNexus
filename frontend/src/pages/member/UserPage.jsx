@@ -20,10 +20,10 @@ const BACKEND_API_BASE_URL = '';
 /* ── 공통 다크 인풋 스타일 ── */
 const inputStyle = {
   width: '100%',
-  background: 'rgba(255,255,255,0.04)',
-  border: '1px solid rgba(255,255,255,0.1)',
+  background: 'rgba(var(--tn-fg-rgb), 0.04)',
+  border: '1px solid rgba(var(--tn-fg-rgb), 0.1)',
   borderRadius: '10px',
-  color: '#f4f4f5',
+  color: 'var(--tn-text)',
   padding: '12px 16px',
   fontSize: '0.95rem',
   outline: 'none',
@@ -41,6 +41,7 @@ function UserPage() {
   const { t } = useTranslation();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [withdrawPw, setWithdrawPw] = useState('');
   const [editForm, setEditForm] = useState({
     nickname: '', email: '', currentPassword: '', password: '', confirmPassword: ''
   });
@@ -94,6 +95,7 @@ function UserPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        if (body.password) { alert(t('user.pw_changed_relogin')); logout(); navigate('/login'); return; }
         alert("회원 정보가 수정되었습니다.");
         setUserInfo({ ...userInfo, nickname: editForm.nickname, email: editForm.email });
         setIsEditing(false);
@@ -109,13 +111,14 @@ function UserPage() {
 
   const handleWithdrawal = async () => {
     if (!userInfo) return;
+    if (!userInfo.social && !withdrawPw) { setError(t('user.withdraw_pw_need')); return; }
     if (!confirm(t('user.withdraw_confirm'))) return;
     try {
       const token = localStorage.getItem("accessToken");
       const res = await fetch(`${BACKEND_API_BASE_URL}/api/user`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ username: userInfo.username }),
+        body: JSON.stringify({ username: userInfo.username, currentPassword: withdrawPw }),
       });
       if (res.ok) { alert(t('user.withdraw_success')); logout(); navigate('/'); }
       else {
@@ -137,7 +140,7 @@ function UserPage() {
         <title>마이페이지 - TerminalNexus</title>
       </Helmet>
 
-      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', position: 'relative', overflow: 'hidden' }}>
+      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: 'var(--tn-text)', position: 'relative', overflow: 'hidden' }}>
         {/* 배경 글로우 */}
         <Box sx={{
           position: 'absolute', top: '10%', left: '50%', transform: 'translateX(-50%)',
@@ -151,7 +154,7 @@ function UserPage() {
           <Box mb={6}>
             <Typography
               variant="h3" fontWeight={800}
-              sx={{ color: '#f4f4f5', letterSpacing: '-1.5px', fontSize: { xs: '2rem', md: '2.6rem' } }}
+              sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', fontSize: { xs: '2rem', md: '2.6rem' } }}
             >
               {t('user.title')}
             </Typography>
@@ -171,8 +174,8 @@ function UserPage() {
             <Box
               sx={{
                 p: { xs: 3, md: 4 }, borderRadius: '20px',
-                border: '1px solid rgba(255,255,255,0.07)',
-                bgcolor: 'rgba(255,255,255,0.02)', backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+                bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', backdropFilter: 'blur(8px)',
               }}
             >
               <Stack spacing={3}>
@@ -183,7 +186,7 @@ function UserPage() {
                   </Typography>
                   <Box sx={{
                     px: 2, py: 1.5, borderRadius: '10px',
-                    bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+                    bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', border: '1px solid rgba(var(--tn-fg-rgb), 0.06)',
                   }}>
                     <Typography sx={{ color: 'var(--tn-text-2)', fontSize: '0.95rem', fontFamily: 'monospace' }}>
                       {userInfo.username}
@@ -202,11 +205,11 @@ function UserPage() {
                       value={editForm.nickname}
                       onChange={(e) => setEditForm({ ...editForm, nickname: e.target.value })}
                       onFocus={e => e.target.style.borderColor = 'var(--tn-tape)'}
-                      onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+                      onBlur={e => e.target.style.borderColor = 'rgba(var(--tn-fg-rgb), 0.1)'}
                     />
                   ) : (
-                    <Box sx={{ px: 2, py: 1.5, borderRadius: '10px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <Typography sx={{ color: '#f4f4f5', fontSize: '0.95rem' }}>{userInfo.nickname}</Typography>
+                    <Box sx={{ px: 2, py: 1.5, borderRadius: '10px', bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', border: '1px solid rgba(var(--tn-fg-rgb), 0.06)' }}>
+                      <Typography sx={{ color: 'var(--tn-text)', fontSize: '0.95rem' }}>{userInfo.nickname}</Typography>
                     </Box>
                   )}
                 </Box>
@@ -222,11 +225,11 @@ function UserPage() {
                       value={editForm.email}
                       onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                       onFocus={e => e.target.style.borderColor = 'var(--tn-tape)'}
-                      onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+                      onBlur={e => e.target.style.borderColor = 'rgba(var(--tn-fg-rgb), 0.1)'}
                     />
                   ) : (
-                    <Box sx={{ px: 2, py: 1.5, borderRadius: '10px', bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <Typography sx={{ color: '#f4f4f5', fontSize: '0.95rem' }}>{userInfo.email}</Typography>
+                    <Box sx={{ px: 2, py: 1.5, borderRadius: '10px', bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)', border: '1px solid rgba(var(--tn-fg-rgb), 0.06)' }}>
+                      <Typography sx={{ color: 'var(--tn-text)', fontSize: '0.95rem' }}>{userInfo.email}</Typography>
                     </Box>
                   )}
                 </Box>
@@ -234,7 +237,7 @@ function UserPage() {
                 {/* 비밀번호 변경 (편집 시만) */}
                 {isEditing && (
                   <>
-                    <Divider sx={{ borderColor: 'rgba(255,255,255,0.06)' }} />
+                    <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.06)' }} />
                     <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>
                       비밀번호 변경 (선택)
                     </Typography>
@@ -252,7 +255,7 @@ function UserPage() {
                           value={editForm[key] || ''}
                           onChange={(e) => setEditForm({ ...editForm, [key]: e.target.value })}
                           onFocus={e => e.target.style.borderColor = 'var(--tn-tape)'}
-                          onBlur={e => e.target.style.borderColor = 'rgba(255,255,255,0.1)'}
+                          onBlur={e => e.target.style.borderColor = 'rgba(var(--tn-fg-rgb), 0.1)'}
                         />
                         {key === 'confirmPassword' && editForm.password && editForm.confirmPassword && editForm.password !== editForm.confirmPassword && (
                           <Typography sx={{ color: '#f87171', fontSize: '0.78rem', mt: 0.5 }}>비밀번호가 일치하지 않습니다.</Typography>
@@ -279,9 +282,9 @@ function UserPage() {
                       <Button
                         variant="outlined" onClick={toggleEdit} sx={{
                           flex: 1, py: 1.4, borderRadius: '10px',
-                          borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-2)',
+                          borderColor: 'rgba(var(--tn-fg-rgb), 0.1)', color: 'var(--tn-text-2)',
                           textTransform: 'none',
-                          '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.04)' },
+                          '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)' },
                         }}
                       >
                         취소
@@ -291,9 +294,9 @@ function UserPage() {
                     <Button
                       variant="outlined" onClick={toggleEdit} fullWidth sx={{
                         py: 1.4, borderRadius: '10px',
-                        borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-2)',
+                        borderColor: 'rgba(var(--tn-fg-rgb), 0.1)', color: 'var(--tn-text-2)',
                         textTransform: 'none',
-                        '&:hover': { borderColor: 'rgba(255,255,255,0.25)', bgcolor: 'rgba(255,255,255,0.04)' },
+                        '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)' },
                       }}
                     >
                       정보 수정
@@ -305,10 +308,18 @@ function UserPage() {
           )}
 
           {/* 회원 탈퇴 */}
-          <Box mt={4} pt={4} sx={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+          <Box mt={4} pt={4} sx={{ borderTop: '1px solid rgba(var(--tn-fg-rgb), 0.05)' }}>
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.8rem', mb: 2 }}>
               위험 구역 — 탈퇴 시 모든 데이터가 영구 삭제됩니다.
             </Typography>
+            {userInfo && !userInfo.social && (
+              <input
+                type="password" autoComplete="current-password" value={withdrawPw}
+                onChange={(e) => setWithdrawPw(e.target.value)}
+                placeholder={t('user.withdraw_pw')} aria-label={t('user.withdraw_pw')}
+                style={{ ...inputStyle, maxWidth: 320, marginBottom: 12, display: 'block' }}
+              />
+            )}
             <Button
               variant="outlined" onClick={handleWithdrawal}
               sx={{

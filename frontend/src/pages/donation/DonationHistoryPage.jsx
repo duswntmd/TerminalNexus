@@ -7,7 +7,7 @@ const STATUS_LABEL = {
   READY: { color: "#f59e0b" },
   PAID: { color: "#10b981" },
   FAILED: { color: "#ef4444" },
-  CANCELLED: { color: "#6b7280" },
+  CANCELLED: { color: "var(--tn-text-3)" },
 };
 
 
@@ -170,7 +170,7 @@ const styles = {
   title: {
     fontSize: "32px",
     fontWeight: "800",
-    color: "#fff",
+    color: "var(--tn-text)",
     margin: "0 0 8px",
   },
   subtitle: {
@@ -187,13 +187,13 @@ const styles = {
   },
   totalLabel: {
     fontSize: "13px",
-    color: "rgba(255,255,255,0.5)",
+    color: "var(--tn-text-3)",
     margin: "0 0 6px",
   },
   totalAmount: {
     fontSize: "42px",
     fontWeight: "900",
-    color: "#fff",
+    color: "var(--tn-text)",
     margin: "0 0 4px",
   },
   totalAmountUnit: {
@@ -225,7 +225,7 @@ const styles = {
   tab: {
     padding: "10px 24px",
     borderRadius: "10px",
-    border: "1px solid rgba(255,255,255,0.15)",
+    border: "1px solid rgba(var(--tn-fg-rgb), 0.15)",
     background: "transparent",
     color: "var(--tn-text-2)",
     fontSize: "14px",
@@ -235,7 +235,7 @@ const styles = {
   tabActive: {
     background: "rgba(242,194,48,0.25)",
     border: "1px solid var(--tn-tape)",
-    color: "#fff",
+    color: "var(--tn-text)",
     fontWeight: "700",
   },
   listContainer: {
@@ -255,15 +255,15 @@ const styles = {
   },
   emptyText: {
     fontSize: "15px",
-    color: "rgba(255,255,255,0.4)",
+    color: "var(--tn-text-3)",
   },
   donationCard: {
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
-    background: "rgba(255,255,255,0.05)",
+    background: "rgba(var(--tn-fg-rgb), 0.05)",
     backdropFilter: "blur(10px)",
-    border: "1px solid rgba(255,255,255,0.08)",
+    border: "1px solid rgba(var(--tn-fg-rgb), 0.08)",
     borderRadius: "16px",
     padding: "18px 22px",
     transition: "transform 0.2s",
@@ -272,12 +272,12 @@ const styles = {
   donorName: {
     fontSize: "15px",
     fontWeight: "700",
-    color: "#fff",
+    color: "var(--tn-text)",
     margin: "0 0 4px",
   },
   donationMessage: {
     fontSize: "13px",
-    color: "rgba(255,255,255,0.55)",
+    color: "rgba(var(--tn-fg-rgb), 0.55)",
     margin: "0 0 4px",
     maxWidth: "260px",
     overflow: "hidden",
@@ -286,7 +286,7 @@ const styles = {
   },
   donationDate: {
     fontSize: "12px",
-    color: "rgba(255,255,255,0.35)",
+    color: "rgba(var(--tn-fg-rgb), 0.35)",
     margin: 0,
   },
   donationRight: {
@@ -304,7 +304,7 @@ const styles = {
   },
   donationMethod: {
     fontSize: "12px",
-    color: "rgba(255,255,255,0.45)",
+    color: "rgba(var(--tn-fg-rgb), 0.45)",
     margin: 0,
   },
   statusBadge: {

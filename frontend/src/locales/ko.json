@@ -127,7 +127,10 @@
     "withdraw_confirm": "정말로 탈퇴하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
     "withdraw_success": "회원 탈퇴가 완료되었습니다.",
     "withdraw_fail": "탈퇴 실패",
-    "withdraw_error": "회원 탈퇴 처리 중 오류가 발생했습니다: "
+    "withdraw_error": "회원 탈퇴 처리 중 오류가 발생했습니다: ",
+    "withdraw_pw": "현재 비밀번호 (탈퇴 확인용)",
+    "withdraw_pw_need": "탈퇴하려면 현재 비밀번호를 입력해 주세요.",
+    "pw_changed_relogin": "비밀번호를 바꿨습니다. 모든 기기에서 로그아웃되었으니 새 비밀번호로 다시 로그인해 주세요."
   },
   "guide": {
     "title": "TerminalNexus 소개",
@@ -389,7 +392,8 @@
     "hint": "요청한 페이지가 존재하지 않거나 이동되었습니다.",
     "home": "홈으로 돌아가기",
     "back": "이전 페이지",
-    "quick": "빠른 이동"
+    "quick": "빠른 이동",
+    "search": "\"{{q}}\" 검색"
   },
   "lotto": {
     "meta_title": "로또 6/45 당첨번호 조회·통계 | TerminalNexus",
@@ -497,7 +501,9 @@
     "nickname_taken": "이미 사용 중인 닉네임입니다.",
     "badge_secure": "🔒 보안 연결",
     "badge_instant": "⚡ 즉시 활성화",
-    "badge_free": "🆓 무료"
+    "badge_free": "🆓 무료",
+    "locked": "로그인 실패가 많아 이 아이디는 잠시 잠겼어요. {{min}}분 뒤에 다시 시도해 주세요.",
+    "pw_min8": "8자 이상 입력해 주세요."
   },
   "linux": {
     "title": "Rocky Linux 9.6 실습 터미널",
@@ -641,8 +647,12 @@
       "name": "실무 명령 연습",
       "desc": "본딩·로컬 저장소·스왑 같은 작업을 명령 순서대로 치며 외우기"
     },
-    "theme_light": "밝은 화면으로 읽기",
-    "theme_dark": "어두운 화면으로 읽기",
+    "commands": {
+      "name": "리눅스 명령어 사전",
+      "desc": "자주 쓰는 명령 75개의 실무 예시와 사고 나기 쉬운 점"
+    },
+    "theme_light": "밝은 화면으로 보기",
+    "theme_dark": "어두운 화면으로 보기",
     "paths": {
       "name": "학습 경로",
       "desc": "주제별로 글·절차서·연습을 보는 순서"
@@ -702,7 +712,10 @@
     "practice_pb": "실무 절차서",
     "practice_dr": "명령 연습",
     "practice_pb_tag": "절차서",
-    "practice_dr_tag": "명령 연습"
+    "practice_dr_tag": "명령 연습",
+    "today_cmd": "오늘의 명령어",
+    "today_all": "명령어 사전 전체",
+    "today_more": "{{name}} 더 보기"
   },
   "tools": {
     "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",
@@ -1193,7 +1206,7 @@
     },
     "systemd": {
       "name": "systemd 서비스 파일 생성기",
-      "desc": "Spring Boot jar, Node 앱, 스크립트를 리눅스 서비스로 등록하는 .service 파일과 적용 명령을 만들어요. 재시작, 환경 변수, 기본 보호 옵션 포함.",
+      "desc": "Spring Boot jar, Node 앱, 스크립트를 리눅스 서비스로 등록하는 .service 파일과 적용 명령을 만들어요. 재시작, 환경 변수, 기본 보호 옵션 포함. 가지고 있는 유닛 파일을 붙여 넣으면 셸 리디렉션·& 백그라운드·상대 경로·root 실행 같은 실수도 찾아 줘요.",
       "desc_label": "설명(Description)",
       "user": "실행 사용자",
       "workdir": "작업 폴더",
@@ -1232,7 +1245,75 @@
           "a": "systemctl enable 이름 이 [Install]의 WantedBy=multi-user.target 을 보고 부팅 순서에 넣습니다. enable --now 는 등록과 동시에 지금 바로 시작합니다."
         }
       ],
-      "unit_label": "서비스 이름"
+      "unit_label": "서비스 이름",
+      "check_title": "가지고 있는 유닛 파일 점검",
+      "check_input": "점검할 유닛 파일 (systemctl cat 이름)",
+      "check_sample": "문제 많은 예시 넣기",
+      "check_clear": "지우기",
+      "check_verify": "고친 뒤 확인 순서"
+    },
+    "sshd": {
+      "name": "sshd_config 보안 점검",
+      "desc": "sshd_config(또는 sshd -T 출력)를 붙여 넣으면 root 접속·세션 타임아웃·약한 암호 같은 항목을 양호·취약으로 판정하고 고칠 설정 조각과 적용 명령을 만들어요.",
+      "input": "sshd_config 내용 (sudo cat /etc/ssh/sshd_config, 실제 적용값은 sudo sshd -T)",
+      "privacy": "붙여 넣은 내용은 브라우저 안에서만 읽고 어디에도 보내지 않습니다.",
+      "s_bad": "취약",
+      "s_warn": "확인",
+      "s_ok": "양호",
+      "s_info": "참고",
+      "default": "기본값",
+      "line": "행",
+      "effective": "sshd -T 출력으로 보여서 실제 적용값으로 판정했습니다.",
+      "include_first": "맨 위에 Include {{path}} 가 있습니다. sshd 는 처음 나온 값을 쓰므로 그 폴더 파일의 값이 이 본문보다 우선합니다. 그 파일들도 함께 보거나, sudo sshd -T 출력을 붙여 넣으면 실제 적용값으로 판정합니다.",
+      "include_late": "Include {{path}} 가 설정 중간에 있습니다. 그보다 위에 쓴 값이 이기고, 아래 값은 그 폴더 파일에 같은 키가 있으면 무시됩니다.",
+      "dupes": "같은 키가 두 번 나옵니다. 처음 값만 적용됩니다: {{list}}",
+      "match": "{{n}}행부터 Match 블록입니다. 조건부 설정이라 점검은 그 위 전역 설정만 봤습니다.",
+      "snippet": "고칠 항목 설정 조각",
+      "apply": "적용 순서",
+      "note": "판정 기준은 Rocky·RHEL 9 기본값과 주요정보통신기반시설 점검에서 자주 보는 항목입니다. 기관마다 기준이 다르니 점검표와 맞춰 보세요. 비밀번호 로그인 끄기·AllowGroups 는 잠기기 쉬워 자동 조각에 넣지 않았습니다.",
+      "guide": [
+        {
+          "q": "고쳤는데 그대로예요.",
+          "a": "RHEL 9 는 sshd_config 맨 위에 Include /etc/ssh/sshd_config.d/*.conf 가 있어서 그 폴더 파일의 값이 먼저 적용됩니다. 예를 들어 01-permitrootlogin.conf 에 yes 가 있으면 본문에 no 를 써도 소용없습니다. sudo sshd -T | grep -i 키이름 으로 실제 적용값을 확인하세요."
+        },
+        {
+          "q": "적용하다 접속이 끊길까 봐 걱정돼요.",
+          "a": "지금 터미널은 그대로 두고 sudo sshd -t 로 문법을 검사한 뒤 reload 합니다. reload 는 이미 붙은 세션을 끊지 않습니다. 새 터미널로 접속이 되는지 확인한 다음에 기존 세션을 닫으세요. 가능하면 iLO·vCenter 콘솔도 열어 둡니다."
+        },
+        {
+          "q": "Ciphers 를 직접 써야 하나요?",
+          "a": "RHEL 8·9 는 시스템 암호 정책(update-crypto-policies)이 SSH·TLS 를 함께 정합니다. sshd_config 에 Ciphers 를 직접 쓰면 정책보다 우선해 나중에 관리가 어려워집니다. 보통은 update-crypto-policies --set DEFAULT 또는 FUTURE 로 맞춥니다."
+        }
+      ]
+    },
+    "fstab": {
+      "name": "fstab 검사기",
+      "desc": "/etc/fstab 을 붙여 넣으면 재부팅 때 응급 모드로 떨어질 줄(없는 UUID, 칸 수, 중복 마운트, NFS nofail 빠짐, 평문 비밀번호)을 찾고 고친 줄과 검증 명령을 만들어요.",
+      "input": "/etc/fstab 내용 (cat /etc/fstab)",
+      "blkid": "blkid 출력 (선택, sudo blkid) — 넣으면 UUID 가 실제로 있는지 맞춰 봅니다",
+      "clean": "문제 없는 줄 {{n}}/{{total}}",
+      "fine": "문제 없습니다.",
+      "l_bad": "위험",
+      "l_warn": "확인",
+      "l_info": "참고",
+      "fixed": "고친 줄:",
+      "fixed_all": "고친 fstab (장치 이름은 그대로, 옵션·pass 만 보강)",
+      "verify": "재부팅 전 검증 순서",
+      "note": "자동으로 고치는 것은 옵션(_netdev·nofail·credentials)과 pass 값뿐입니다. /dev/sdX 를 UUID 로 바꾸는 것은 blkid 로 장치를 확인한 뒤 직접 하세요. 루트(/)·/boot 에는 nofail 을 넣지 않습니다(없으면 부팅이 멈추는 게 맞음).",
+      "guide": [
+        {
+          "q": "재부팅했더니 응급 모드(emergency mode)로 떠요.",
+          "a": "루트 비밀번호로 들어가 journalctl -xb | grep -i mount 로 실패한 줄을 찾습니다. mount -o remount,rw / 로 쓰기 가능하게 한 뒤 fstab 의 그 줄을 # 으로 막고 systemctl daemon-reload, reboot 합니다. 콘솔(iLO·vCenter)이 있어야 할 수 있는 작업이라, 미리 이 검사와 mount -a 를 하는 것이 훨씬 쌉니다."
+        },
+        {
+          "q": "mount -a 는 됐는데 재부팅하면 안 붙어요.",
+          "a": "네트워크 파일시스템에 _netdev 가 없거나, 서비스(iscsi, multipathd)가 아직 안 떴을 때 흔합니다. _netdev 와 x-systemd.requires=iscsi.service 같은 옵션으로 순서를 정합니다."
+        },
+        {
+          "q": "fstab 을 고친 뒤 daemon-reload 는 왜 하나요?",
+          "a": "RHEL 8 이상은 systemd 가 fstab 을 읽어 .mount 유닛을 만듭니다. 고친 뒤 daemon-reload 를 안 하면 mount 명령이 \"fstab 이 바뀌었는데 systemd 는 옛 버전을 쓰고 있다\" 는 경고를 내고, 옛 내용으로 동작할 수 있습니다."
+        }
+      ]
     },
     "compose": {
       "name": "docker run → compose 변환",
@@ -1427,7 +1508,8 @@
     "cat_ops": "운영기: 실제로 겪은 일",
     "cat_ops_desc": "이 사이트를 라즈베리파이 한 대로 운영하며 만난 장애와 해결 과정입니다.",
     "cat_basics": "서버 기초",
-    "cat_basics_desc": "서버를 다룰 때 자주 만나는 주제를 명령어 예제와 함께 정리했습니다."
+    "cat_basics_desc": "서버를 다룰 때 자주 만나는 주제를 명령어 예제와 함께 정리했습니다.",
+    "practice": "이 내용을 쓰는 실무 절차서·연습"
   },
   "rules": {
     "meta_title": "게임 규칙·족보 가이드 - 섯다 족보, 고스톱 점수 계산, 오목 렌주룰 | TerminalNexus",
@@ -3030,7 +3112,8 @@
     "none_tip": "낱말을 줄이거나 다른 말로 찾아보세요. 사람들이 쓴 글은",
     "count": "{{n}}개 찾음",
     "type_playbook": "절차서",
-    "type_drill": "명령 연습"
+    "type_drill": "명령 연습",
+    "type_command": "명령어"
   },
   "common": {
     "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
@@ -4164,7 +4247,8 @@
     "level": "{{n}}단계",
     "kind_learn": "학습 글",
     "kind_playbook": "절차서",
-    "kind_drill": "명령 연습"
+    "kind_drill": "명령 연습",
+    "kind_command": "명령어"
   },
   "paths": {
     "title": "학습 경로",
@@ -4184,5 +4268,46 @@
     "next": "다음",
     "start": "시작",
     "complete": "모두 끝냈습니다"
+  },
+  "offline": {
+    "title": "인터넷 없이 보기 (전산실·폐쇄망)",
+    "desc": "절차서·학습 글·명령 연습 전부를 이 기기에 저장합니다. 저장해 두면 인터넷이 안 되는 곳에서도 주소를 열면 그대로 보입니다. 한 번 연 화면은 따로 저장하지 않아도 남습니다.",
+    "status": "저장된 화면 {{n}}개 · 마지막 전체 저장 {{date}}",
+    "status_none": "저장된 화면 {{n}}개 (전체 저장은 아직 안 함)",
+    "save": "전체 저장",
+    "resave": "다시 저장(최신으로)",
+    "clear": "저장본 지우기",
+    "done": "저장했습니다. 이제 인터넷이 끊겨도 열립니다.",
+    "partial": "저장했지만 {{n}}개는 받지 못했습니다. 다시 눌러 보세요.",
+    "fail": "저장하지 못했습니다. 인터넷 연결을 확인해 주세요.",
+    "cleared": "저장본을 지웠습니다.",
+    "bar": "인터넷 연결이 끊겼습니다. 저장해 둔 화면만 열립니다."
+  },
+  "commands": {
+    "title": "리눅스 명령어 사전",
+    "meta_title": "리눅스 명령어 사전: 실무 예시와 주의점 정리 (Rocky·RHEL) | TerminalNexus",
+    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 75개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
+    "subtitle": "서버에서 실제로 치는 명령 {{n}}개를 Rocky·RHEL 9 기준으로 정리했습니다. 명령마다 자주 쓰는 형태, 실무에서 사고 나기 쉬운 점, 그 명령을 쓰는 절차서·연습·글을 함께 보여 줍니다.",
+    "search": "명령이나 하고 싶은 일로 찾기 (예: 포트, 용량, 로그)",
+    "cats": "분류",
+    "all": "전체",
+    "none": "맞는 명령이 없습니다.",
+    "site_search": "사이트 전체에서 찾기",
+    "foot": "명령은 직접 쳐 봐야 손에 익습니다.",
+    "try_shell": "브라우저 실습 셸에서 해 보기",
+    "shell_note": "설치 없이 브라우저에서 Rocky Linux 셸을 써 볼 수 있습니다.",
+    "detail_title": "{{name}} 명령어: {{summary}}",
+    "syntax": "형식",
+    "examples": "자주 쓰는 형태",
+    "tip": "현장 주의점",
+    "tool": "{{name}} 도구로 바로 해 보기",
+    "used_in": "이 명령을 쓰는 곳",
+    "ref_playbook": "실무 절차서",
+    "ref_drill": "명령 연습",
+    "ref_learn": "학습 글",
+    "see": "함께 보는 명령",
+    "same_cat": "{{cat}} 명령 더 보기",
+    "chips": "명령 설명",
+    "try_this": "실습 셸에서 쳐 보기"
   }
 }

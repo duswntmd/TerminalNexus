@@ -7,7 +7,7 @@ import {
 import { searchPorts } from './portsData';
 import { MAX_LINES, analyzeLog, formatBytes } from './logLogic';
 import { dockerRunToCompose } from './composeLogic';
-import { buildSystemd, systemdCommands } from './systemdLogic';
+import { buildSystemd, systemdCommands, checkUnit, UNIT_SAMPLE, UNIT_VERIFY } from './systemdLogic';
 import { STATUS_CLASSES, searchStatus } from './httpStatusData';
 
 export const Copy = ({ text }) => {
@@ -479,7 +479,55 @@ export const SystemdTool = () => {
       <div className="tl-code-head"><h3 className="tl-sub">{t('tools.systemd.apply')}</h3><Copy text={cmds} /></div>
       <pre className="tl-pre"><code>{cmds}</code></pre>
       <p className="tl-note">{t('tools.systemd.note')}</p>
+      <UnitCheck />
     </>
+  );
+};
+
+const CHK_ORDER = { bad: 0, warn: 1, info: 2, ok: 3 };
+/* 가지고 있는 유닛 파일 점검 (브라우저 안에서만) */
+const UnitCheck = () => {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const r = useMemo(() => (text.trim() ? checkUnit(text) : null), [text]);
+  const items = r ? [...r.items].sort((a, b) => CHK_ORDER[a.status] - CHK_ORDER[b.status]) : [];
+  const count = (st) => items.filter((x) => x.status === st).length;
+  return (
+    <section className="tl-unitchk">
+      <h3 className="tl-sub">{t('tools.systemd.check_title')}</h3>
+      <label className="tl-field">
+        <span>{t('tools.systemd.check_input')}</span>
+        <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} spellCheck="false" placeholder="[Unit]&#10;Description=..." />
+      </label>
+      <div className="tl-checks">
+        <button type="button" className="tl-copy" onClick={() => setText(UNIT_SAMPLE)}>{t('tools.systemd.check_sample')}</button>
+        {text && <button type="button" className="tl-copy" onClick={() => setText('')}>{t('tools.systemd.check_clear')}</button>}
+      </div>
+      <p className="tl-note">{t('tools.sshd.privacy')}</p>
+      {r && (
+        <>
+          <div className="tl-chk-sum" role="status">
+            <span className="bad">{t('tools.sshd.s_bad')} {count('bad')}</span>
+            <span className="warn">{t('tools.sshd.s_warn')} {count('warn')}</span>
+            <span className="ok">{t('tools.sshd.s_ok')} {count('ok')}</span>
+          </div>
+          <ul className="tl-chk-list">
+            {items.map((x) => (
+              <li key={x.id} className={`tl-chk-${x.status}`}>
+                <div className="tl-chk-head">
+                  <span className="tl-chk-badge">{t(`tools.sshd.s_${x.status}`)}</span>
+                  <code>{x.key}</code>
+                  <span className="tl-chk-val">{x.value}{x.line ? ` · ${x.line}${t('tools.sshd.line')}` : ''}</span>
+                </div>
+                <p>{x.why}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="tl-code-head"><h3 className="tl-sub">{t('tools.systemd.check_verify')}</h3><Copy text={UNIT_VERIFY} /></div>
+          <pre className="tl-pre"><code>{UNIT_VERIFY}</code></pre>
+        </>
+      )}
+    </section>
   );
 };
 

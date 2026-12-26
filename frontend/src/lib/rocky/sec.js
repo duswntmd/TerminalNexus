@@ -467,10 +467,10 @@ export function installSec(ctx) {
     const sub = a.find((x) => !x.startsWith('-'));
     a.filter((x) => !x.startsWith('-') && x !== sub).map((u) => u.replace(/\.service$/, '')).forEach((u) => {
       const sv = S.services[u]; if (!sv) return;
-      if (['start', 'restart', 'reload', 'try-restart', 'reload-or-restart'].includes(sub)) sv.failed = r.code !== 0;
+      if (['start', 'restart', 'reload', 'try-restart', 'reload-or-restart'].includes(sub)) sv.failed = r.code !== 0 || !!sv.failCode;
       if (['stop', 'reset-failed'].includes(sub) && r.code === 0) sv.failed = false;
     });
-    if (sub === 'reset-failed') { Object.values(S.services).forEach((s) => { s.failed = false; }); return R(); }
+    if (sub === 'reset-failed') { Object.values(S.services).forEach((s) => { s.failed = false; s.failCode = null; }); return R(); }
     return r;
   };
 

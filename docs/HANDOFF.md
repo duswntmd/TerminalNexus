@@ -18,6 +18,31 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-27 dev: include-message=never, show-sql=false, @Valid·JSON 오류 400 처리
+  - 12-27 dev: 예외 처리기 하나로(GlobalExceptionHandler 삭제), 500 에 내부 메시지 숨김, 시큐리티 AccessDenied 403, JWT 재발급 오류 401
+  - 12-27 dev: 탈퇴 시 비밀번호 재확인(소셜 제외), 비밀번호 변경 시 refresh 토큰 전부 삭제·화면은 다시 로그인
+  - 12-27 dev: 가입 입력 규칙 AccountRules(예전 @Size 는 그룹 누락으로 안 돌던 것), 가입 화면 비밀번호 8자·서버 문구 표시
+  - 12-27 dev: 채팅 방어 — 비로그인 연결 발신·입장 차단, 없는 방 차단, 500자, 1초·600/시간, type 강제 CHAT
+  - 12-27 dev: 계정별 글쓰기 제한 WriteThrottle(글 30초·20/시간, 댓글 5초·120/시간, 429)
+  - 12-27 dev: /tools/systemd 에 유닛 파일 점검(checkUnit, scripts/systemd-check-test.mjs), 연습 화면 색 클래스 보강
+  - 12-27 dev: 셸이 직접 만든 systemd 유닛을 읽고 실행(실패 코드 203/217), 명령 연습 systemd-unit-create(25개). 실패 상태는 failCode(sec.js 의 failed 와 별개)
+  - 12-26 dev: 셸에 tar·$(…) 치환·date 형식·find 옵션 확장, 명령 연습 backup-script-cron(24개)
+  - 12-26 dev: 명령 연습 access-log-analysis(23개) — 셸에 연습용 접속 로그(문서용 IP만, 스캐너 IP·500 섞음), 웹 배포 경로에 연결
+  - 12-26 dev: 실습 셸에 awk·cut·xargs·diff·crontab·lsof (textops.js). awk 는 eval 없이 직접 해석. rocky-test 에 시험 추가
+  - 12-26 dev: 사전 예시 "실습 셸에서 쳐 보기" — /play/linux?cmd= 로 입력 칸에 넣어 줌(자동 실행 안 함). 대상 예시는 시험이 실제 셸에서 돌려 봄
+  - 12-26 dev: 도구 /tools/fstab — fstab+blkid 를 붙여 넣으면 응급 모드 원인(없는 UUID·칸 수·중복·_netdev/nofail·평문 비밀번호) 판정, 줄마다 고친 줄, 검증 순서. fstab 쓰는 절차서 4·연습 5·사전 mount 에 연결
+  - 12-26 dev: 도구 /tools/sshd — sshd_config·sshd -T 를 붙여 넣으면 PermitRootLogin·세션 타임아웃·약한 암호 등 판정, 00-hardening.conf 조각과 적용 순서. 보안 절차서·연습·사전 ssh 에 연결
+  - 12-26 dev: 홈에 "오늘의 명령어" 카드(한국 날짜로 매일 바뀜, home/TodayCommand.jsx)
+  - 12-26 dev: 리눅스 명령어 사전 /commands (75개, 사용처 자동 연결, 검색·오프라인·prerender 313쪽). 메뉴 학습·도구에 추가. 절차서 단계·연습 1단계 아래 "명령 설명" 칩
+  - 12-26 dev: 계정별 로그인 잠금(15분에 10번 틀리면 15분 잠금, 429+Retry-After, 화면 문구 auth.locked), 잘못된 로그인 본문 500→401. 보안 장치 모음 docs/SECURITY.md 새로
+  - 12-25 dev: 명령 연습 `vmware-snapshot-cleanup`(22개, ESXi 셸 vim-cmd: getallvms·snapshot.get·removeall·task_list·consolidationNeeded)
+  - 12-25 dev: 명령 연습 `slow-server-triage`(21개) — 체험 셸에 vmstat·iostat·mpstat·pidstat·sar 추가(`lib/rocky/perf.js`), `slow-demo start` 로 백업 tar 가 디스크를 막은 상황을 만들고 uptime·top·ps·vmstat·iostat 가 그에 맞게 바뀜, kill 4821·pkill tar 로 풀림. sar 시각은 지금 기준
+  - 12-25 dev: 학습 글 `load-average-vmstat`(43편) — load 가 세는 것(R+D), vmstat 칸별 뜻, CPU·디스크·메모리 세 모양 예시, D 상태, steal, sar. 절차서 server-slow-triage·첫 서버 경로에 연결. 학습 글 끝 "이 내용을 쓰는 절차서·연습" 칸
+  - 12-25 dev: 첫 화면 가볍게 — 게임 전용 글꼴(VT323·Cinzel·JetBrains 800 이탤릭)을 해당 게임 화면으로(`styles/siteFonts.js` / `gameFonts.js`), 4KB 미만 글꼴을 CSS 에 base64 로 넣던 것 끔(`assetsInlineLimit`). 첫 CSS 314→208KB(압축 130→56KB). 404·강화 화면의 외부 구글 폰트 요청 제거. 게임 HTML 에서 애드센스 스크립트 제외
+  - 12-25 dev: 현장 절차서 3편 → 36편: vm-disk-grow-lvm(VM 디스크 늘린 뒤 growpart·pvresize·lvextend -r, 새 디스크 방식), server-slow-triage(느릴 때 CPU·메모리·디스크·네트워크 가르기, 증거 먼저), vmware-snapshot-cleanup(삭제와 Revert 구분, 통합, PowerCLI). 학습 경로 3곳에 연결
+  - 12-25 dev: 오프라인 보기(PWA) — `public/sw.js`(화면 네트워크 우선·저장본, /assets 저장본 우선, API·로그인·채팅·관리자 제외), `manifest.webmanifest`, 내 학습의 "전체 저장"(절차서·글·연습 103화면, `lib/offline.js`), 끊기면 아래쪽 알림. 아이콘이 1024px JPEG 282KB 였던 것을 크기별 PNG 로(32px 1KB, 192px 21KB, 512, maskable, apple-touch). 캐시 이름을 바꾸면 sw.js 와 offline.js 둘 다
+  - 12-25 dev: 소셜 로그인 고장 수정 — 버튼이 방문자 PC 의 localhost:8080 으로, 복귀 주소도 localhost 로 가던 것. `{baseUrl}` 복귀 주소, forward headers, 성공 뒤 같은 사이트 /cookie, https 에서만 Secure 쿠키. 콘솔 등록 전까지 버튼은 숨김(`VITE_SOCIAL_LOGIN=1` 로 켬). 순서는 [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
+  - 12-25 dev: 밝은 테마를 모든 일반 화면으로 확장 — 홈(터미널은 어두운 콘솔 유지)·게시판·로그인·가입·내 정보·소개·약관·후원. 게임·채팅·관리자는 `DARK_ONLY_RE` 로 제외, 처음 방문은 기기 설정을 따름. 고정 흰색 글자·반투명 흰색을 변수(`--tn-text`, `--tn-fg-rgb`)로 바꿈. MUI 화면은 html data-theme 를 지켜보고 테마를 바꿈
   - 12-25 dev: 읽기 화면 밝은 테마 — 글·절차서·연습·도구·자격증·검색·규칙 화면에서 헤더 ☀ 버튼으로 전환(`themeMode.js`, `theme-light.css`, localStorage `tn.theme`). 홈·게임은 어두운 화면 고정. 깜빡임 방지 판정이 index.html 머리에도 있으니 READING_RE 바꾸면 둘 다 고칠 것
   - 12-25 dev: 숨김 결정 — 섯다·고스톱·로또·롤·ARC Raiders(와 화투·섯다·고스톱 규칙 글)를 메뉴·푸터·홈(로또 패널)·기능 안내·사이트 검색·sitemap 에서 빼고 noindex(`nav.js` HIDDEN_PATHS, `isHiddenPath`). 주소로는 접속 가능. sitemap 230→147
   - 12-24 배포 `995ca83`(main). 구글 서치콘솔: sitemap 재제출 230개, rss.xml 추가, 색인 요청(/playbook, /drill, SELinux 글, 폐쇄망 커널 패치, SSH 포트 연습). 네이버 서치어드바이저는 도구로 접속 불가 → 사용자가 직접

@@ -1,0 +1,8 @@
+.tn-cmdchips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.45rem 0 0; font-size: 0.8rem; }
+.tn-cmdchips span { color: var(--tn-text-3); margin-right: 0.15rem; }
+.tn-cmdchips a {
+  font-family: var(--tn-mono); padding: 0.1rem 0.5rem; border-radius: 999px; text-decoration: none;
+  color: var(--tn-text-2); border: 1px solid var(--tn-line); background: rgba(var(--tn-fg-rgb), 0.03);
+}
+.tn-cmdchips a:hover { color: var(--tn-tape); border-color: var(--tn-tape); }
+@media print { .tn-cmdchips { display: none; } }

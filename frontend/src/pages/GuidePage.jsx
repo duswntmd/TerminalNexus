@@ -18,7 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { isHiddenPath } from '../nav';
 
 // 카테고리별 강조 색상
-const GROUP_COLORS = ['var(--tn-tape)', '#34d399', '#f9ca24'];
+const GROUP_COLORS = ['var(--tn-tape)', 'var(--tn-led)', 'var(--tn-blue)'];
 
 const GuidePage = () => {
   const { t } = useTranslation();
@@ -33,7 +33,7 @@ const GuidePage = () => {
     mb: { xs: 5, md: 7 },
     fontSize: { xs: '1.8rem', md: '2.4rem' },
     letterSpacing: '-1.5px',
-    color: '#f4f4f5',
+    color: 'var(--tn-text)',
   };
 
   return (
@@ -45,7 +45,7 @@ const GuidePage = () => {
         <link rel="canonical" href="https://tnhub.kr/guide" />
       </Helmet>
 
-      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: '#fff', overflowX: 'hidden' }}>
+      <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', color: 'var(--tn-text)', overflowX: 'hidden' }}>
 
         {/* ── 히어로 ── */}
         <Box
@@ -77,7 +77,7 @@ const GuidePage = () => {
               }}
             >
               <span style={{
-                background: 'linear-gradient(to right, #fff, #a1a1aa)',
+                background: 'linear-gradient(to right, var(--tn-text), var(--tn-text-2))',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}>
@@ -152,7 +152,7 @@ const GuidePage = () => {
                         >
                           <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 1.5 }}>
                             <Box sx={{ fontSize: '1.6rem', lineHeight: 1 }} aria-hidden="true">{item.icon}</Box>
-                            <Typography fontWeight={700} sx={{ color: '#f4f4f5', fontSize: { xs: '1rem', md: '1.08rem' } }}>
+                            <Typography fontWeight={700} sx={{ color: 'var(--tn-text)', fontSize: { xs: '1rem', md: '1.08rem' } }}>
                               {item.name}
                             </Typography>
                             {item.login && (
@@ -161,12 +161,12 @@ const GuidePage = () => {
                                 size="small"
                                 sx={{
                                   ml: 'auto !important', height: 22, fontSize: '0.7rem', fontWeight: 600,
-                                  bgcolor: 'rgba(255,255,255,0.06)', color: 'var(--tn-text-2)',
+                                  bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)', color: 'var(--tn-text-2)',
                                 }}
                               />
                             )}
                           </Stack>
-                          <Typography sx={{ color: '#8b8b94', fontSize: { xs: '0.88rem', md: '0.92rem' }, lineHeight: 1.7 }}>
+                          <Typography sx={{ color: 'var(--tn-text-2)', fontSize: { xs: '0.88rem', md: '0.92rem' }, lineHeight: 1.7 }}>
                             {item.desc}
                           </Typography>
                         </Box>
@@ -180,7 +180,7 @@ const GuidePage = () => {
         </Box>
 
         {/* ── 시작하는 방법 ── */}
-        <Box sx={{ py: { xs: 10, md: 14 }, borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+        <Box sx={{ py: { xs: 10, md: 14 }, borderTop: '1px solid rgba(var(--tn-fg-rgb), 0.05)' }}>
           <Container maxWidth="lg">
             <Typography variant="h2" fontWeight={800} textAlign="center" sx={sectionTitleSx}>
               {t('guide.start_title')}
@@ -198,8 +198,8 @@ const GuidePage = () => {
                   sx={{
                     p: { xs: 3, md: 4 },
                     borderRadius: '20px',
-                    border: '1px solid rgba(255,255,255,0.07)',
-                    bgcolor: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(var(--tn-fg-rgb), 0.07)',
+                    bgcolor: 'rgba(var(--tn-fg-rgb), 0.02)',
                   }}
                 >
                   <Box
@@ -212,7 +212,7 @@ const GuidePage = () => {
                   >
                     {i + 1}
                   </Box>
-                  <Typography fontWeight={700} sx={{ color: '#f4f4f5', mb: 1, fontSize: '1.05rem' }}>
+                  <Typography fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1, fontSize: '1.05rem' }}>
                     {step.title}
                   </Typography>
                   <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.92rem', lineHeight: 1.7 }}>
@@ -228,7 +228,7 @@ const GuidePage = () => {
         <Box
           sx={{
             py: { xs: 10, md: 14 },
-            borderTop: '1px solid rgba(255,255,255,0.05)',
+            borderTop: '1px solid rgba(var(--tn-fg-rgb), 0.05)',
             bgcolor: 'var(--tn-panel)',
           }}
         >
@@ -246,10 +246,10 @@ const GuidePage = () => {
                   disableGutters
                   elevation={0}
                   sx={{
-                    bgcolor: expanded === i ? 'rgba(242,194,48,0.06)' : 'rgba(255,255,255,0.02)',
+                    bgcolor: expanded === i ? 'rgba(242,194,48,0.06)' : 'rgba(var(--tn-fg-rgb), 0.02)',
                     border: expanded === i
                       ? '1px solid rgba(242,194,48,0.25)'
-                      : '1px solid rgba(255,255,255,0.06)',
+                      : '1px solid rgba(var(--tn-fg-rgb), 0.06)',
                     borderRadius: '14px !important',
                     transition: 'all 0.25s',
                     '&:before': { display: 'none' },
@@ -270,7 +270,7 @@ const GuidePage = () => {
                     <Typography
                       fontWeight={600}
                       sx={{
-                        color: expanded === i ? '#e4e4e7' : 'var(--tn-text-2)',
+                        color: expanded === i ? 'var(--tn-text)' : 'var(--tn-text-2)',
                         fontSize: { xs: '0.9rem', md: '0.98rem' },
                         transition: 'color 0.2s',
                         pr: 2,
@@ -296,7 +296,7 @@ const GuidePage = () => {
         <Box
           sx={{
             py: { xs: 10, md: 14 },
-            borderTop: '1px solid rgba(255,255,255,0.05)',
+            borderTop: '1px solid rgba(var(--tn-fg-rgb), 0.05)',
             textAlign: 'center',
           }}
         >
@@ -308,7 +308,7 @@ const GuidePage = () => {
                 mb: 2,
                 fontSize: { xs: '1.6rem', md: '2rem' },
                 letterSpacing: '-1px',
-                color: '#f4f4f5',
+                color: 'var(--tn-text)',
               }}
             >
               {t('guide.contact_title')}
@@ -328,9 +328,9 @@ const GuidePage = () => {
                 sx={{
                   px: 4, py: 1.5,
                   borderRadius: '12px',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  bgcolor: 'rgba(255,255,255,0.04)',
-                  color: '#e4e4e7',
+                  border: '1px solid rgba(var(--tn-fg-rgb), 0.12)',
+                  bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
+                  color: 'var(--tn-text)',
                   fontSize: '0.9rem',
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -338,8 +338,8 @@ const GuidePage = () => {
                   fontFamily: 'monospace',
                   transition: 'all 0.2s',
                   '&:hover': {
-                    bgcolor: 'rgba(255,255,255,0.08)',
-                    borderColor: 'rgba(255,255,255,0.22)',
+                    bgcolor: 'rgba(var(--tn-fg-rgb), 0.08)',
+                    borderColor: 'rgba(var(--tn-fg-rgb), 0.22)',
                   },
                 }}
               >

@@ -14,8 +14,8 @@
 
 | 분류 | 기능 | 로그인 |
 |---|---|:-:|
-| 학습 | 서버 학습 글 42편 (운영기 12편 포함), 실무 절차서 33편, 실무 명령 연습 20개, 게임 규칙·입문 글 11편, 리눅스마스터 2급 연습(150문항), 브라우저 리눅스 셸 | 필요 없음 |
-| 도구 | 개발·인프라 도구 20종 (JSON·YAML 변환, JWT, 정규식, 텍스트 비교, 비밀번호 생성, 서브넷, 포트·HTTP 상태 코드 조회, 접속 로그 분석, cron, nginx·systemd 설정, docker run→compose 변환 등), 로또 당첨번호·통계 | 필요 없음 |
+| 학습 | 서버 학습 글 43편 (운영기 12편 포함), 실무 절차서 36편, 실무 명령 연습 25개, 리눅스 명령어 사전 75개, 게임 규칙·입문 글 11편, 리눅스마스터 2급 연습(150문항), 브라우저 리눅스 셸 | 필요 없음 |
+| 도구 | 개발·인프라 도구 22종 (sshd_config 보안 점검, fstab 검사, JSON·YAML 변환, JWT, 정규식, 텍스트 비교, 비밀번호 생성, 서브넷, 포트·HTTP 상태 코드 조회, 접속 로그 분석, cron, nginx·systemd 설정, docker run→compose 변환 등), 로또 당첨번호·통계 | 필요 없음 |
 | 커뮤니티 | 자유게시판 (읽기는 누구나), 실시간 채팅, 과일 AI | 쓰기·채팅만 |
 | 게임 | 모의 주식, 장기, 체스, 오목, 리버시, 체커, 스도쿠, 고스톱 맞고, 섯다, 강화, 타자 게임 등 16종 | 온라인 대국만 |
 | 관리자 | 방문 통계, 서버 상태, 게시판 관리, 사이트 공지, 회원 관리 | 관리자 |
@@ -71,6 +71,7 @@ cd frontend && npm install --legacy-peer-deps && npm run dev   # 프론트엔드
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능 전체 목록과 주소, 로그인 필요 여부 |
 | [docs/ADMIN.md](docs/ADMIN.md) | 관리자 대시보드, 관리자 바, 방문 통계 계산 방식 |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 로컬 실행, 환경 변수, 시험 명령, 로컬 검증 요령 |
+| [docs/SECURITY.md](docs/SECURITY.md) | 요청 제한, 계정별 로그인 잠금, 업로드·헤더 방어 |
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | 백엔드·프론트 라이브러리 버전 원칙, 취약 버전 정리 기록 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 배포 파이프라인, 운영 환경 변수, nginx, 배포 후 확인 |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | DB 자동 백업과 복원 시험, 상태 확인 주소, 장애 감시 |

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { NAV_GROUPS } from '../nav';
-import { READING_RE, applyTheme, getThemePref, setThemePref } from '../themeMode';
+import { themeable, applyTheme, getThemePref, setThemePref } from '../themeMode';
 import { setLanguage } from '../i18n';
 import './Header.css';
 
@@ -124,7 +124,7 @@ const Header = () => {
     </li>
   );
 
-  const reading = READING_RE.test(location.pathname);
+  const reading = themeable(location.pathname);
   const ThemeSwitch = reading ? (
     <button type="button" className="hd-theme" onClick={toggleTheme} aria-pressed={themePref === 'light'}
       aria-label={themePref === 'light' ? t('nav.theme_dark') : t('nav.theme_light')} title={themePref === 'light' ? t('nav.theme_dark') : t('nav.theme_light')}>

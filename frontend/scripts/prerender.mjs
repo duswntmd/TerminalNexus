@@ -8,7 +8,10 @@ import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
+import { practiceFor } from '../src/pages/learn/relatedPracticeList.js';
 import { PATHS } from '../src/content/paths.js';
+import { COMMANDS, COMMAND_CATS, catLabel } from '../src/content/commands.js';
+import { usedIn } from '../src/content/commandRefs.js';
 import { ALL_NAV, isHiddenPath } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
@@ -22,7 +25,7 @@ const DIST = path.join(ROOT, 'dist');
 const ko = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/locales/ko.json'), 'utf8'));
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
 
-const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
+const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'sshd', 'fstab', 'compose', 'transfer'];
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
@@ -42,7 +45,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/commands', ko.commands.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -57,6 +60,7 @@ add({
 <h2>${esc(ko.learn.title)}</h2>${links(ARTICLES.map((a) => [`/learn/${a.slug}`, a.title]))}
 <h2>${esc(ko.playbook.title)}</h2>${links(PLAYBOOKS.map((x) => [`/playbook/${x.slug}`, x.title]))}
 <h2>${esc(ko.drill.title)}</h2>${links(DRILLS.map((x) => [`/drill/${x.slug}`, x.title]))}
+<h2>${esc(ko.commands.title)}</h2>${links(COMMANDS.map((c) => [`/commands/${c.name}`, c.name]))}
 <h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
 });
@@ -99,6 +103,11 @@ ${ARTICLE_CATS.map((cat) => `<h2>${esc(ko.learn[`cat_${cat}`])}</h2><ul>${ARTICL
   jsonLd: [crumbs([[ko.learn.title, '/learn']])],
 });
 
+// 이 글을 관련 글로 건 절차서·연습 (화면의 RelatedPractice 와 같은 목록)
+const practiceHtml = (slug) => {
+  const list = practiceFor(slug, PLAYBOOKS, DRILLS).slice(0, 6);
+  return list.length ? `<h2>${esc(ko.learn.practice)}</h2>${links(list.map((x) => [x.to, x.title]))}` : '';
+};
 for (const a of ARTICLES) {
   add({
     url: `/learn/${a.slug}`,
@@ -107,7 +116,7 @@ for (const a of ARTICLES) {
     desc: a.desc,
     type: 'article',
     body: `<article><p>${link('/learn', ko.learn.title)}</p><h1>${esc(a.title)}</h1><p>${esc(a.desc)}</p><p>글 에고수 · ${a.date}${a.updated ? ` · 수정 ${a.updated}` : ''}</p>
-${a.body.map(blockHtml).join('')}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
+${a.body.map(blockHtml).join('')}${practiceHtml(a.slug)}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
     jsonLd: [
       { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),
@@ -182,6 +191,40 @@ for (const x of DRILLS) {
     body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol></article>`,
     jsonLd: [crumbs([[D.title, '/drill'], [x.title, `/drill/${x.slug}`]])],
   });
+}
+
+// 리눅스 명령어 사전
+{
+  const C = ko.commands;
+  const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  add({
+    url: '/commands',
+    title: C.meta_title,
+    desc: C.meta_desc,
+    body: `<h1>${esc(C.title)}</h1><p>${esc(C.subtitle.replace('{{n}}', COMMANDS.length))}</p>
+${COMMAND_CATS.map(([k, label]) => `<h2>${esc(label)}</h2><ul>${COMMANDS.filter((c) => c.cat === k).map((c) => `<li>${link(`/commands/${c.name}`, c.name)}: ${esc(c.summary)}</li>`).join('')}</ul>`).join('')}`,
+    jsonLd: [crumbs([[C.title, '/commands']])],
+  });
+  for (const c of COMMANDS) {
+    const r = usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES });
+    const refs = [[C.ref_playbook, '/playbook', r.playbooks], [C.ref_drill, '/drill', r.drills], [C.ref_learn, '/learn', r.articles]].filter(([, , l]) => l.length);
+    const title = C.detail_title.replace('{{name}}', c.name).replace('{{summary}}', c.summary.replace(/\.$/, ''));
+    add({
+      url: `/commands/${c.name}`,
+      title: `${title} | TerminalNexus`,
+      desc: `리눅스 ${c.name} 명령어 사용법과 실무 예시. ${c.summary} 예: ${c.ex.slice(0, 3).map(([cmd]) => cmd.split('\n')[0]).join(', ')}`.slice(0, 160),
+      body: `<article><p>${link('/commands', C.title)} / ${esc(catLabel(c.cat))}</p><h1>${esc(c.name)}</h1><p>${esc(c.summary)}</p>
+<h2>${esc(C.syntax)}</h2><pre><code>${esc(c.syntax)}</code></pre>
+<h2>${esc(C.examples)}</h2><ul>${c.ex.map(([cmd, d]) => `<li>${esc(d)}<pre><code>${esc(cmd)}</code></pre></li>`).join('')}</ul>
+<h2>${esc(C.tip)}</h2><p>${tick(c.tip)}</p>
+${refs.length ? `<h2>${esc(C.used_in)}</h2>${refs.map(([h, base, l]) => `<h3>${esc(h)}</h3>${links(l.slice(0, 8).map((x) => [`${base}/${x.slug}`, x.title]))}`).join('')}` : ''}
+${c.see?.length ? `<h2>${esc(C.see)}</h2>${links(c.see.map((n) => [`/commands/${n}`, n]))}` : ''}</article>`,
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: c.summary, inLanguage: 'ko', url: `${SITE}/commands/${c.name}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` } },
+        crumbs([[C.title, '/commands'], [c.name, `/commands/${c.name}`]]),
+      ],
+    });
+  }
 }
 
 // 게임 규칙 가이드: 표·그림 블록은 글로 풀고, 계산기 같은 위젯은 설명 한 줄로 대신한다
@@ -429,6 +472,7 @@ for (const item of ALL_NAV.filter((n) => !n.login && !pages.some((p) => p.url ==
   add({ url: item.path, title: `${nav.name} | TerminalNexus`, desc: more?.desc || nav.desc, body: `<h1>${esc(nav.name)}</h1><p>${esc(nav.desc)}</p>${more?.body || ''}` });
 }
 
+const NO_ADS_RE = /^\/(play|games|forge|lotto)(\/|$)/;
 const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
   // 설명이 너무 짧으면 검색 결과에 쓸 내용이 없다. 고정 화면은 보강 문구로, 도구는 공통 문장을 붙인다
   const desc = DESC_OVERRIDES[url] || (url.startsWith('/tools/') && rawDesc.length < 60 ? rawDesc + TOOL_DESC_SUFFIX : rawDesc);
@@ -452,6 +496,12 @@ const render = ({ url, title, desc: rawDesc, body, jsonLd = [], type }) => {
   }
   const ld = jsonLd.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('');
   const robots = isHiddenPath(url) ? '<meta name="robots" content="noindex, follow">' : '';
+  // 게임 화면에는 광고를 넣지 않는다 — 애드센스 스크립트(자동 광고 포함)를 게임 HTML 에서 뺀다. 홈·글·도구에는 그대로 (심사용)
+  if (NO_ADS_RE.test(url)) {
+    const before = html;
+    html = html.replace(/\s*<!-- ─── 구글 애드센스[^\n]*\n\s*<script async src="https:\/\/pagead2[^>]*>\s*<\/script>/, '');
+    if (html === before) throw new Error('prerender: 애드센스 스크립트를 찾지 못함 (index.html 형식이 바뀌었으면 NO_ADS 정규식도 고칠 것)');
+  }
   return html.replace('</head>', `${robots}${ld}</head>`).replace('<div id="root"></div>', `<div id="root"><main class="pr-page">${body}${siteLinks}</main></div>`);
 };
 

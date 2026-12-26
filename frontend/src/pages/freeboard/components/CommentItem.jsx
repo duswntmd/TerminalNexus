@@ -13,11 +13,11 @@ import {
 /* ── 다크 인풋 공통 SX ── */
 const darkInputSx = {
     '& .MuiOutlinedInput-root': {
-        bgcolor: 'rgba(255,255,255,0.04)',
+        bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)',
         borderRadius: '10px',
-        color: '#e4e4e7',
-        '& fieldset': { borderColor: 'rgba(255,255,255,0.08)' },
-        '&:hover fieldset': { borderColor: 'rgba(255,255,255,0.18)' },
+        color: 'var(--tn-text)',
+        '& fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.08)' },
+        '&:hover fieldset': { borderColor: 'rgba(var(--tn-fg-rgb), 0.18)' },
         '&.Mui-focused fieldset': { borderColor: 'var(--tn-tape)' },
     },
     '& .MuiInputBase-input::placeholder': { color: 'var(--tn-text-3)', opacity: 1 },
@@ -39,10 +39,10 @@ const CommentItem = ({
     // 수정일이 작성일보다 1초 넘게 늦을 때만 고친 댓글로 본다 (수정일이 없는 새 댓글 포함)
     const edited = !!comment.modDate && new Date(comment.modDate) - new Date(comment.regDate) > 1000;
     const avatarColor = isDeleted
-        ? 'rgba(255,255,255,0.05)'
+        ? 'rgba(var(--tn-fg-rgb), 0.05)'
         : depth === 0
             ? 'rgba(242,194,48,0.15)'
-            : 'rgba(255,255,255,0.07)';
+            : 'rgba(var(--tn-fg-rgb), 0.07)';
 
     return (
         <Box>
@@ -51,12 +51,12 @@ const CommentItem = ({
                     p: { xs: 2, md: 2.5 },
                     ml: depth * 4,
                     borderRadius: '14px',
-                    border: '1px solid rgba(255,255,255,0.06)',
+                    border: '1px solid rgba(var(--tn-fg-rgb), 0.06)',
                     bgcolor: isDeleted
-                        ? 'rgba(255,255,255,0.01)'
+                        ? 'rgba(var(--tn-fg-rgb), 0.01)'
                         : depth === 0
-                            ? 'rgba(255,255,255,0.02)'
-                            : 'rgba(255,255,255,0.015)',
+                            ? 'rgba(var(--tn-fg-rgb), 0.02)'
+                            : 'rgba(var(--tn-fg-rgb), 0.015)',
                 }}
             >
                 <Stack direction="row" spacing={1.5} alignItems="flex-start">
@@ -69,7 +69,7 @@ const CommentItem = ({
                             height: depth === 0 ? 36 : 30,
                             fontSize: depth === 0 ? '0.9rem' : '0.75rem',
                             fontWeight: 700,
-                            border: isDeleted ? 'none' : depth === 0 ? '1px solid rgba(242,194,48,0.25)' : '1px solid rgba(255,255,255,0.07)',
+                            border: isDeleted ? 'none' : depth === 0 ? '1px solid rgba(242,194,48,0.25)' : '1px solid rgba(var(--tn-fg-rgb), 0.07)',
                             flexShrink: 0,
                         }}
                     >
@@ -91,11 +91,11 @@ const CommentItem = ({
                             </Typography>
                             {!isDeleted && edited && (
                                 <Chip label={t('board.edited')} size="small" variant="outlined"
-                                    sx={{ height: 18, fontSize: '0.62rem', borderColor: 'rgba(255,255,255,0.1)', color: 'var(--tn-text-3)' }} />
+                                    sx={{ height: 18, fontSize: '0.62rem', borderColor: 'rgba(var(--tn-fg-rgb), 0.1)', color: 'var(--tn-text-3)' }} />
                             )}
                             {isDeleted && (
                                 <Chip label={t('board.deleted')} size="small"
-                                    sx={{ height: 18, fontSize: '0.62rem', bgcolor: 'rgba(255,255,255,0.04)', color: 'var(--tn-text-3)', border: '1px solid rgba(255,255,255,0.06)' }} />
+                                    sx={{ height: 18, fontSize: '0.62rem', bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)', color: 'var(--tn-text-3)', border: '1px solid rgba(var(--tn-fg-rgb), 0.06)' }} />
                             )}
                         </Stack>
 
@@ -132,7 +132,7 @@ const CommentItem = ({
                                 ) : (
                                     <>
                                         <Typography sx={{
-                                            color: '#c4c4c8', fontSize: depth === 0 ? '0.9rem' : '0.85rem',
+                                            color: 'var(--tn-text-2)', fontSize: depth === 0 ? '0.9rem' : '0.85rem',
                                             mb: 1, whiteSpace: 'pre-wrap', lineHeight: 1.65,
                                         }}>
                                             {comment.comment}
@@ -146,7 +146,7 @@ const CommentItem = ({
                                             {comment.canEdit && (
                                                 <Button size="small"
                                                     onClick={() => setEditMode({ active: true, commentId: comment.id, text: comment.comment })}
-                                                    sx={{ borderRadius: '7px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.75rem', px: 1.2, py: 0.4, minWidth: 'auto', '&:hover': { color: '#a3a3a3', bgcolor: 'rgba(255,255,255,0.04)' } }}>
+                                                    sx={{ borderRadius: '7px', color: 'var(--tn-text-3)', textTransform: 'none', fontSize: '0.75rem', px: 1.2, py: 0.4, minWidth: 'auto', '&:hover': { color: '#a3a3a3', bgcolor: 'rgba(var(--tn-fg-rgb), 0.04)' } }}>
                                                     {t('board.edit')}
                                                 </Button>
                                             )}

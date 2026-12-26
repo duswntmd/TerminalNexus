@@ -10,6 +10,7 @@ import CodeBlock from '../../components/CodeBlock';
 import Toc from '../../components/Toc';
 import BookmarkButton from '../../components/BookmarkButton';
 import SupportBox from '../../components/SupportBox';
+import RelatedPractice from './RelatedPractice';
 import './Learn.css';
 
 const Block = ({ block, i }) => {
@@ -85,6 +86,7 @@ const LearnArticle = ({ article }) => {
       <div className="ln-body">
         {article.body.map((block, i) => <Block key={i} block={block} i={i} />)}
       </div>
+      <RelatedPractice slug={article.slug} />
       {article.tool && (
         <Link to={`/tools/${article.tool}`} className="ln-tool">
           <span>{t('learn.try_tool', { name: t(`tools.${article.tool}.name`) })}</span>

@@ -8,7 +8,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32"  href="/favicon-32.png" />
     <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1d2026" />
 
     <!-- ─── 기본 SEO 메타태그 ─────────────────────────────────── -->
     <title>TerminalNexus | 리눅스·서버 학습과 인프라 도구</title>
@@ -71,7 +73,7 @@
   </head>
   <body>
     <div id="root"></div>
-    <script>try{if(localStorage.getItem('tn.theme')==='light'&&/^\/(learn|playbook|drill|tools|cert|search|rules|my|paths)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
+    <script>try{var t=localStorage.getItem('tn.theme');if((t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches))&&!/^\/(play|games|forge|chat|fruit-ai|lotto|admin)(\/|$)/.test(location.pathname))document.documentElement.dataset.theme='light'}catch(e){}</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

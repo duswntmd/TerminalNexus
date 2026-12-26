@@ -28,6 +28,7 @@ public class FreeBoardCommentService {
     private final FreeBoardRepository boardRepository;
     private final UserRepository userRepository;
     private final PermissionValidator permissionValidator;
+    private final kr.pe.tn.domain.common.guard.WriteThrottle writeThrottle;
 
     // 댓글 목록 조회
     public List<FreeBoardCommentDTO.Response> getComments(Long boardId) {
@@ -50,6 +51,8 @@ public class FreeBoardCommentService {
     @Transactional
     public Long createComment(Long boardId, FreeBoardCommentDTO.Request requestDTO) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        validate(requestDTO);
+        writeThrottle.check(username, kr.pe.tn.domain.common.guard.WriteThrottle.Kind.COMMENT);
         UserEntity user = userRepository.findByUsernameAndIsLock(username, false)
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
 

@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { HelmetProvider, Helmet } from "react-helmet-async";
 import { isHiddenPath } from "./nav";
 import { pullAndMerge } from "./lib/learnSync";
+import OfflineBar from "./components/OfflineBar";
 
 const JoinPage = lazyMuiPage(() => import("./pages/member/JoinPage"));
 const LoginPage = lazyMuiPage(() => import("./pages/member/LoginPage"));
@@ -46,6 +47,7 @@ const ToolsPage = lazyPage(() => import("./pages/tools/ToolsPage"));
 const LearnPage = lazyPage(() => import("./pages/learn/LearnPage"));
 const PlaybookPage = lazyPage(() => import("./pages/playbook/PlaybookPage"));
 const DrillPage = lazyPage(() => import("./pages/drill/DrillPage"));
+const CommandsPage = lazyPage(() => import("./pages/commands/CommandsPage"));
 const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
 const AboutPage = lazyPage(() => import("./pages/AboutPage"));
 const ArcRaidersPage = lazyPage(() => import("./pages/games/ArcRaidersPage"));
@@ -117,6 +119,7 @@ const AppContent = () => {
       <ScrollToTop />
       <HiddenNoIndex />
       <LearnSync />
+      <OfflineBar />
       <VisitTracker />
       <AdminBar />
       <Header />
@@ -235,6 +238,8 @@ const AppContent = () => {
           <Route path="/playbook/:slug" element={<PlaybookPage />} />
           <Route path="/drill" element={<DrillPage />} />
           <Route path="/drill/:slug" element={<DrillPage />} />
+          <Route path="/commands" element={<CommandsPage />} />
+          <Route path="/commands/:name" element={<CommandsPage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/rules/:slug" element={<RulesPage />} />
           <Route path="/cert" element={<CertPage />} />

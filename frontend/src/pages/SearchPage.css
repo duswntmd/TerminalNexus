@@ -32,7 +32,7 @@
 .sr-list strong { font-size: 1rem; line-height: 1.4; }
 .sr-snip { color: var(--tn-text-2); font-size: 0.88rem; line-height: 1.55; overflow-wrap: anywhere; }
 .sr-path { color: var(--tn-text-3); font: 0.75rem var(--tn-mono); }
-.sr-list mark { background: rgba(242, 194, 48, 0.28); color: inherit; border-radius: 2px; padding: 0 1px; }
+.sr-list mark { background: rgba(242, 194, 48, 0.28); color: var(--tn-text); border-radius: 2px; padding: 0 1px; }
 
 .sr-type {
   align-self: flex-start; font: 700 0.7rem var(--tn-mono); padding: 2px 7px; border-radius: 4px;
@@ -41,6 +41,7 @@
 .sr-type-article { color: #7ee2a0; border-color: rgba(126, 226, 160, 0.4); }
 .sr-type-playbook { color: var(--tn-tape); border-color: rgba(242, 194, 48, 0.4); }
 .sr-type-drill { color: var(--tn-led); border-color: rgba(61, 220, 132, 0.4); }
+.sr-type-command { color: var(--tn-tape); border-color: rgba(242, 194, 48, 0.4); }
 .sr-type-rules { color: #f5b971; border-color: rgba(245, 185, 113, 0.4); }
 .sr-type-tool { color: #8ab4ff; border-color: rgba(138, 180, 255, 0.4); }
 

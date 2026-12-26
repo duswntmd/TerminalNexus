@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import kr.pe.tn.domain.jwt.service.JwtService;
 import kr.pe.tn.util.JWTUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -18,9 +19,12 @@ import java.io.IOException;
 public class SocialSuccessHandler implements AuthenticationSuccessHandler {
 
     private final JwtService jwtService;
+    private final String redirectUrl;
 
-    public SocialSuccessHandler(JwtService jwtService) {
+    // 성공 뒤 보낼 화면 (application.properties app.social.redirect, 기본 같은 사이트 /cookie)
+    public SocialSuccessHandler(JwtService jwtService, @Value("${app.social.redirect:/cookie}") String redirectUrl) {
         this.jwtService = jwtService;
+        this.redirectUrl = redirectUrl;
     }
 
     @Override
@@ -39,12 +43,12 @@ public class SocialSuccessHandler implements AuthenticationSuccessHandler {
         // 응답
         Cookie refreshCookie = new Cookie("refreshToken", refreshToken);
         refreshCookie.setHttpOnly(true);
-        refreshCookie.setSecure(false);
+        refreshCookie.setSecure(request.isSecure());
         refreshCookie.setPath("/");
         refreshCookie.setMaxAge(10); // 10초 (프론트에서 발급 후 바로 헤더 전환 로직 진행 예정)
 
         response.addCookie(refreshCookie);
-        response.sendRedirect("http://localhost:5173/cookie");
+        response.sendRedirect(redirectUrl);
     }
 
 }

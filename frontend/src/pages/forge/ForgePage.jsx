@@ -12,6 +12,7 @@ import {
   ACHIEVEMENTS, checkNewAchievements,
   getGrade as utilGetGrade, getGradeColor, getWeaponDisplayName, stripWeaponPrefix
 } from './forgeUtils';
+import '../../styles/gameFonts';
 import './ForgePage.css';
 
 // ─────────────────────────────────────────────

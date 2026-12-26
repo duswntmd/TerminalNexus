@@ -65,7 +65,8 @@
 | `ADMIN_USERNAME`, `ADMIN_NICKNAME`, `ADMIN_EMAIL` | | `admin` 등 | 관리자 계정 정보 |
 | `GEMINI_API_KEY` | | | 과일 AI. 없으면 해당 기능만 동작하지 않음 |
 | `NAVER_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET` | | | 소셜 로그인 |
-| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_{NAVER,GOOGLE}_REDIRECT_URI` | 운영 ✅ | localhost | 소셜 로그인 콜백 주소 |
+| `SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_{NAVER,GOOGLE}_REDIRECT_URI` | | `{baseUrl}/login/oauth2/code/{registrationId}` | 소셜 로그인 콜백 주소. 비워 두면 요청 주소로 만들어 운영은 `https://tnhub.kr/login/oauth2/code/google` 이 됨(`server.forward-headers-strategy=framework`) |
+| `SOCIAL_REDIRECT_URL` | | `/cookie` | 소셜 로그인 성공 뒤 보낼 화면. 로컬 개발만 `http://localhost:5173/cookie` |
 | `UPLOAD_PATH` | | `./upload` | 게시판 업로드 경로 |
 | `PORTONE_IMP_KEY`, `PORTONE_IMP_SECRET` | | 테스트 값 | 후원·이용권 결제 검증 |
 | `CERT_PAYMENT_ENABLED` | | `false` | 자격증 이용권 결제 |
@@ -81,6 +82,17 @@
 | `VITE_BACKEND_API_BASE_URL` | API 주소 (비우면 같은 도메인) |
 | `VITE_PORTONE_IMP_CODE` | PortOne 가맹점 식별코드 |
 | `VITE_ADSENSE_SLOT_ARTICLE`, `VITE_ADSENSE_SLOT_TOOL` | 애드센스 광고 단위 번호. 없으면 광고 자리를 그리지 않음 |
+| `VITE_SOCIAL_LOGIN` | `1` 이면 로그인 화면에 Google·네이버 버튼을 보임. 아래 "소셜 로그인 켜기"를 마친 뒤 서버 `.tn_front.env` 에 넣음 |
+
+### 소셜 로그인 켜기
+
+2026-12-25 전까지 로그인 버튼과 복귀 주소가 `localhost` 로 고정돼 운영에서 소셜 로그인이 되지 않았습니다. 코드는 고쳤고, 아래는 사용자가 할 일입니다.
+
+1. Google Cloud 콘솔 > OAuth 클라이언트 > 승인된 리디렉션 URI 에 `https://tnhub.kr/login/oauth2/code/google` 추가
+2. 네이버 개발자센터 > 내 애플리케이션 > API 설정 > Callback URL 에 `https://tnhub.kr/login/oauth2/code/naver` 추가, 서비스 URL `https://tnhub.kr`
+3. Jenkins 에 `GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_SECRET` 가 있는지 확인
+4. 서버 `/home/ubuntu/.tn_front.env` 에 `VITE_SOCIAL_LOGIN=1` 추가 후 배포
+5. 로그인 화면에서 Google 로 계속하기 → 홈으로 돌아와 로그인돼 있으면 성공
 
 ## nginx
 

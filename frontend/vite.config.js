@@ -50,6 +50,11 @@ export default defineConfig({
     // sockjs-client 호환용. window 대신 globalThis → Web Worker(장기 AI)에서도 동작
     global: 'globalThis',
   },
+  build: {
+    // 작은 글꼴 파일(라틴 확장 등 4KB 미만)을 CSS 안에 base64 로 넣지 않는다 — 첫 화면 CSS 가 100KB 넘게 불어났었음.
+    // 글꼴은 unicode-range 로 필요한 것만 따로 받는 편이 빠르다
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
+  },
   // ✅ 프로덕션 빌드 시 console 및 debugger 자동 제거
   esbuild: {
     drop: process.env.NODE_ENV === 'production' ? ['console', 'debugger'] : [],

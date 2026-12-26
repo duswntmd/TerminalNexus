@@ -127,7 +127,10 @@
     "withdraw_confirm": "Are you sure you want to delete your account? This action cannot be undone.",
     "withdraw_success": "Account deleted successfully.",
     "withdraw_fail": "Deletion failed",
-    "withdraw_error": "An error occurred during account deletion: "
+    "withdraw_error": "An error occurred during account deletion: ",
+    "withdraw_pw": "Current password (to confirm)",
+    "withdraw_pw_need": "Enter your current password to delete the account.",
+    "pw_changed_relogin": "Password changed. You have been signed out everywhere; sign in again with the new password."
   },
   "guide": {
     "title": "About TerminalNexus",
@@ -389,7 +392,8 @@
     "hint": "The page you requested does not exist or has moved.",
     "home": "Back to home",
     "back": "Previous page",
-    "quick": "Quick links"
+    "quick": "Quick links",
+    "search": "Search \"{{q}}\""
   },
   "lotto": {
     "meta_title": "Korean Lotto 6/45 results & statistics | TerminalNexus",
@@ -502,7 +506,9 @@
     "nickname_taken": "This nickname is already taken.",
     "badge_secure": "🔒 Secure connection",
     "badge_instant": "⚡ Instant activation",
-    "badge_free": "🆓 Free"
+    "badge_free": "🆓 Free",
+    "locked": "Too many failed logins. This account is locked for {{min}} min.",
+    "pw_min8": "Use at least 8 characters."
   },
   "linux": {
     "title": "Rocky Linux 9.6 Lab Terminal",
@@ -646,8 +652,12 @@
       "name": "Command drills",
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     },
-    "theme_light": "Read in light mode",
-    "theme_dark": "Read in dark mode",
+    "commands": {
+      "name": "Linux command reference",
+      "desc": "75 everyday commands with field examples and common pitfalls"
+    },
+    "theme_light": "Light mode",
+    "theme_dark": "Dark mode",
     "paths": {
       "name": "Learning paths",
       "desc": "Ordered articles, runbooks and drills by topic"
@@ -707,7 +717,10 @@
     "practice_pb": "Runbooks",
     "practice_dr": "Drills",
     "practice_pb_tag": "Runbook",
-    "practice_dr_tag": "Drill"
+    "practice_dr_tag": "Drill",
+    "today_cmd": "Command of the day",
+    "today_all": "All commands",
+    "today_more": "More about {{name}}"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
@@ -1199,7 +1212,7 @@
     },
     "systemd": {
       "name": "systemd service file generator",
-      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening.",
+      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening. Paste an existing unit to catch shell redirection, trailing &, relative paths and root services.",
       "desc_label": "Description",
       "user": "Run as user",
       "workdir": "Working directory",
@@ -1238,7 +1251,75 @@
           "a": "systemctl enable NAME reads WantedBy=multi-user.target in [Install] and adds it to the boot sequence. enable --now also starts it immediately."
         }
       ],
-      "unit_label": "Service name"
+      "unit_label": "Service name",
+      "check_title": "Check an existing unit file",
+      "check_input": "Unit file to check (systemctl cat NAME)",
+      "check_sample": "Load a broken example",
+      "check_clear": "Clear",
+      "check_verify": "Verify after fixing"
+    },
+    "sshd": {
+      "name": "sshd_config security check",
+      "desc": "Paste sshd_config (or sshd -T output) to grade root login, session timeout, weak ciphers and more, with a fix snippet and apply commands.",
+      "input": "sshd_config contents (sudo cat /etc/ssh/sshd_config, effective values: sudo sshd -T)",
+      "privacy": "Your input is read only in the browser and never sent anywhere.",
+      "s_bad": "Weak",
+      "s_warn": "Review",
+      "s_ok": "Good",
+      "s_info": "Info",
+      "default": "default",
+      "line": "",
+      "effective": "Looks like sshd -T output, so these are effective values.",
+      "include_first": "Include {{path}} comes first. sshd uses the first value it sees, so files there override this file. Check them too, or paste sudo sshd -T output.",
+      "include_late": "Include {{path}} is in the middle. Values above it win; values below lose to the same keys in those files.",
+      "dupes": "Duplicate keys. Only the first value applies: {{list}}",
+      "match": "Match block starts at line {{n}}. Only global settings above it were checked.",
+      "snippet": "Fix snippet",
+      "apply": "Apply steps",
+      "note": "Based on Rocky/RHEL 9 defaults and common Korean infrastructure audit items. Disabling password login and AllowGroups are left out of the snippet because they can lock you out. Explanations are in Korean.",
+      "guide": [
+        {
+          "q": "I changed it but nothing happened.",
+          "a": "RHEL 9 includes /etc/ssh/sshd_config.d/*.conf at the top, so those files win. Check effective values with sudo sshd -T."
+        },
+        {
+          "q": "Will I get locked out?",
+          "a": "Keep your session open, run sudo sshd -t, then reload. Reload does not drop existing sessions. Test a new login before closing the old one."
+        },
+        {
+          "q": "Should I set Ciphers directly?",
+          "a": "On RHEL 8/9, update-crypto-policies controls SSH and TLS together. Setting Ciphers in sshd_config overrides it and is harder to maintain."
+        }
+      ]
+    },
+    "fstab": {
+      "name": "fstab checker",
+      "desc": "Paste /etc/fstab to find lines that would drop the server into emergency mode (missing UUID, field count, duplicate mounts, NFS without nofail, plain passwords), with fixed lines and verify commands.",
+      "input": "/etc/fstab contents",
+      "blkid": "blkid output (optional) to verify UUIDs exist",
+      "clean": "Clean lines {{n}}/{{total}}",
+      "fine": "No problems.",
+      "l_bad": "Risk",
+      "l_warn": "Review",
+      "l_info": "Note",
+      "fixed": "Fixed:",
+      "fixed_all": "Fixed fstab (devices unchanged, options and pass only)",
+      "verify": "Verify before reboot",
+      "note": "Only options (_netdev, nofail, credentials) and pass values are changed automatically. Messages are in Korean.",
+      "guide": [
+        {
+          "q": "The server boots into emergency mode.",
+          "a": "Log in as root, find the failing line with journalctl -xb, remount / read-write, comment the line, daemon-reload and reboot."
+        },
+        {
+          "q": "mount -a works but the share is missing after reboot.",
+          "a": "Usually _netdev is missing, or the iSCSI/multipath service is not up yet."
+        },
+        {
+          "q": "Why daemon-reload after editing fstab?",
+          "a": "systemd generates mount units from fstab on RHEL 8+. Without daemon-reload it keeps using the old version."
+        }
+      ]
     },
     "compose": {
       "name": "docker run → compose converter",
@@ -1433,7 +1514,8 @@
     "cat_ops": "Field notes",
     "cat_ops_desc": "Real incidents from running this site on a single Raspberry Pi (Korean).",
     "cat_basics": "Server basics",
-    "cat_basics_desc": "Common server topics with command examples (Korean)."
+    "cat_basics_desc": "Common server topics with command examples (Korean).",
+    "practice": "Runbooks and drills that use this"
   },
   "rules": {
     "meta_title": "Game rules guide - Seotda, Go-Stop, Renju | TerminalNexus",
@@ -3036,7 +3118,8 @@
     "none_tip": "Try fewer or different words. For posts by users, see",
     "count": "{{n}} found",
     "type_playbook": "Runbooks",
-    "type_drill": "Drills"
+    "type_drill": "Drills",
+    "type_command": "Commands"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
@@ -4170,7 +4253,8 @@
     "level": "Level {{n}}",
     "kind_learn": "Article",
     "kind_playbook": "Runbook",
-    "kind_drill": "Drill"
+    "kind_drill": "Drill",
+    "kind_command": "Command"
   },
   "paths": {
     "title": "Learning paths",
@@ -4190,5 +4274,46 @@
     "next": "Next",
     "start": "Start",
     "complete": "All done"
+  },
+  "offline": {
+    "title": "Read offline",
+    "desc": "Save every runbook, article and drill on this device so they open without internet.",
+    "status": "{{n}} pages saved · last full save {{date}}",
+    "status_none": "{{n}} pages saved (no full save yet)",
+    "save": "Save all",
+    "resave": "Save again",
+    "clear": "Clear saved pages",
+    "done": "Saved. These pages now open offline.",
+    "partial": "Saved, but {{n}} pages failed. Try again.",
+    "fail": "Could not save. Check your connection.",
+    "cleared": "Saved pages cleared.",
+    "bar": "You are offline. Only saved pages will open."
+  },
+  "commands": {
+    "title": "Linux command reference",
+    "meta_title": "Linux command reference with field examples | TerminalNexus",
+    "meta_desc": "75 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
+    "subtitle": "{{n}} commands you actually type on servers (Rocky/RHEL 9). Each shows common forms, field pitfalls, and the runbooks, drills and articles that use it. Descriptions are in Korean.",
+    "search": "Search by command or task (e.g. port, disk, log)",
+    "cats": "Categories",
+    "all": "All",
+    "none": "No matching command.",
+    "site_search": "Search the whole site",
+    "foot": "Commands stick when you type them.",
+    "try_shell": "Try it in the browser shell",
+    "shell_note": "You can use a Rocky Linux shell in the browser without installing anything.",
+    "detail_title": "{{name}} command: {{summary}}",
+    "syntax": "Syntax",
+    "examples": "Common forms",
+    "tip": "Field note",
+    "tool": "Try it with the {{name}} tool",
+    "used_in": "Where this command is used",
+    "ref_playbook": "Runbooks",
+    "ref_drill": "Drills",
+    "ref_learn": "Articles",
+    "see": "Related commands",
+    "same_cat": "More {{cat}} commands",
+    "chips": "Command reference",
+    "try_this": "Try in the shell"
   }
 }
