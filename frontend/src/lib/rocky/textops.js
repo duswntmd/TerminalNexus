@@ -134,7 +134,11 @@ export const lineDiff = (a, b) => {
 };
 
 export function installText(ctx) {
-  const { S, C, R, E, readInput, flagsOf, isRoot, curUser, exec } = ctx;
+  const { S, C, R, E, readInput, flagsOf, isRoot, curUser, exec, getNode, mkdirp, now } = ctx;
+  if (getNode && !getNode(SAMPLE_LOG_PATH.split('/').filter(Boolean))) {
+    // 연습 로그는 함수 정의보다 아래에 있어도 호출 시점엔 준비돼 있다 (모듈 최상위 선언)
+    mkdirp(['var', 'log', 'sample']).children['access.log'] = { type: 'file', content: sampleAccessLog(), mode: '644', owner: 'root', mtime: now() };
+  }
 
   C.cut = (a, stdin) => {
     let d = '\t'; let f = null; let c = null; const files = [];
@@ -262,3 +266,25 @@ export function installText(ctx) {
     return R();
   };
 }
+
+// ---------- 연습용 웹 접속 로그 (/var/log/sample/access.log) ----------
+// 문서용 주소(192.0.2.x, 198.51.100.x, 203.0.113.x)만 쓴다. 203.0.113.77 이 wp-login.php 를 두드리고, /api/order 가 가끔 500.
+export const SAMPLE_LOG_PATH = '/var/log/sample/access.log';
+export const sampleAccessLog = () => {
+  let seed = 20261226;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const users = ['192.0.2.10', '192.0.2.11', '192.0.2.25', '198.51.100.4', '198.51.100.23', '198.51.100.40', '203.0.113.9', '192.0.2.31'];
+  const pages = [['/', 200], ['/', 200], ['/learn', 200], ['/playbook', 200], ['/api/products', 200], ['/api/products', 200], ['/static/app.js', 200], ['/static/app.css', 200], ['/favicon.ico', 200], ['/api/cart', 200], ['/old-page', 404]];
+  const ua = ['"Mozilla/5.0 (Windows NT 10.0; Win64; x64)"', '"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)"', '"curl/7.76.1"'];
+  const out = [];
+  for (let i = 0; i < 240; i++) {
+    const sec = 36000 + i * 15;
+    const t = `26/Dec/2026:${String(Math.floor(sec / 3600)).padStart(2, '0')}:${String(Math.floor(sec / 60) % 60).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')} +0900`;
+    let ip; let method = 'GET'; let path; let st; let agent = pick(ua);
+    if (i % 4 === 1 && i > 60 && i < 200) { ip = '203.0.113.77'; method = 'POST'; path = pick(['/wp-login.php', '/wp-login.php', '/xmlrpc.php', '/.env']); st = 404; agent = '"python-requests/2.31"'; } else if (i % 23 === 7) { ip = pick(users); method = 'POST'; path = '/api/order'; st = 500; } else { ip = pick(users); [path, st] = pick(pages); if (path === '/api/cart' && rnd() < 0.3) { method = 'POST'; } }
+    const size = st === 404 ? 153 : st === 500 ? 287 : 300 + Math.floor(rnd() * 9000);
+    out.push(`${ip} - - [${t}] "${method} ${path} HTTP/1.1" ${st} ${size} "-" ${agent}`);
+  }
+  return out.join('\n');
+};

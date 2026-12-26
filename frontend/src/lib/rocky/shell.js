@@ -1079,7 +1079,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
   installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
-  installText({ S, C, R, E, readInput, flagsOf, isRoot, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
+  installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

@@ -84,6 +84,7 @@ export const PATHS = [
       ['learn', 'docker-compose-basics', 'Compose 기초'],
       ['playbook', 'docker-compose-update-rollback', '업데이트와 되돌리기'],
       ['learn', 'nginx-502-503-504', '502·503·504 원인 찾기'],
+      ['drill', 'access-log-analysis', '접속 로그에서 오류·공격 흔적 뽑기'],
       ['playbook', 'nginx-upload-413', '업로드 413 오류'],
     ],
   },

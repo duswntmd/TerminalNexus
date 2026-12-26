@@ -579,6 +579,25 @@ export const DRILLS = [
       { cmd: 'df -h', desc: '여유 공간이 돌아왔는지 (작업 후 증빙)', out: ['Filesystem   Size   Used Available Use% Mounted on', 'VMFS-6     931.2G 696.1G    235.1G  75% /vmfs/volumes/datastore1', 'vfat         4.0G 210.5M      3.8G   5% /vmfs/volumes/OSDATA-6512a3f0'] },
     ],
   },
+  {
+    slug: 'access-log-analysis',
+    date: '2026-12-26',
+    title: '웹 접속 로그 분석: awk·sort·uniq 로 많이 온 IP, 상태 코드, 500 난 주소, 공격 흔적 찾기 (실제 셸)',
+    desc: '연습용 접속 로그(/var/log/sample/access.log, nginx·Apache 기본 형식)에서 "누가 많이 왔나, 어떤 오류가 몇 번, 어디서 500 이 나나, 수상한 IP 는 무엇을 두드렸나" 를 한 줄 명령으로 뽑습니다.',
+    area: 'service',
+    shell: true,
+    related: { playbook: 'server-slow-triage', learn: ['log-analysis-grep-awk'], tools: ['logs'] },
+    steps: [
+      { cmd: 'head -3 /var/log/sample/access.log', desc: '형식부터 보기', why: '공백으로 나눈 칸 번호를 먼저 셉니다. $1 IP, $4 시각, $7 주소, $9 상태 코드입니다.' },
+      { cmd: 'wc -l /var/log/sample/access.log', desc: '전체 요청 수', why: '비율을 말하려면 전체 수가 필요합니다.' },
+      { cmd: "awk '{print $1}' /var/log/sample/access.log | sort | uniq -c | sort -rn | head -5", desc: '요청 많은 IP 상위 5개', why: 'awk 로 칸을 뽑고 sort 로 모은 뒤 uniq -c 로 세고 sort -rn 으로 많은 순. 로그 분석의 기본 공식입니다.', blanks: ['uniq -c', 'sort -rn'] },
+      { cmd: "awk '{print $9}' /var/log/sample/access.log | sort | uniq -c | sort -rn", desc: '상태 코드 분포', why: '404 가 비정상적으로 많으면 스캐너, 500 이 있으면 애플리케이션 오류입니다.', blanks: ['$9'] },
+      { cmd: "awk '$9 >= 500 {print $7}' /var/log/sample/access.log | sort | uniq -c | sort -rn", desc: '500 이 난 주소만', why: '조건을 앞에 두면 그 줄만 처리합니다. 개발자에게 "어느 API 가 몇 번" 으로 넘기면 바로 봅니다.', blanks: ['$9 >= 500'] },
+      { cmd: 'grep 203.0.113.77 /var/log/sample/access.log | awk \'{print $7}\' | sort | uniq -c | sort -rn', desc: '1등 IP 는 무엇을 두드렸나', why: 'wp-login.php·.env·xmlrpc.php 는 이 서버에 없는 주소입니다. 사람이 아니라 취약점 스캐너입니다.', alt: ["awk '$1 == \"203.0.113.77\" {print $7}' /var/log/sample/access.log | sort | uniq -c | sort -rn"] },
+      { cmd: "awk '$1 == \"203.0.113.77\" {print $4}' /var/log/sample/access.log | head -1", desc: '언제부터 왔나', why: '처음 온 시각을 보고서에 적습니다. 막을 때는 firewall-cmd 리치 룰이나 fail2ban 을 씁니다.' },
+      { cmd: "awk '$9 == 404 {n++} END {print n}' /var/log/sample/access.log", desc: '404 개수만 숫자로', why: 'END 블록은 마지막 줄을 다 읽은 뒤 한 번 실행됩니다. 모니터링 스크립트에 숫자 하나로 넘길 때 씁니다.', blanks: ['END'] },
+    ],
+  },
 ];
 
 export const findDrill = (slug) => DRILLS.find((d) => d.slug === slug);
