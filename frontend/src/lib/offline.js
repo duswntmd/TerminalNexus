@@ -22,20 +22,21 @@ export const assetRefs = (html) => [...new Set([...html.matchAll(/(?:src|href)="
 
 /** 저장할 화면 목록: 목록 화면 + 절차서·학습 글·연습 전부 */
 export const offlineTargets = async () => {
-  const [{ PLAYBOOKS }, { ARTICLES }, { DRILLS }] = await Promise.all([
-    import('../content/playbooks.js'), import('../content/articles.js'), import('../content/drills.js'),
+  const [{ PLAYBOOKS }, { ARTICLES }, { DRILLS }, { COMMANDS }] = await Promise.all([
+    import('../content/playbooks.js'), import('../content/articles.js'), import('../content/drills.js'), import('../content/commands.js'),
   ]);
   return [
-    '/', '/playbook', '/learn', '/drill', '/paths', '/my', '/tools', '/cert',
+    '/', '/playbook', '/learn', '/drill', '/commands', '/paths', '/my', '/tools', '/cert',
     ...PLAYBOOKS.map((p) => `/playbook/${p.slug}`),
     ...ARTICLES.map((a) => `/learn/${a.slug}`),
     ...DRILLS.map((d) => `/drill/${d.slug}`),
+    ...COMMANDS.map((c) => `/commands/${c.name}`),
   ];
 };
 
 // 화면 코드 조각도 미리 받아 둔다 (첫 화면 HTML 에는 안 나오는, 이동할 때 받는 파일들)
 const warmChunks = () => Promise.allSettled([
-  import('../pages/playbook/PlaybookPage'), import('../pages/learn/LearnPage'), import('../pages/drill/DrillPage'),
+  import('../pages/playbook/PlaybookPage'), import('../pages/learn/LearnPage'), import('../pages/drill/DrillPage'), import('../pages/commands/CommandsPage'),
   import('../pages/paths/PathsPage'), import('../pages/my/MyLearnPage'), import('../pages/tools/ToolsPage'),
   import('./rocky/shell'),
 ]);

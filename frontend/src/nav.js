@@ -14,6 +14,7 @@ const RAW_GROUPS = [
       { key: 'learn', path: '/learn', glyph: '¶' },
       { key: 'playbook', path: '/playbook', glyph: '▶' },
       { key: 'drill', path: '/drill', glyph: '⌨' },
+      { key: 'commands', path: '/commands', glyph: '$_' },
       { key: 'infra', path: '/tools', glyph: '%' },
       { key: 'cert', path: '/cert', glyph: 'A+' },
       { key: 'linux', path: '/play/linux', glyph: '~' },

@@ -648,6 +648,10 @@
       "name": "Command drills",
       "desc": "Type real task sequences (bonding, local repos, swap) until you remember them"
     },
+    "commands": {
+      "name": "Linux command reference",
+      "desc": "75 everyday commands with field examples and common pitfalls"
+    },
     "theme_light": "Light mode",
     "theme_dark": "Dark mode",
     "paths": {
@@ -3039,7 +3043,8 @@
     "none_tip": "Try fewer or different words. For posts by users, see",
     "count": "{{n}} found",
     "type_playbook": "Runbooks",
-    "type_drill": "Drills"
+    "type_drill": "Drills",
+    "type_command": "Commands"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
@@ -4173,7 +4178,8 @@
     "level": "Level {{n}}",
     "kind_learn": "Article",
     "kind_playbook": "Runbook",
-    "kind_drill": "Drill"
+    "kind_drill": "Drill",
+    "kind_command": "Command"
   },
   "paths": {
     "title": "Learning paths",
@@ -4207,5 +4213,30 @@
     "fail": "Could not save. Check your connection.",
     "cleared": "Saved pages cleared.",
     "bar": "You are offline. Only saved pages will open."
+  },
+  "commands": {
+    "title": "Linux command reference",
+    "meta_title": "Linux command reference with field examples | TerminalNexus",
+    "meta_desc": "75 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
+    "subtitle": "{{n}} commands you actually type on servers (Rocky/RHEL 9). Each shows common forms, field pitfalls, and the runbooks, drills and articles that use it. Descriptions are in Korean.",
+    "search": "Search by command or task (e.g. port, disk, log)",
+    "cats": "Categories",
+    "all": "All",
+    "none": "No matching command.",
+    "site_search": "Search the whole site",
+    "foot": "Commands stick when you type them.",
+    "try_shell": "Try it in the browser shell",
+    "shell_note": "You can use a Rocky Linux shell in the browser without installing anything.",
+    "detail_title": "{{name}} command: {{summary}}",
+    "syntax": "Syntax",
+    "examples": "Common forms",
+    "tip": "Field note",
+    "tool": "Try it with the {{name}} tool",
+    "used_in": "Where this command is used",
+    "ref_playbook": "Runbooks",
+    "ref_drill": "Drills",
+    "ref_learn": "Articles",
+    "see": "Related commands",
+    "same_cat": "More {{cat}} commands"
   }
 }

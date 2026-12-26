@@ -5,6 +5,7 @@ import { ARTICLES } from './articles.js';
 import { RULE_GUIDES } from './rules.js';
 import { PLAYBOOKS } from './playbooks.js';
 import { DRILLS } from './drills.js';
+import { COMMANDS } from './commands.js';
 
 export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'compose', 'transfer'];
 
@@ -35,6 +36,10 @@ export const buildIndex = (t) => [
   ...DRILLS.map((d) => ({
     type: 'drill', path: `/drill/${d.slug}`, title: d.title, desc: d.desc,
     text: d.steps.flatMap((s) => [s.cmd, s.desc, s.why || '']).join('\n'),
+  })),
+  ...COMMANDS.map((c) => ({
+    type: 'command', path: `/commands/${c.name}`, title: c.name, desc: c.summary,
+    text: [c.syntax, ...c.ex.flat(), c.tip].join('\n'),
   })),
   ...RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => ({
     type: 'rules', path: `/rules/${g.slug}`, title: g.title, desc: g.desc,

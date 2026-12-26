@@ -643,6 +643,10 @@
       "name": "실무 명령 연습",
       "desc": "본딩·로컬 저장소·스왑 같은 작업을 명령 순서대로 치며 외우기"
     },
+    "commands": {
+      "name": "리눅스 명령어 사전",
+      "desc": "자주 쓰는 명령 75개의 실무 예시와 사고 나기 쉬운 점"
+    },
     "theme_light": "밝은 화면으로 보기",
     "theme_dark": "어두운 화면으로 보기",
     "paths": {
@@ -3033,7 +3037,8 @@
     "none_tip": "낱말을 줄이거나 다른 말로 찾아보세요. 사람들이 쓴 글은",
     "count": "{{n}}개 찾음",
     "type_playbook": "절차서",
-    "type_drill": "명령 연습"
+    "type_drill": "명령 연습",
+    "type_command": "명령어"
   },
   "common": {
     "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
@@ -4167,7 +4172,8 @@
     "level": "{{n}}단계",
     "kind_learn": "학습 글",
     "kind_playbook": "절차서",
-    "kind_drill": "명령 연습"
+    "kind_drill": "명령 연습",
+    "kind_command": "명령어"
   },
   "paths": {
     "title": "학습 경로",
@@ -4201,5 +4207,30 @@
     "fail": "저장하지 못했습니다. 인터넷 연결을 확인해 주세요.",
     "cleared": "저장본을 지웠습니다.",
     "bar": "인터넷 연결이 끊겼습니다. 저장해 둔 화면만 열립니다."
+  },
+  "commands": {
+    "title": "리눅스 명령어 사전",
+    "meta_title": "리눅스 명령어 사전: 실무 예시와 주의점 정리 (Rocky·RHEL) | TerminalNexus",
+    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 75개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
+    "subtitle": "서버에서 실제로 치는 명령 {{n}}개를 Rocky·RHEL 9 기준으로 정리했습니다. 명령마다 자주 쓰는 형태, 실무에서 사고 나기 쉬운 점, 그 명령을 쓰는 절차서·연습·글을 함께 보여 줍니다.",
+    "search": "명령이나 하고 싶은 일로 찾기 (예: 포트, 용량, 로그)",
+    "cats": "분류",
+    "all": "전체",
+    "none": "맞는 명령이 없습니다.",
+    "site_search": "사이트 전체에서 찾기",
+    "foot": "명령은 직접 쳐 봐야 손에 익습니다.",
+    "try_shell": "브라우저 실습 셸에서 해 보기",
+    "shell_note": "설치 없이 브라우저에서 Rocky Linux 셸을 써 볼 수 있습니다.",
+    "detail_title": "{{name}} 명령어: {{summary}}",
+    "syntax": "형식",
+    "examples": "자주 쓰는 형태",
+    "tip": "현장 주의점",
+    "tool": "{{name}} 도구로 바로 해 보기",
+    "used_in": "이 명령을 쓰는 곳",
+    "ref_playbook": "실무 절차서",
+    "ref_drill": "명령 연습",
+    "ref_learn": "학습 글",
+    "see": "함께 보는 명령",
+    "same_cat": "{{cat}} 명령 더 보기"
   }
 }
