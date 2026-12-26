@@ -1202,7 +1202,7 @@
     },
     "systemd": {
       "name": "systemd 서비스 파일 생성기",
-      "desc": "Spring Boot jar, Node 앱, 스크립트를 리눅스 서비스로 등록하는 .service 파일과 적용 명령을 만들어요. 재시작, 환경 변수, 기본 보호 옵션 포함.",
+      "desc": "Spring Boot jar, Node 앱, 스크립트를 리눅스 서비스로 등록하는 .service 파일과 적용 명령을 만들어요. 재시작, 환경 변수, 기본 보호 옵션 포함. 가지고 있는 유닛 파일을 붙여 넣으면 셸 리디렉션·& 백그라운드·상대 경로·root 실행 같은 실수도 찾아 줘요.",
       "desc_label": "설명(Description)",
       "user": "실행 사용자",
       "workdir": "작업 폴더",
@@ -1241,7 +1241,12 @@
           "a": "systemctl enable 이름 이 [Install]의 WantedBy=multi-user.target 을 보고 부팅 순서에 넣습니다. enable --now 는 등록과 동시에 지금 바로 시작합니다."
         }
       ],
-      "unit_label": "서비스 이름"
+      "unit_label": "서비스 이름",
+      "check_title": "가지고 있는 유닛 파일 점검",
+      "check_input": "점검할 유닛 파일 (systemctl cat 이름)",
+      "check_sample": "문제 많은 예시 넣기",
+      "check_clear": "지우기",
+      "check_verify": "고친 뒤 확인 순서"
     },
     "sshd": {
       "name": "sshd_config 보안 점검",

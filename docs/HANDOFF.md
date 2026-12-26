@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-27 dev: /tools/systemd 에 유닛 파일 점검(checkUnit, scripts/systemd-check-test.mjs), 연습 화면 색 클래스 보강
   - 12-27 dev: 셸이 직접 만든 systemd 유닛을 읽고 실행(실패 코드 203/217), 명령 연습 systemd-unit-create(25개). 실패 상태는 failCode(sec.js 의 failed 와 별개)
   - 12-26 dev: 셸에 tar·$(…) 치환·date 형식·find 옵션 확장, 명령 연습 backup-script-cron(24개)
   - 12-26 dev: 명령 연습 access-log-analysis(23개) — 셸에 연습용 접속 로그(문서용 IP만, 스캐너 IP·500 섞음), 웹 배포 경로에 연결

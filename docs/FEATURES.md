@@ -22,7 +22,7 @@
 
 | 기능 | 주소 | 로그인 | 내용 |
 |---|---|:-:|---|
-| 개발·인프라 도구 | `/tools` | - | 22종 (fstab 검사(blkid 와 UUID 대조, 칸 수·중복·네트워크 옵션·평문 비밀번호, 줄마다 고친 줄, 시험 `scripts/fstab-test.mjs`), sshd_config 보안 점검(양호·취약 판정, 처음 값 우선·Include 순서 반영, 고칠 조각 생성, 시험 `scripts/sshd-test.mjs`), JSON, YAML↔JSON 변환, Base64, JWT, 타임스탬프, 정규식, 해시, 텍스트 비교(diff), 비밀번호·UUID 생성, 서브넷, 포트 번호 조회, HTTP 상태 코드, 접속 로그 분석, RAID, cron, chmod, nginx 설정·systemd 서비스 파일 생성, docker run→compose 변환 등). 입력값을 서버로 보내지 않음 |
+| 개발·인프라 도구 | `/tools` | - | 22종 (fstab 검사(blkid 와 UUID 대조, 칸 수·중복·네트워크 옵션·평문 비밀번호, 줄마다 고친 줄, 시험 `scripts/fstab-test.mjs`), sshd_config 보안 점검(양호·취약 판정, 처음 값 우선·Include 순서 반영, 고칠 조각 생성, 시험 `scripts/sshd-test.mjs`), JSON, YAML↔JSON 변환, Base64, JWT, 타임스탬프, 정규식, 해시, 텍스트 비교(diff), 비밀번호·UUID 생성, 서브넷, 포트 번호 조회, HTTP 상태 코드, 접속 로그 분석, RAID, cron, chmod, nginx 설정·systemd 서비스 파일 생성과 가지고 있는 유닛 점검(셸 리디렉션·& 백그라운드·구역 틀린 키·오타 키·root·Restart·WantedBy·Environment 비밀번호), docker run→compose 변환 등). 입력값을 서버로 보내지 않음 |
 | 로또 6/45 | `/lotto` | 쓰기 | 당첨번호 자동 갱신, 통계, 번호 생성. 내 번호 저장·결과 알림은 로그인 |
 | ARC Raiders 정보 | `/games/arc-raiders` | - | 맵·적·무기·재료·퀘스트 (MetaForge 중계) |
 | 롤 전적 검색 | `/games/lol` | - | 소환사 전적·랭크·챔피언 (Riot API, 서버에 키가 있어야 동작) |

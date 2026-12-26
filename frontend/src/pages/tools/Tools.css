@@ -217,3 +217,6 @@
 .tl-chk-msg-info b { color: var(--tn-text-3); }
 .tl-chk-fix code { font: 0.82rem var(--tn-mono); color: var(--tn-led); overflow-wrap: anywhere; }
 .tl-chk-fix b { color: var(--tn-led); }
+
+/* systemd 유닛 점검 구역 */
+.tl-unitchk { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--tn-line); }

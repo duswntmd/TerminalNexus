@@ -1208,7 +1208,7 @@
     },
     "systemd": {
       "name": "systemd service file generator",
-      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening.",
+      "desc": "Build a .service file and the commands to install it for a Spring Boot jar, Node app or script, with restart policy, environment variables and basic hardening. Paste an existing unit to catch shell redirection, trailing &, relative paths and root services.",
       "desc_label": "Description",
       "user": "Run as user",
       "workdir": "Working directory",
@@ -1247,7 +1247,12 @@
           "a": "systemctl enable NAME reads WantedBy=multi-user.target in [Install] and adds it to the boot sequence. enable --now also starts it immediately."
         }
       ],
-      "unit_label": "Service name"
+      "unit_label": "Service name",
+      "check_title": "Check an existing unit file",
+      "check_input": "Unit file to check (systemctl cat NAME)",
+      "check_sample": "Load a broken example",
+      "check_clear": "Clear",
+      "check_verify": "Verify after fixing"
     },
     "sshd": {
       "name": "sshd_config security check",
