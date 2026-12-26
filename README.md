@@ -71,6 +71,7 @@ cd frontend && npm install --legacy-peer-deps && npm run dev   # 프론트엔드
 | [docs/FEATURES.md](docs/FEATURES.md) | 기능 전체 목록과 주소, 로그인 필요 여부 |
 | [docs/ADMIN.md](docs/ADMIN.md) | 관리자 대시보드, 관리자 바, 방문 통계 계산 방식 |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | 로컬 실행, 환경 변수, 시험 명령, 로컬 검증 요령 |
+| [docs/SECURITY.md](docs/SECURITY.md) | 요청 제한, 계정별 로그인 잠금, 업로드·헤더 방어 |
 | [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md) | 백엔드·프론트 라이브러리 버전 원칙, 취약 버전 정리 기록 |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | 배포 파이프라인, 운영 환경 변수, nginx, 배포 후 확인 |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | DB 자동 백업과 복원 시험, 상태 확인 주소, 장애 감시 |

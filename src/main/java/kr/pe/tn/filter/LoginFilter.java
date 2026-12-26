@@ -22,6 +22,7 @@ import org.springframework.util.StreamUtils;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import org.springframework.security.authentication.LockedException;
 
 public class LoginFilter extends AbstractAuthenticationProcessingFilter {
 
@@ -38,9 +39,18 @@ public class LoginFilter extends AbstractAuthenticationProcessingFilter {
 
     private final AuthenticationSuccessHandler authenticationSuccessHandler;
 
+    private final LoginAttemptGuard guard;
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
     public LoginFilter(AuthenticationManager authenticationManager, AuthenticationSuccessHandler authenticationSuccessHandler) {
+        this(authenticationManager, authenticationSuccessHandler, new LoginAttemptGuard());
+    }
+
+    public LoginFilter(AuthenticationManager authenticationManager, AuthenticationSuccessHandler authenticationSuccessHandler, LoginAttemptGuard guard) {
         super(DEFAULT_ANT_PATH_REQUEST_MATCHER, authenticationManager);
         this.authenticationSuccessHandler = authenticationSuccessHandler;
+        this.guard = guard;
     }
 
     @Override
@@ -53,20 +63,27 @@ public class LoginFilter extends AbstractAuthenticationProcessingFilter {
         Map<String, String> loginMap;
 
         try {
-            ObjectMapper objectMapper = new ObjectMapper();
             ServletInputStream inputStream = request.getInputStream();
             String messageBody = StreamUtils.copyToString(inputStream, StandardCharsets.UTF_8);
-            loginMap = objectMapper.readValue(messageBody, new TypeReference<>() {
+            loginMap = MAPPER.readValue(messageBody, new TypeReference<>() {
             });
-
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        } catch (IOException | RuntimeException e) {
+            // 잘못된 본문은 500 이 아니라 로그인 실패로
+            throw new AuthenticationServiceException("잘못된 로그인 요청");
+        }
+        if (loginMap == null) {
+            throw new AuthenticationServiceException("잘못된 로그인 요청");
         }
 
         String username = loginMap.get(usernameParameter);
         username = (username != null) ? username.trim() : "";
         String password = loginMap.get(passwordParameter);
         password = (password != null) ? password : "";
+        request.setAttribute("tn.login.username", username);
+        long locked = guard.lockedSeconds(username);
+        if (locked > 0) {
+            throw new LockedException(String.valueOf(locked));
+        }
 
         UsernamePasswordAuthenticationToken authRequest = UsernamePasswordAuthenticationToken.unauthenticated(username,
                 password);
@@ -81,7 +98,30 @@ public class LoginFilter extends AbstractAuthenticationProcessingFilter {
     @Override
     protected void successfulAuthentication(HttpServletRequest request, HttpServletResponse response, FilterChain chain,
                                             Authentication authResult) throws IOException, ServletException {
+        guard.success(authResult.getName());
         authenticationSuccessHandler.onAuthenticationSuccess(request, response, authResult);
+    }
+
+    @Override
+    protected void unsuccessfulAuthentication(HttpServletRequest request, HttpServletResponse response,
+                                              AuthenticationException failed) throws IOException {
+        Object name = request.getAttribute("tn.login.username");
+        String username = name instanceof String u ? u : "";
+        String message;
+        if (failed instanceof LockedException && failed.getMessage() != null && failed.getMessage().matches("\\d+")) {
+            long min = Math.max(1, (Long.parseLong(failed.getMessage()) + 59) / 60);
+            response.setStatus(429);
+            response.setHeader("Retry-After", failed.getMessage());
+            message = "로그인 실패가 많아 이 아이디는 잠시 잠겼어요. " + min + "분 뒤에 다시 시도해 주세요.";
+        } else {
+            if (!(failed instanceof AuthenticationServiceException)) {
+                guard.fail(username);
+            }
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            message = "아이디 또는 비밀번호가 맞지 않아요.";
+        }
+        response.setContentType("application/json;charset=UTF-8");
+        MAPPER.writeValue(response.getWriter(), Map.of("message", message));
     }
 
 }

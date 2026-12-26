@@ -59,8 +59,11 @@ function LoginPage() {
         body: JSON.stringify({ username, password }),
       });
       if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || t('auth.login_failed'));
+        if (res.status === 429) {
+          const sec = Number(res.headers.get('Retry-After')) || 900;
+          throw new Error(t('auth.locked', { min: Math.max(1, Math.ceil(sec / 60)) }));
+        }
+        throw new Error(t('auth.login_failed'));
       }
       const data = await res.json();
       login(data.accessToken, data.refreshToken);
