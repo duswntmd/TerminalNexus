@@ -713,7 +713,10 @@
     "practice_pb": "Runbooks",
     "practice_dr": "Drills",
     "practice_pb_tag": "Runbook",
-    "practice_dr_tag": "Drill"
+    "practice_dr_tag": "Drill",
+    "today_cmd": "Command of the day",
+    "today_all": "All commands",
+    "today_more": "More about {{name}}"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",

@@ -708,7 +708,10 @@
     "practice_pb": "실무 절차서",
     "practice_dr": "명령 연습",
     "practice_pb_tag": "절차서",
-    "practice_dr_tag": "명령 연습"
+    "practice_dr_tag": "명령 연습",
+    "today_cmd": "오늘의 명령어",
+    "today_all": "명령어 사전 전체",
+    "today_more": "{{name}} 더 보기"
   },
   "tools": {
     "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",

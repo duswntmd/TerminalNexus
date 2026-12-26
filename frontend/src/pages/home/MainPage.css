@@ -250,3 +250,20 @@ a.hm-guide:hover, a.hm-guide:focus-visible { border-color: var(--tn-tape); trans
 .hm-path-next.done { color: var(--tn-led); }
 @media (max-width: 960px) { .hm-path-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .hm-path-grid { grid-template-columns: 1fr; } }
+
+/* 오늘의 명령어 */
+.hm-today-card {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 1.25rem; padding: 1.4rem;
+  background: var(--tn-panel); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius-lg);
+}
+.hm-today-name { text-decoration: none; }
+.hm-today-name code { font: 700 1.6rem var(--tn-mono); color: var(--tn-tape); }
+.hm-today-main p { margin: 0.35rem 0 0.6rem; color: var(--tn-text); line-height: 1.6; }
+.hm-today-main .hm-today-ex { margin-bottom: 0.3rem; font-size: 0.88rem; color: var(--tn-text-2); }
+.hm-today-tip { padding-left: 1.25rem; border-left: 1px solid var(--tn-line-soft); display: flex; flex-direction: column; gap: 0.4rem; }
+.hm-today-tip strong { font-size: 0.85rem; color: var(--tn-tape); }
+.hm-today-tip p { margin: 0; line-height: 1.7; color: var(--tn-text-2); font-size: 0.92rem; flex: 1; }
+@media (max-width: 760px) {
+  .hm-today-card { grid-template-columns: 1fr; }
+  .hm-today-tip { padding: 1rem 0 0; border-left: 0; border-top: 1px solid var(--tn-line-soft); }
+}
