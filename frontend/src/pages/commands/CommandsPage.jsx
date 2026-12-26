@@ -3,7 +3,8 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { COMMANDS, COMMAND_CATS, catLabel, findCommand } from '../../content/commands';
-import { usedIn } from '../../content/commandRefs';
+import { runnableInShell, usedIn } from '../../content/commandRefs';
+import { SHELL_COMMANDS } from '../../content/shellCommands';
 import { PLAYBOOKS } from '../../content/playbooks';
 import { DRILLS } from '../../content/drills';
 import { ARTICLES } from '../../content/articles';
@@ -97,6 +98,7 @@ const CommandDetail = ({ c }) => {
           <div key={cmd} className="cm-ex-row">
             <p>{d}</p>
             <CodeBlock code={cmd} />
+            {runnableInShell(cmd, SHELL_COMMANDS) && <Link className="cm-try" to={`/play/linux?cmd=${encodeURIComponent(cmd)}`}>{t('commands.try_this')} →</Link>}
           </div>
         ))}
       </div>

@@ -49,3 +49,5 @@
 .cm-see a { color: var(--tn-text); text-decoration: none; font-size: 0.92rem; }
 .cm-see a span { color: var(--tn-text-2); }
 .cm-see a:hover span { color: var(--tn-tape); }
+.cm-try { display: inline-block; margin-top: 0.3rem; font-size: 0.82rem; color: var(--tn-text-2); text-decoration: none; }
+.cm-try:hover { color: var(--tn-tape); }

@@ -2,7 +2,9 @@
 // 실행: node scripts/commands-test.mjs
 import fs from 'fs';
 import { COMMANDS, COMMAND_CATS } from '../src/content/commands.js';
-import { commandsIn, usedIn, dictEntriesIn } from '../src/content/commandRefs.js';
+import { commandsIn, usedIn, dictEntriesIn, runnableInShell } from '../src/content/commandRefs.js';
+import { SHELL_COMMANDS } from '../src/content/shellCommands.js';
+import { createRockyShell } from '../src/lib/rocky/shell.js';
 import { PLAYBOOKS } from '../src/content/playbooks.js';
 import { DRILLS } from '../src/content/drills.js';
 import { ARTICLES } from '../src/content/articles.js';
@@ -46,6 +48,23 @@ check(linked.length >= COMMANDS.length * 0.75, `사전 명령의 3/4 이상이 �
 
 const chips = dictEntriesIn('pvresize /dev/sda3\nvgs\nlvextend -r -l +100%FREE /dev/rl/root && df -h', COMMANDS).map((c) => c.name);
 check(chips.join() === 'pvs,lvextend,df', `단계 명령 칩: vgs 는 pvs 항목으로, 사전에 없는 pvresize 는 빼기 (${chips})`);
+
+// 실습 셸 연결: 이름 목록이 셸과 맞고, "셸에서 쳐 보기" 예시는 셸에서 command not found 가 나지 않는다
+{
+  const known = new Set(createRockyShell({ user: 'tester' }).complete('').options);
+  for (const c of SHELL_COMMANDS) check(known.has(c), `셸 명령 목록의 ${c} 가 실제 셸에 있음`);
+  const sh = createRockyShell({ user: 'tester' });
+  sh.exec('sudo -i');
+  let n = 0;
+  for (const c of COMMANDS) for (const [cmd] of c.ex) {
+    if (!runnableInShell(cmd, SHELL_COMMANDS)) continue;
+    n++;
+    const out = sh.exec(cmd).lines.map((l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((x) => x.t).join('') : l.t)).join('\n');
+    check(!/command not found/.test(out), `${c.name}: 셸에서 "${cmd}" 가 command not found`);
+  }
+  check(n >= 80, `셸에서 쳐 볼 수 있는 예시가 충분함 (${n})`);
+  check(!runnableInShell('cat > a <<EOF', SHELL_COMMANDS) && !runnableInShell('awk 1 f', SHELL_COMMANDS), '여러 줄·셸에 없는 명령은 제외');
+}
 
 // 검색
 const index = buildIndex(t);

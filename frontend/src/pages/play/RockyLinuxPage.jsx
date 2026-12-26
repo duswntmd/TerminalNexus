@@ -35,6 +35,15 @@ const RockyLinuxPage = () => {
   const [state, setState] = useState(null);
   const [session, setSession] = useState(0);
 
+  // /play/linux?cmd=... (명령어 사전의 "셸에서 해 보기"): 입력 칸에 넣어만 두고, 실행은 사용자가 Enter 로
+  useEffect(() => {
+    const cmd = new URLSearchParams(window.location.search).get('cmd');
+    if (!cmd) return undefined;
+    const text = cmd.replace(/[\r\n]+/g, ' ').slice(0, 300);
+    const id = setTimeout(() => termRef.current?.insert(text), 400);
+    return () => clearTimeout(id);
+  }, []);
+
   useEffect(() => {
     if (!isLoggedIn) { setUser('guest'); return; }
     fetch(`${BACKEND_API_BASE_URL}/user`, {

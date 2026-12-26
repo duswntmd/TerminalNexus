@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-26 dev: 사전 예시 "실습 셸에서 쳐 보기" — /play/linux?cmd= 로 입력 칸에 넣어 줌(자동 실행 안 함). 대상 예시는 시험이 실제 셸에서 돌려 봄
   - 12-26 dev: 도구 /tools/fstab — fstab+blkid 를 붙여 넣으면 응급 모드 원인(없는 UUID·칸 수·중복·_netdev/nofail·평문 비밀번호) 판정, 줄마다 고친 줄, 검증 순서. fstab 쓰는 절차서 4·연습 5·사전 mount 에 연결
   - 12-26 dev: 도구 /tools/sshd — sshd_config·sshd -T 를 붙여 넣으면 PermitRootLogin·세션 타임아웃·약한 암호 등 판정, 00-hardening.conf 조각과 적용 순서. 보안 절차서·연습·사전 ssh 에 연결
   - 12-26 dev: 홈에 "오늘의 명령어" 카드(한국 날짜로 매일 바뀜, home/TodayCommand.jsx)

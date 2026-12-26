@@ -4304,6 +4304,7 @@
     "ref_learn": "Articles",
     "see": "Related commands",
     "same_cat": "More {{cat}} commands",
-    "chips": "Command reference"
+    "chips": "Command reference",
+    "try_this": "Try in the shell"
   }
 }

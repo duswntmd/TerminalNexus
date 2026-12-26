@@ -59,3 +59,10 @@ export const dictEntriesIn = (code, COMMANDS) => {
   for (const n of commandsIn(code)) { const c = byName.get(n); if (c && !out.includes(c)) out.push(c); }
   return out;
 };
+
+/** 실습 셸에서 그대로 쳐 볼 수 있는 예시인가: 한 줄이고, 나오는 명령이 전부 셸에 있을 때 */
+export const runnableInShell = (code, SHELL_COMMANDS) => {
+  if (!code || /\n|<<|\$\(|`/.test(code)) return false;
+  const used = [...commandsIn(code)];
+  return used.length > 0 && used.every((c) => SHELL_COMMANDS.has(c));
+};
