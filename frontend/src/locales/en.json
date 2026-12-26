@@ -4237,6 +4237,7 @@
     "ref_drill": "Drills",
     "ref_learn": "Articles",
     "see": "Related commands",
-    "same_cat": "More {{cat}} commands"
+    "same_cat": "More {{cat}} commands",
+    "chips": "Command reference"
   }
 }

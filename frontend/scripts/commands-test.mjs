@@ -2,7 +2,7 @@
 // 실행: node scripts/commands-test.mjs
 import fs from 'fs';
 import { COMMANDS, COMMAND_CATS } from '../src/content/commands.js';
-import { commandsIn, usedIn } from '../src/content/commandRefs.js';
+import { commandsIn, usedIn, dictEntriesIn } from '../src/content/commandRefs.js';
 import { PLAYBOOKS } from '../src/content/playbooks.js';
 import { DRILLS } from '../src/content/drills.js';
 import { ARTICLES } from '../src/content/articles.js';
@@ -43,6 +43,9 @@ const pv = usedIn('pvs', { PLAYBOOKS, DRILLS, ARTICLES });
 check(pv.playbooks.length + pv.drills.length > 0, 'pvs 항목은 vgs·lvs 쓰임도 함께');
 const linked = COMMANDS.filter((c) => { const r = usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES }); return r.playbooks.length + r.drills.length + r.articles.length > 0; });
 check(linked.length >= COMMANDS.length * 0.75, `사전 명령의 3/4 이상이 사이트 내용과 연결 (${linked.length}/${COMMANDS.length})`);
+
+const chips = dictEntriesIn('pvresize /dev/sda3\nvgs\nlvextend -r -l +100%FREE /dev/rl/root && df -h', COMMANDS).map((c) => c.name);
+check(chips.join() === 'pvs,lvextend,df', `단계 명령 칩: vgs 는 pvs 항목으로, 사전에 없는 pvresize 는 빼기 (${chips})`);
 
 // 검색
 const index = buildIndex(t);

@@ -50,3 +50,12 @@ export const usedIn = (cmd, { PLAYBOOKS = [], DRILLS = [], ARTICLES = [] }) => {
     articles: ARTICLES.filter((a) => hit(a.body.filter((b) => b.code).map((b) => b.code))).map((a) => ({ slug: a.slug, title: a.title })),
   };
 };
+
+/** 코드에 나온 명령 중 사전에 있는 것 (pvs 항목은 vgs 로 써도 찾는다). 나온 순서대로, 중복 없이 */
+export const dictEntriesIn = (code, COMMANDS) => {
+  const byName = new Map();
+  for (const c of COMMANDS) { byName.set(c.name, c); (ALIASES[c.name] || []).forEach((a) => { if (!byName.has(a)) byName.set(a, c); }); }
+  const out = [];
+  for (const n of commandsIn(code)) { const c = byName.get(n); if (c && !out.includes(c)) out.push(c); }
+  return out;
+};

@@ -4231,6 +4231,7 @@
     "ref_drill": "명령 연습",
     "ref_learn": "학습 글",
     "see": "함께 보는 명령",
-    "same_cat": "{{cat}} 명령 더 보기"
+    "same_cat": "{{cat}} 명령 더 보기",
+    "chips": "명령 설명"
   }
 }

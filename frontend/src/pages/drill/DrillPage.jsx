@@ -6,6 +6,7 @@ import { DRILLS, DRILL_AREAS, findDrill, matches, maskCmd, firstDiff } from '../
 import { ARTICLES } from '../../content/articles';
 import { PLAYBOOKS } from '../../content/playbooks';
 import BookmarkButton from '../../components/BookmarkButton';
+import CommandChips from '../../components/CommandChips';
 import { notifyLearnChange } from '../../lib/learnSync';
 import './Drill.css';
 
@@ -246,6 +247,7 @@ const DrillRun = ({ drill }) => {
               <strong>{step.desc}</strong>
             </div>
             {level === 1 && step.why && <p className="dr-why">{step.why}</p>}
+            {level === 1 && <CommandChips code={step.cmd} />}
             {(level < 3 || hint > 0 || wrong >= 3) && <div className="dr-target" aria-label={t('drill.target')}>{typedView}</div>}
             {diffAt >= 0 && <p className="dr-diff" role="alert">{t('drill.diff_at', { n: diffAt + 1 })}{level === 3 && wrong < 3 ? ` ${t('drill.left', { n: 3 - wrong })}` : ''}</p>}
             <label className="dr-input-row">
