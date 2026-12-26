@@ -41,6 +41,7 @@ function UserPage() {
   const { t } = useTranslation();
 
   const [isEditing, setIsEditing] = useState(false);
+  const [withdrawPw, setWithdrawPw] = useState('');
   const [editForm, setEditForm] = useState({
     nickname: '', email: '', currentPassword: '', password: '', confirmPassword: ''
   });
@@ -94,6 +95,7 @@ function UserPage() {
         body: JSON.stringify(body),
       });
       if (res.ok) {
+        if (body.password) { alert(t('user.pw_changed_relogin')); logout(); navigate('/login'); return; }
         alert("회원 정보가 수정되었습니다.");
         setUserInfo({ ...userInfo, nickname: editForm.nickname, email: editForm.email });
         setIsEditing(false);
@@ -109,13 +111,14 @@ function UserPage() {
 
   const handleWithdrawal = async () => {
     if (!userInfo) return;
+    if (!userInfo.social && !withdrawPw) { setError(t('user.withdraw_pw_need')); return; }
     if (!confirm(t('user.withdraw_confirm'))) return;
     try {
       const token = localStorage.getItem("accessToken");
       const res = await fetch(`${BACKEND_API_BASE_URL}/api/user`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ username: userInfo.username }),
+        body: JSON.stringify({ username: userInfo.username, currentPassword: withdrawPw }),
       });
       if (res.ok) { alert(t('user.withdraw_success')); logout(); navigate('/'); }
       else {
@@ -309,6 +312,14 @@ function UserPage() {
             <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.8rem', mb: 2 }}>
               위험 구역 — 탈퇴 시 모든 데이터가 영구 삭제됩니다.
             </Typography>
+            {userInfo && !userInfo.social && (
+              <input
+                type="password" autoComplete="current-password" value={withdrawPw}
+                onChange={(e) => setWithdrawPw(e.target.value)}
+                placeholder={t('user.withdraw_pw')} aria-label={t('user.withdraw_pw')}
+                style={{ ...inputStyle, maxWidth: 320, marginBottom: 12, display: 'block' }}
+              />
+            )}
             <Button
               variant="outlined" onClick={handleWithdrawal}
               sx={{

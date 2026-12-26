@@ -127,7 +127,10 @@
     "withdraw_confirm": "Are you sure you want to delete your account? This action cannot be undone.",
     "withdraw_success": "Account deleted successfully.",
     "withdraw_fail": "Deletion failed",
-    "withdraw_error": "An error occurred during account deletion: "
+    "withdraw_error": "An error occurred during account deletion: ",
+    "withdraw_pw": "Current password (to confirm)",
+    "withdraw_pw_need": "Enter your current password to delete the account.",
+    "pw_changed_relogin": "Password changed. You have been signed out everywhere; sign in again with the new password."
   },
   "guide": {
     "title": "About TerminalNexus",

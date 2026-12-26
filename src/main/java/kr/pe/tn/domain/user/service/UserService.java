@@ -142,6 +142,8 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
             }
 
             dto.setPassword(passwordEncoder.encode(dto.getPassword()));
+            // 비밀번호를 바꾸면 다른 기기의 로그인(refresh 토큰)을 모두 끊는다
+            jwtService.removeRefreshUser(entity.getUsername());
         }
 
         // 회원 정보 수정
@@ -169,6 +171,16 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
         // 유저 조회 (cascade 삭제를 위해)
         UserEntity user = userRepository.findByUsernameAndIsLock(dto.getUsername(), false)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+
+        // 본인 탈퇴는 비밀번호를 한 번 더 확인 (토큰만 빼앗긴 경우 계정이 지워지지 않게). 소셜 계정은 비밀번호가 없다
+        if (isOwner && !Boolean.TRUE.equals(user.getIsSocial())) {
+            if (dto.getCurrentPassword() == null || dto.getCurrentPassword().isBlank()) {
+                throw new IllegalArgumentException("탈퇴하려면 현재 비밀번호를 입력해 주세요.");
+            }
+            if (!passwordEncoder.matches(dto.getCurrentPassword(), user.getPassword())) {
+                throw new IllegalArgumentException("현재 비밀번호가 맞지 않습니다.");
+            }
+        }
 
         // 학습 기록은 FK 없이 user_id 만 두므로 직접 지운다
         learnProgressRepository.deleteByUserId(user.getId());
