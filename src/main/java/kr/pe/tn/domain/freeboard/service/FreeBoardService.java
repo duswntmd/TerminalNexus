@@ -2,6 +2,7 @@ package kr.pe.tn.domain.freeboard.service;
 
 import kr.pe.tn.domain.common.dto.PageRequestDTO;
 import kr.pe.tn.domain.common.dto.PageResponseDTO;
+import kr.pe.tn.domain.common.guard.WriteThrottle;
 import kr.pe.tn.domain.freeboard.dto.FreeBoardDTO;
 import kr.pe.tn.domain.freeboard.dto.UploadResultDTO;
 import kr.pe.tn.domain.freeboard.entity.FreeBoard;
@@ -38,6 +39,7 @@ public class FreeBoardService {
 
     private final FreeBoardRepository freeBoardRepository;
     private final UserRepository userRepository;
+    private final WriteThrottle writeThrottle;
     private final FreeBoardLikeRepository freeBoardLikeRepository;
     private final FreeBoardDislikeRepository freeBoardDislikeRepository;
     private final kr.pe.tn.domain.freeboard.repository.FreeBoardCommentRepository commentRepository;
@@ -60,6 +62,7 @@ public class FreeBoardService {
     public Long register(FreeBoardDTO.Request requestDTO) {
         String title = validate(requestDTO);
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        writeThrottle.check(username, WriteThrottle.Kind.POST);
         UserEntity user = userRepository.findByUsernameAndIsLockAndIsSocial(username, false, false)
                 .or(() -> userRepository.findByUsernameAndIsLock(username, false))
                 .orElseThrow(() -> new NoSuchElementException("User not found"));
