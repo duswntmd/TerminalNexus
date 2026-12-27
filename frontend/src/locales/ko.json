@@ -1426,6 +1426,34 @@
           "a": "한 파일에 여러 YAML 문서를 넣을 때의 구분선입니다. 쿠버네티스 매니페스트에서 Deployment와 Service를 한 파일에 둘 때 자주 씁니다. 이 도구는 여러 문서를 JSON 배열로 바꿉니다."
         }
       ]
+    },
+    "logrotate": {
+      "name": "logrotate 설정 점검기",
+      "desc": "/etc/logrotate.d 설정을 붙여 넣으면 문법 오류와, 디스크를 채우는 흔한 실수(rotate 0, 폴더 전체 *, copytruncate·재열기 없음, size 와 daily 혼동)를 찾고 권장 설정과 시험 명령을 보여 줘요.",
+      "input": "/etc/logrotate.d/앱 내용 (cat /etc/logrotate.d/파일)",
+      "sample": "예시 넣기",
+      "clear": "지우기",
+      "l_error": "오류",
+      "l_warn": "확인",
+      "l_info": "참고",
+      "fine": "눈에 띄는 문제가 없습니다.",
+      "recommend": "권장 설정 (첫 블록 경로 기준, 파일을 연 채로 쓰는 앱용)",
+      "verify": "적용 뒤 확인 순서",
+      "note": "logrotate 는 보통 cron 이나 systemd 타이머(logrotate.timer)로 하루 한 번 돕니다. size 조건은 그때 한 번 확인하므로, 하루에 수십 GB 가 쌓이는 앱은 logrotate 를 시간마다 돌리거나 앱 자체의 로그 크기 제한(logback 의 maxFileSize 등)을 함께 씁니다.",
+      "guide": [
+        {
+          "q": "rm 으로 로그를 지웠는데 디스크가 안 줄어요.",
+          "a": "프로그램이 파일을 연 채로 쓰고 있으면 이름만 사라지고 공간은 프로세스가 닫을 때까지 남습니다. lsof +L1 로 (deleted) 파일과 PID 를 찾고 그 서비스를 재시작합니다. 쓰는 중인 로그는 rm 대신 truncate -s 0 으로 비우고, 앞으로는 copytruncate 나 postrotate 재열기를 넣습니다."
+        },
+        {
+          "q": "copytruncate 와 create + postrotate 는 무엇이 다른가요?",
+          "a": "copytruncate 는 원본을 복사한 뒤 원본 크기를 0 으로 만듭니다. 앱을 건드리지 않아 편하지만, 복사와 비우기 사이에 쓴 몇 줄은 사라질 수 있습니다. create 방식은 파일 이름을 바꾸고 새 파일을 만든 뒤 postrotate 에서 앱에 \"다시 열어라\" 신호(nginx 는 kill -USR1, rsyslog 는 HUP)를 보냅니다. 신호를 받을 수 있는 앱이면 이쪽이 정확합니다."
+        },
+        {
+          "q": "logrotate -d 는 괜찮다는데 실제로는 안 돌아요.",
+          "a": "-d 는 아무것도 바꾸지 않는 미리 보기라 \"log does not need rotating\" 이면 조건(주기·size)이 아직 안 된 것입니다. 한 번 시험하려면 -f 로 강제합니다. 폴더 권한이 root 가 아니면 \"insecure permissions\" 로 건너뛰니 su 계정 그룹 을 넣고, SELinux 가 막으면 로그 폴더의 문맥(var_log_t)을 확인합니다."
+        }
+      ]
     }
   },
   "cert": {

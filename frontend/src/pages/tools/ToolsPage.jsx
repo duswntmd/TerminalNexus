@@ -6,6 +6,7 @@ import { ChmodTool, ComposeTool, CronTool, HttpStatusTool, LogTool, NginxTool, P
 import { DiffTool, EncodeTool, HashTool, JsonTool, JwtTool, RandomTool, RegexTool, TimestampTool } from './DevToolPanels';
 import SshdTool from './SshdTool';
 import FstabTool from './FstabTool';
+import LogrotateTool from './LogrotateTool';
 import AdSlot from '../../components/AdSlot';
 import ShareBar from '../../components/ShareBar';
 import { ARTICLES } from '../../content/articles';
@@ -32,6 +33,7 @@ const TOOLS = [
   { id: 'systemd', group: 'infra', glyph: '[S]', Panel: SystemdTool },
   { id: 'sshd', group: 'infra', glyph: 'ssh', Panel: SshdTool },
   { id: 'fstab', group: 'infra', glyph: '/etc', Panel: FstabTool },
+  { id: 'logrotate', group: 'infra', glyph: '.gz', Panel: LogrotateTool },
   { id: 'compose', group: 'infra', glyph: 'yml', Panel: ComposeTool },
   { id: 'transfer', group: 'infra', glyph: 'Gb', Panel: TransferTool },
 ];

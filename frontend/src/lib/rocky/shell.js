@@ -7,6 +7,7 @@ import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
+import { installLogrotate } from './logrot.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -37,9 +38,9 @@ const PKG_FILES = {
 export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
-  ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab systemctl journalctl'],
+  ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start)'],
-  ['디스크/마운트', 'tar truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
@@ -1217,6 +1218,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
   diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });
+  installLogrotate({ S, C, E, getNode, mkdirp, now, isRoot });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

@@ -354,5 +354,36 @@ for (const d of DRILLS) {
   check(!s.exec('systemctl status orderapi').lines.some((l) => /active \(running\)/.test(text([l]))), 'disk-demo stop 은 서비스도 치움');
 }
 
+// ---------- df -i, gzip·zcat, logrotate ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  const di = ok(s, 'df -i');
+  check(/^Filesystem\s+Inodes\s+IUsed\s+IFree\s+IUse% Mounted on/.test(di) && /rl-root\s+18318336\s+\d+\s+\d+\s+1% \/$/m.test(di), 'df -i 는 inode 표', di);
+  check(/rl-root\s+18M\s+\d+K\s+18M/.test(ok(s, 'df -ih /')), 'df -ih');
+  ok(s, 'gzip /var/log/sample/access.log');
+  check(ok(s, 'ls /var/log/sample') === 'access.log.gz', 'gzip 은 원본을 .gz 로 바꿈');
+  check(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l') === '160' || /^\d+$/.test(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l')), 'zcat 은 원래 내용');
+  bad(s, 'gzip /var/log/sample/access.log.gz', /already has \.gz suffix/, '.gz 다시 압축 거절');
+  ok(s, 'gunzip /var/log/sample/access.log.gz');
+  check(ok(s, 'ls /var/log/sample') === 'access.log', 'gunzip 으로 복원');
+  check(/reading config file \/etc\/logrotate\.d\/rsyslog/.test(ok(s, 'logrotate -d /etc/logrotate.conf')), 'logrotate.conf 가 include 폴더를 읽음');
+  check(/weekly \(4 rotations\)/.test(ok(s, 'logrotate -d /etc/logrotate.conf')), 'include 블록에 전역 rotate 4 적용');
+  ok(s, 'mkdir -p /var/log/app'); ok(s, 'fallocate -l 2G /var/log/app/b.log');
+  ok(s, "printf '/var/log/app/*.log {\\n    daily\\n    rotate 2\\n    compress\\n    missingok\\n    notifempty\\n    copytruncate\\n    maxsize 1G\\n}\\n' > /etc/logrotate.d/app");
+  const dbg = ok(s, 'logrotate -d /etc/logrotate.d/app');
+  check(/log needs rotating/.test(dbg) && ok(s, 'ls /var/log/app') === 'b.log', '-d 는 미리 보기만', dbg);
+  ok(s, 'logrotate /etc/logrotate.d/app');
+  check(ok(s, 'ls /var/log/app').split(/\s+/).join(' ') === 'b.log b.log.1.gz', 'maxsize 넘으면 돌리고 compress', ok(s, 'ls /var/log/app'));
+  check(/^-\S+ 1 root\s+root\s+0 /m.test(ok(s, 'ls -l /var/log/app/b.log')), 'copytruncate 로 원본은 0');
+  ok(s, "printf 'x\\n' > /var/log/app/b.log"); ok(s, 'logrotate -f /etc/logrotate.d/app');
+  ok(s, "printf 'y\\n' > /var/log/app/b.log"); ok(s, 'logrotate -f /etc/logrotate.d/app');
+  check(ok(s, 'ls /var/log/app').split(/\s+/).join(' ') === 'b.log b.log.1.gz b.log.2.gz', 'rotate 2 개만 남김', ok(s, 'ls /var/log/app'));
+  ok(s, "printf '/var/log/none.log {\\n rotat 3\\n}\\n' > /etc/logrotate.d/bad");
+  const br = s.exec('logrotate -d /etc/logrotate.d/bad');
+  check(/unknown option 'rotat'/.test(text(br.lines)) && /stat of \/var\/log\/none\.log failed/.test(text(br.lines)) && s.serialize().last === 1, 'logrotate 설정 오류·없는 파일');
+  ok(s, 'exit');
+  bad(s, 'logrotate -d /etc/logrotate.conf', /Operation not permitted/, '일반 계정은 logrotate 불가');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

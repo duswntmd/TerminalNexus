@@ -196,6 +196,7 @@
 .tl-chk-sum .bad { color: var(--tn-red); border-color: var(--tn-red); }
 .tl-chk-sum .warn { color: var(--tn-tape); border-color: var(--tn-tape); }
 .tl-chk-sum .ok { color: var(--tn-led); border-color: var(--tn-led); }
+.tl-chk-sum .info { color: var(--tn-text-3); }
 .tl-chk-list { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
 .tl-chk-list li { padding: 0.7rem 0.85rem; border: 1px solid var(--tn-line-soft); border-left-width: 3px; border-radius: var(--tn-radius); background: var(--tn-panel); }
 .tl-chk-list li.tl-chk-bad { border-left-color: var(--tn-red); }

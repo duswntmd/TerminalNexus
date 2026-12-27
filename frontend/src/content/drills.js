@@ -628,7 +628,7 @@ export const DRILLS = [
     desc: '"주문이 안 들어간다" 는 연락. / 가 100% 인데 누군가 큰 로그를 이미 rm 으로 지웠다고 합니다. df 와 du 숫자가 왜 다른지, 서비스가 붙잡고 있는 지운 파일을 어떻게 찾고 돌려받는지, 쓰고 있는 로그는 왜 rm 대신 truncate 로 비우는지 직접 해 봅니다.',
     area: 'service',
     shell: true,
-    related: { playbook: 'disk-full-incident', learn: ['disk-full-troubleshooting'], tools: [] },
+    related: { playbook: 'disk-full-incident', learn: ['disk-full-troubleshooting'], tools: ['logrotate'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'disk-demo start', desc: '연습 상황 만들기 (체험 셸에만 있는 명령)', why: '실제 서버에서는 치지 않습니다. 디버그 로그를 켜 둔 채 잊은 서비스와, 그 옛 로그를 누군가 rm 으로 지운 상황을 만듭니다.' },
@@ -644,7 +644,9 @@ export const DRILLS = [
       { cmd: 'df -h /', desc: '얼마나 돌아왔나', why: '큰 로그 몫은 돌아왔지만 지운 파일 몫은 아직입니다.' },
       { cmd: 'systemctl restart orderapi', desc: '지운 파일을 놓게 서비스 재시작', why: '프로세스가 파일을 닫아야 공간이 돌아옵니다. 재시작이 어렵다면 /proc/PID/fd/번호 를 truncate 하는 방법도 있지만, 담당자와 시간을 정해 재시작하는 쪽이 깔끔합니다.' },
       { cmd: 'lsof +L1', expectFail: true, desc: '지운 파일이 없어졌는지 확인', why: '머리줄만 나오면 끝입니다(찾은 게 없으면 종료 코드 1).' },
-      { cmd: 'df -h /', desc: '조치 뒤 숫자 (보고서용)', why: '조치 전후 df 를 둘 다 남깁니다. 재발을 막으려면 logrotate 에 copytruncate·rotate·compress 를 넣고 디버그 로그를 끕니다.' },
+      { cmd: 'df -h /', desc: '조치 뒤 숫자 (보고서용)', why: '조치 전후 df 를 둘 다 남깁니다. 이제 다시 차지 않게 막습니다.' },
+      { cmd: "printf '/var/log/orderapi/*.log {\\n    daily\\n    rotate 14\\n    maxsize 1G\\n    missingok\\n    notifempty\\n    compress\\n    delaycompress\\n    copytruncate\\n}\\n' > /etc/logrotate.d/orderapi", desc: '재발 방지: logrotate 설정 쓰기', why: '*.log 로 잡아야 이미 돌린 .gz 를 다시 돌리지 않습니다. maxsize 는 하루가 안 돼도 1G 를 넘으면 돌리고, copytruncate 는 앱이 파일을 연 채로 써도 원본을 비웁니다. 실무에서는 vi 로 쓰고 logrotate 점검기(/tools/logrotate)로 확인합니다.', blanks: ['copytruncate', 'rotate 14'] },
+      { cmd: 'logrotate -d /etc/logrotate.d/orderapi', desc: '미리 보기 (아무것도 바꾸지 않음)', why: '-d 는 설정 오류와 "무엇을 할지" 만 보여 줍니다. 비운 로그라 "log is empty" 로 건너뛰면 정상입니다. 한 번 실제로 돌려 보려면 -f 를 씁니다.', blanks: ['-d'] },
     ],
   },
   {

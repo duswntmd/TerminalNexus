@@ -96,6 +96,37 @@ export function installDisk(ctx) {
     return r;
   };
 
+  // df -i: inode(파일 개수) 표. 블록 표를 받아 크기에서 inode 수를 어림하고, 쓴 개수는 체험판 파일 수로 센다
+  const dfBlocks = C.df;
+  const countNodes = (n) => (n.type === 'dir' ? 1 + Object.values(n.children).reduce((x, c) => x + countNodes(c), 0) : 1);
+  const IBASE = { '/': 72311, '/boot': 360, '/dev': 412, '/dev/shm': 1, '/run': 1024 };
+  C.df = (a, stdin) => {
+    const wantI = a.some((x) => /^-\w*i/.test(x));
+    if (!wantI) return dfBlocks(a, stdin);
+    const h = a.some((x) => /^-\w*h/.test(x));
+    const rest = a.map((x) => (/^-\w+$/.test(x) ? x.replace(/[ihT]/g, '') : x)).filter((x) => x !== '-');
+    const r = dfBlocks(rest, stdin);
+    if (r.code) return r;
+    const hv = (v) => { if (v < 1024) return String(v); const u = ['K', 'M', 'G']; let x = v; let i = -1; while (x >= 1024 && i < 2) { x /= 1024; i++; } return (x < 10 ? (Math.ceil(x * 10) / 10).toFixed(1) : String(Math.ceil(x))) + u[i]; };
+    const fmt = (v) => (h ? hv(v) : String(v));
+    const rows = r.out.slice(1).map((l) => {
+      const w = String(l).trim().split(/\s+/);
+      const name = w[0]; const kb = +w[1]; const target = w.slice(5).join(' ');
+      const m = (S.mounts || []).find((x) => x.target === target);
+      if (m && m.type === 'iso9660') return [name, '0', '0', '0', '-', target];
+      const total = name === 'devtmpfs' ? 478912 : name === 'tmpfs' ? Math.round(kb / 4) : Math.round(kb / 2);
+      let used = IBASE[target] ?? (target.startsWith('/run/user') ? 25 : 3);
+      if (target === '/') used += countNodes(S.fs);
+      else if (m) { const tn = getNode(target.split('/').filter(Boolean)); if (tn) used += countNodes(tn) - 1; }
+      used = Math.min(used, total);
+      return [name, fmt(total), fmt(used), fmt(total - used), `${Math.ceil((used / total) * 100)}%`, target];
+    });
+    const head = ['Filesystem', 'Inodes', 'IUsed', 'IFree', 'IUse%', 'Mounted on'];
+    const wd = [0, 1, 2, 3, 4].map((i) => Math.max(head[i].length, ...rows.map((x) => x[i].length)));
+    const line = (c) => [c[0].padEnd(wd[0]), ...[1, 2, 3, 4].map((i) => c[i].padStart(wd[i])), c[5]].join(' ');
+    return R([line(head), ...rows.map(line)]);
+  };
+
   // lsof +L1 / lsof 경로: 지운 파일을 붙잡은 java 를 보여 준다
   const baseLsof = C.lsof;
   C.lsof = (a, stdin) => {
