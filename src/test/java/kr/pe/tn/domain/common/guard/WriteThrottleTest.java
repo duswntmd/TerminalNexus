@@ -40,9 +40,19 @@ class WriteThrottleTest {
         WriteThrottle w = new WriteThrottle(c);
         for (int i = 0; i < 120; i++) { w.check("bot", WriteThrottle.Kind.COMMENT); c.ms += 5_000; }
         WriteThrottle.TooManyWritesException e = assertThrows(WriteThrottle.TooManyWritesException.class, () -> w.check("bot", WriteThrottle.Kind.COMMENT));
-        assertTrue(e.getMessage().contains("한 시간에 120개"));
+        assertTrue(e.getMessage().contains("댓글은 한 시간에 120번"), e.getMessage());
         c.ms += 3_600_000;
         assertDoesNotThrow(() -> w.check("bot", WriteThrottle.Kind.COMMENT), "한 시간 지나면 다시 됨");
+    }
+
+    @Test
+    void uploadMessageUsesRightParticle() {
+        MovableClock c = new MovableClock();
+        WriteThrottle w = new WriteThrottle(c);
+        w.check("alice", WriteThrottle.Kind.UPLOAD);
+        WriteThrottle.TooManyWritesException e = assertThrows(WriteThrottle.TooManyWritesException.class, () -> w.check("alice", WriteThrottle.Kind.UPLOAD));
+        assertTrue(e.getMessage().startsWith("파일 올리기는 3초에"), e.getMessage());
+        assertTrue(WriteThrottle.topic("글").equals("은 ") && WriteThrottle.topic("채팅").equals("은 ") && WriteThrottle.topic("올리기").equals("는 "));
     }
 
     @Test

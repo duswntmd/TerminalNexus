@@ -1,5 +1,6 @@
 package kr.pe.tn.api;
 
+import kr.pe.tn.domain.common.guard.WriteThrottle;
 import kr.pe.tn.domain.freeboard.dto.UploadResultDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.File;
 import java.io.IOException;
@@ -22,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.Principal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -38,6 +41,22 @@ public class UploadController {
 
     @Value("${org.zerock.upload.path}") // application.properties check needed
     private String uploadPath;
+
+    private final WriteThrottle writeThrottle;
+
+    public UploadController(WriteThrottle writeThrottle) {
+        this.writeThrottle = writeThrottle;
+    }
+
+    /** 한 번에 올릴 수 있는 파일 수 */
+    static final int MAX_FILES = 10;
+    /** 올린 뒤에도 이만큼은 비어 있어야 함 (서버 디스크가 차서 DB·로그까지 멈추지 않게) */
+    static final long MIN_FREE_BYTES = 2L * 1024 * 1024 * 1024;
+
+    /** 남은 공간 - 올릴 크기 가 최소 여유보다 작으면 거절 (테스트용으로 분리) */
+    static boolean enoughSpace(long usable, long incoming) {
+        return usable - incoming >= MIN_FREE_BYTES;
+    }
 
     // 업로드 허용 확장자 (html/svg/js 등 브라우저에서 실행 가능한 파일 차단)
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
@@ -69,7 +88,29 @@ public class UploadController {
     }
 
     @PostMapping("/uploadAjax")
-    public ResponseEntity<List<UploadResultDTO>> uploadFile(MultipartFile[] uploadFiles) {
+    public ResponseEntity<List<UploadResultDTO>> uploadFile(MultipartFile[] uploadFiles, Principal principal) {
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        if (uploadFiles == null || uploadFiles.length == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올릴 파일이 없습니다.");
+        }
+        if (uploadFiles.length > MAX_FILES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일은 한 번에 " + MAX_FILES + "개까지 올릴 수 있어요.");
+        }
+        writeThrottle.check(principal.getName(), WriteThrottle.Kind.UPLOAD);
+        long incoming = 0;
+        for (MultipartFile f : uploadFiles) incoming += f.getSize();
+        try {
+            Path base = Paths.get(uploadPath);
+            Files.createDirectories(base);
+            if (!enoughSpace(Files.getFileStore(base).getUsableSpace(), incoming)) {
+                log.warn("업로드 거절: 서버 여유 공간 부족 ({} bytes 요청)", incoming);
+                throw new ResponseStatusException(HttpStatus.INSUFFICIENT_STORAGE, "서버 저장 공간이 부족해 지금은 올릴 수 없어요. 관리자에게 알려 주세요.");
+            }
+        } catch (IOException e) {
+            log.warn("업로드 폴더 공간 확인 실패", e);
+        }
 
         List<UploadResultDTO> resultDTOList = new ArrayList<>();
 

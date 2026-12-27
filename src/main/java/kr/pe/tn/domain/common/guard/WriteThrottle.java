@@ -18,7 +18,8 @@ public class WriteThrottle {
     public enum Kind {
         POST(30, 20, "글"),
         COMMENT(5, 120, "댓글"),
-        CHAT(1, 600, "채팅");
+        CHAT(1, 600, "채팅"),
+        UPLOAD(3, 60, "파일 올리기");
 
         final int minGapSec;
         final int perHour;
@@ -56,15 +57,22 @@ public class WriteThrottle {
             if (!q.isEmpty()) {
                 long gap = (now - q.peekLast()) / 1000;
                 if (gap < kind.minGapSec) {
-                    throw new TooManyWritesException(kind.minGapSec - gap, kind.label + "은 " + kind.minGapSec + "초에 한 번 쓸 수 있어요.");
+                    throw new TooManyWritesException(kind.minGapSec - gap, kind.label + topic(kind.label) + kind.minGapSec + "초에 한 번 할 수 있어요.");
                 }
             }
             if (q.size() >= kind.perHour) {
                 long wait = Math.max(1, (HOUR_MS - (now - q.peekFirst())) / 1000);
-                throw new TooManyWritesException(wait, kind.label + "은 한 시간에 " + kind.perHour + "개까지 쓸 수 있어요. " + ((wait + 59) / 60) + "분 뒤에 다시 써 주세요.");
+                throw new TooManyWritesException(wait, kind.label + topic(kind.label) + "한 시간에 " + kind.perHour + "번까지 할 수 있어요. " + ((wait + 59) / 60) + "분 뒤에 다시 해 주세요.");
             }
             q.addLast(now);
         }
+    }
+
+    /** 마지막 글자 받침에 맞는 조사 (글은, 파일 올리기는) */
+    static String topic(String word) {
+        char c = word.charAt(word.length() - 1);
+        if (c < 0xAC00 || c > 0xD7A3) return "은 ";
+        return (c - 0xAC00) % 28 == 0 ? "는 " : "은 ";
     }
 
     public static class TooManyWritesException extends RuntimeException {

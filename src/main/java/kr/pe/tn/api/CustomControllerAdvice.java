@@ -71,6 +71,12 @@ public class CustomControllerAdvice {
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    /** 업로드 크기 초과 (413) */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, String>> handleTooLarge(org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return body(HttpStatus.PAYLOAD_TOO_LARGE, "파일이 너무 큽니다.");
+    }
+
     /** 코드에서 상태를 직접 정한 경우 그 상태를 그대로 */
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> handleResponseStatus(ResponseStatusException ex) {
