@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
  *   열쇠는 서버가 켜질 때마다 새로 만들므로, 서버를 다시 켠 날은 같은 사람이 두 번 셀 수 있다.
  * - 날짜는 한국 시간 기준.
  * - 검색엔진 로봇 등은 세지 않는다.
+ * - 로그인 없이 부를 수 있으므로 부풀리기는 VisitGuard 가 막는다 (주소별 1분 조회 수, 하루 새 방문자 수, 하루 새 경로 수).
  */
 @Service
 @RequiredArgsConstructor
@@ -43,6 +44,7 @@ public class VisitService {
     private final VisitVisitorRepository visitorRepository;
     private final VisitPageRepository pageRepository;
     private final byte[] secret = newSecret();
+    private final VisitGuard guard = new VisitGuard();
 
     private static byte[] newSecret() {
         byte[] b = new byte[32];
@@ -85,8 +87,12 @@ public class VisitService {
         String path = normalizePath(rawPath);
         if (path == null || isBot(userAgent)) return;
         LocalDate today = LocalDate.now(KST);
-        visitorRepository.addIfNew(today, visitorHash(today, ip == null ? "" : ip, userAgent));
-        pageRepository.addView(today, path);
+        String addr = ip == null ? "" : ip;
+        String ipKey = visitorHash(today, addr, "#ip");
+        if (!guard.allowView(ipKey, System.currentTimeMillis() / 60_000, today)) return;
+        String hash = visitorHash(today, addr, userAgent);
+        if (guard.allowVisitor(ipKey, hash, today)) visitorRepository.addIfNew(today, hash);
+        pageRepository.addView(today, guard.pathFor(path, today));
     }
 
     public record Day(String day, long visitors, long views) {}

@@ -1432,6 +1432,64 @@
           "a": "It separates several YAML documents in one file, as when a Kubernetes manifest holds a Deployment and a Service together. This tool turns multiple documents into a JSON array."
         }
       ]
+    },
+    "logrotate": {
+      "name": "logrotate config checker",
+      "desc": "Paste an /etc/logrotate.d file to find syntax errors and the usual mistakes that fill a disk (rotate 0, a bare * glob, no copytruncate or reopen, size vs daily), with a recommended config and test commands.",
+      "input": "Contents of /etc/logrotate.d/<app>",
+      "sample": "Load example",
+      "clear": "Clear",
+      "l_error": "Error",
+      "l_warn": "Check",
+      "l_info": "Note",
+      "fine": "No obvious problems.",
+      "recommend": "Recommended config (path from the first block, for apps that keep the file open)",
+      "verify": "Check after applying",
+      "note": "logrotate usually runs once a day from cron or logrotate.timer, so size is only checked then. For apps that write tens of GB a day, run it hourly or also cap the log size in the app itself.",
+      "guide": [
+        {
+          "q": "I deleted a log with rm but the disk did not free up.",
+          "a": "If a process still has the file open, only the name is gone; the space stays until the process closes it. Find it with lsof +L1 and restart that service. Empty live logs with truncate -s 0 instead of rm, and add copytruncate or a postrotate reopen."
+        },
+        {
+          "q": "copytruncate or create + postrotate?",
+          "a": "copytruncate copies the file and then truncates the original, so the app is untouched but a few lines written in between can be lost. create renames the file, makes a new one and signals the app to reopen it in postrotate. Use that when the app supports a reopen signal."
+        },
+        {
+          "q": "logrotate -d looks fine but nothing rotates.",
+          "a": "-d is a dry run. \"log does not need rotating\" means the period or size has not been reached; use -f to force a test. Non-root log folders are skipped as insecure unless you add su user group."
+        }
+      ]
+    },
+    "avc": {
+      "name": "SELinux denial (AVC) explainer",
+      "desc": "Paste avc: denied lines from ausearch to see which service tried to do what, in plain words, and the commands that fix it without turning SELinux off (semanage fcontext/port, restorecon, setsebool).",
+      "input": "AVC records (output of ausearch -m avc -ts recent, or audit lines from journalctl)",
+      "sample": "Load example",
+      "clear": "Clear",
+      "total": "Denials",
+      "kinds": "Kinds",
+      "none": "No line with avc: denied was found. Paste the output of ausearch -m avc -ts recent as is.",
+      "who": "Who",
+      "what": "Target",
+      "act": "Tried to",
+      "fix": "How to fix",
+      "never": "Do not",
+      "collect": "Commands to collect records",
+      "guide": [
+        {
+          "q": "Permissions are 755/644 but I still get Permission denied.",
+          "a": "Regular permissions and SELinux are checked separately and both must pass. If ausearch -m avc -ts recent shows a record at that time, SELinux blocked it; if not, check owner, mode and the x bit on parent directories first."
+        },
+        {
+          "q": "It works with setenforce 0. Can I just leave it off?",
+          "a": "Use Permissive only to confirm SELinux is the cause. Leaving it off removes the last wall against things like a web shell. Most cases are fixed with one label rule (semanage fcontext + restorecon) or one boolean (setsebool -P)."
+        },
+        {
+          "q": "No AVC records appear, but I suspect SELinux.",
+          "a": "The denial may be hidden by a dontaudit rule. Run semodule -DB, reproduce the problem, read ausearch, then restore with semodule -B."
+        }
+      ]
     }
   },
   "cert": {

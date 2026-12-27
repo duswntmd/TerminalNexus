@@ -35,6 +35,13 @@ import colorSyntax from '@toast-ui/editor-plugin-color-syntax';
 
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
 
+// 업로드 실패 때 서버가 준 안내(기다릴 시간, 저장 공간 부족, 파일 수 초과)를 그대로 보여 준다
+const uploadError = async (res) => {
+    let msg = '';
+    try { msg = (await res.json())?.message || ''; } catch { /* 본문 없음 */ }
+    return new Error(msg || `${res.status}`);
+};
+
 const FreeBoardRegister = () => {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -106,7 +113,7 @@ const FreeBoardRegister = () => {
         formData.append("uploadFiles", files[0]);
         try {
             const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/uploadAjax`, { method: 'POST', body: formData });
-            if (!res.ok) throw new Error(`Upload Failed: ${res.status}`);
+            if (!res.ok) throw await uploadError(res);
             const result = await res.json();
             if (result && result.length > 0) {
                 const { folderPath, uuid, fileName } = result[0];
@@ -134,12 +141,12 @@ const FreeBoardRegister = () => {
         for (let i = 0; i < files.length; i++) formData.append("uploadFiles", files[i]);
         try {
             const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/uploadAjax`, { method: 'POST', body: formData });
-            if (!res.ok) throw new Error("Upload Failed");
+            if (!res.ok) throw await uploadError(res);
             const result = await res.json();
             setFileDTOs(prev => [...prev, ...result]);
         } catch (err) {
             console.error(err);
-            alert(t('board.file_fail'));
+            alert(`${t('board.file_fail')}: ${err.message}`);
         } finally {
             setIsLoading(false);
         }
@@ -353,6 +360,7 @@ const FreeBoardRegister = () => {
                                         try {
                                             setIsLoading(true);
                                             const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/uploadAjax`, { method: 'POST', body: formData });
+                                            if (!res.ok) throw await uploadError(res);
                                             const result = await res.json();
                                             if (result && result.length > 0) {
                                                 let fileUrl = '';

@@ -19,6 +19,9 @@ export const PATHS = [
       ['learn', 'load-average-vmstat', 'load 와 vmstat 숫자 읽는 법'],
       ['playbook', 'server-slow-triage', '느리다는 연락을 받았을 때 가르는 순서'],
       ['drill', 'slow-server-triage', '부하를 걸어 두고 직접 범인 잡기'],
+      ['drill', 'disk-full-deleted-file', '디스크 100%, 지웠는데 안 줄어드는 파일까지'],
+      ['learn', 'connection-error-messages', '접속 오류 문구로 원인 가르기'],
+      ['drill', 'port-not-reachable', '"접속이 안 돼요" 방화벽과 듣는 주소 가르기'],
       ['drill', 'backup-script-cron', '설정 백업을 자동으로, 복원까지 시험'],
     ],
   },
@@ -34,6 +37,7 @@ export const PATHS = [
       ['drill', 'account-lock-policy', '계정 잠금·비밀번호 기간'],
       ['playbook', 'ssh-port-change', '포트 변경은 SELinux·방화벽까지'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
+      ['drill', 'selinux-web-403', '웹 폴더 403 을 SELinux 표시로 고치기'],
       ['learn', 'linux-firewall-basics', '방화벽 규칙 정리'],
       ['playbook', 'windows-server-baseline', 'Windows Server 기본 보안'],
       ['drill', 'windows-baseline-ps', 'PowerShell 로 같은 조치'],
@@ -52,6 +56,7 @@ export const PATHS = [
       ['playbook', 'offline-kernel-patch', '커널 패치와 되돌리기'],
       ['drill', 'offline-kernel-patch', '커널 패치 명령 순서 연습'],
       ['playbook', 'closed-network-ntp', '내부 NTP 로 시간 맞추기'],
+      ['drill', 'closed-network-chrony', 'chrony 설정을 직접 바꿔 시간 맞추기'],
     ],
   },
   {
@@ -69,6 +74,7 @@ export const PATHS = [
       ['learn', 'multipath-basics', '같은 디스크가 여러 개로 보이는 이유'],
       ['playbook', 'multipath-san-lun', 'SAN LUN 을 multipath 로 붙이기'],
       ['playbook', '3par-disk-replace', '3PAR 고장 디스크 교체'],
+      ['drill', 'hpe-ssacli-disk-replace', '서버 RAID 디스크 교체 (ssacli)'],
     ],
   },
   {

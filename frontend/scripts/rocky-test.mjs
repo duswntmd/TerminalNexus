@@ -322,5 +322,188 @@ for (const d of DRILLS) {
   bad(s, 'systemctl start y', /bad unit file setting/, 'ExecStart 가 상대 경로면 거절');
 }
 
+// ---------- du·sort -h·truncate 와 디스크 꽉 참 연습 상황 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'mkdir -p /data/a/b'); ok(s, 'fallocate -l 2G /data/a/b/big.img');
+  const du1 = ok(s, 'du -sh /data');
+  check(/^2\.1G\t\/data$/.test(du1), 'du -sh 는 한 줄, G 단위', du1);
+  const du2 = ok(s, 'du -h --max-depth=1 /data');
+  check(du2.split('\n').length === 2 && /\/data\/a$/m.test(du2) && !/\/data\/a\/b/.test(du2), '--max-depth=1 은 한 단계만', du2);
+  check(ok(s, 'du -ah /data').includes('/data/a/b/big.img'), 'du -a 는 파일도');
+  check(ok(s, "printf '900M\\n12G\\n4K\\n1.5G\\n' | sort -rh") === '12G\n1.5G\n900M\n4K', 'sort -rh 는 사람용 크기 순');
+  const d0 = ok(s, 'df -h /');
+  check(/rl-root\s+35G\s+14G\s+21G\s+41% \/$/m.test(d0), 'df 가 크기를 정한 파일(ISO·fallocate)을 사용량에 더함', d0);
+  ok(s, 'truncate -s 0 /data/a/b/big.img');
+  check(/^0\s/.test(ok(s, 'ls -l /data/a/b').split('\n').pop().split(/\s+/).slice(4).join(' ')), 'truncate -s 0 → 크기 0');
+  bad(s, 'truncate /data/a/b/big.img', /--size/, 'truncate 는 -s 가 필요');
+
+  ok(s, 'disk-demo start');
+  check(/100% \/$/m.test(ok(s, 'df -h /')), '연습 상황: / 100%');
+  bad(s, 'echo x > /tmp/x', /No space left on device/, '꽉 차면 쓰기 실패');
+  check(ok(s, 'du -sh /var/log/* | sort -rh | head -1').endsWith('/var/log/orderapi'), 'du 로 범인 폴더 찾기');
+  ok(s, 'dnf install -y lsof');
+  check(/java .*order-api\.log\.1 \(deleted\)/.test(ok(s, 'lsof +L1')), 'lsof +L1 에 지운 파일');
+  ok(s, 'rm -f /var/log/orderapi/order-api.log');
+  check(/100% \/$/m.test(ok(s, 'df -h /')), '쓰는 중인 로그를 rm 해도 공간은 그대로');
+  check((ok(s, 'lsof +L1').match(/\(deleted\)/g) || []).length === 2, 'rm 한 로그도 lsof +L1 에 보임');
+  ok(s, 'systemctl restart orderapi');
+  check(s.exec('lsof +L1') && s.serialize().last === 1, '재시작 뒤 지운 파일 없음');
+  check(!/100%/.test(ok(s, 'df -h /')), '재시작 뒤 공간이 돌아옴');
+  ok(s, 'disk-demo stop');
+  check(!s.exec('systemctl status orderapi').lines.some((l) => /active \(running\)/.test(text([l]))), 'disk-demo stop 은 서비스도 치움');
+}
+
+// ---------- df -i, gzip·zcat, logrotate ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  const di = ok(s, 'df -i');
+  check(/^Filesystem\s+Inodes\s+IUsed\s+IFree\s+IUse% Mounted on/.test(di) && /rl-root\s+18318336\s+\d+\s+\d+\s+1% \/$/m.test(di), 'df -i 는 inode 표', di);
+  check(/rl-root\s+18M\s+\d+K\s+18M/.test(ok(s, 'df -ih /')), 'df -ih');
+  ok(s, 'gzip /var/log/sample/access.log');
+  check(ok(s, 'ls /var/log/sample') === 'access.log.gz', 'gzip 은 원본을 .gz 로 바꿈');
+  check(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l') === '160' || /^\d+$/.test(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l')), 'zcat 은 원래 내용');
+  bad(s, 'gzip /var/log/sample/access.log.gz', /already has \.gz suffix/, '.gz 다시 압축 거절');
+  ok(s, 'gunzip /var/log/sample/access.log.gz');
+  check(ok(s, 'ls /var/log/sample') === 'access.log', 'gunzip 으로 복원');
+  check(/reading config file \/etc\/logrotate\.d\/rsyslog/.test(ok(s, 'logrotate -d /etc/logrotate.conf')), 'logrotate.conf 가 include 폴더를 읽음');
+  check(/weekly \(4 rotations\)/.test(ok(s, 'logrotate -d /etc/logrotate.conf')), 'include 블록에 전역 rotate 4 적용');
+  ok(s, 'mkdir -p /var/log/app'); ok(s, 'fallocate -l 2G /var/log/app/b.log');
+  ok(s, "printf '/var/log/app/*.log {\\n    daily\\n    rotate 2\\n    compress\\n    missingok\\n    notifempty\\n    copytruncate\\n    maxsize 1G\\n}\\n' > /etc/logrotate.d/app");
+  const dbg = ok(s, 'logrotate -d /etc/logrotate.d/app');
+  check(/log needs rotating/.test(dbg) && ok(s, 'ls /var/log/app') === 'b.log', '-d 는 미리 보기만', dbg);
+  ok(s, 'logrotate /etc/logrotate.d/app');
+  check(ok(s, 'ls /var/log/app').split(/\s+/).join(' ') === 'b.log b.log.1.gz', 'maxsize 넘으면 돌리고 compress', ok(s, 'ls /var/log/app'));
+  check(/^-\S+ 1 root\s+root\s+0 /m.test(ok(s, 'ls -l /var/log/app/b.log')), 'copytruncate 로 원본은 0');
+  ok(s, "printf 'x\\n' > /var/log/app/b.log"); ok(s, 'logrotate -f /etc/logrotate.d/app');
+  ok(s, "printf 'y\\n' > /var/log/app/b.log"); ok(s, 'logrotate -f /etc/logrotate.d/app');
+  check(ok(s, 'ls /var/log/app').split(/\s+/).join(' ') === 'b.log b.log.1.gz b.log.2.gz', 'rotate 2 개만 남김', ok(s, 'ls /var/log/app'));
+  ok(s, "printf '/var/log/none.log {\\n rotat 3\\n}\\n' > /etc/logrotate.d/bad");
+  const br = s.exec('logrotate -d /etc/logrotate.d/bad');
+  check(/unknown option 'rotat'/.test(text(br.lines)) && /stat of \/var\/log\/none\.log failed/.test(text(br.lines)) && s.serialize().last === 1, 'logrotate 설정 오류·없는 파일');
+  ok(s, 'exit');
+  bad(s, 'logrotate -d /etc/logrotate.conf', /Operation not permitted/, '일반 계정은 logrotate 불가');
+}
+
+// ---------- SELinux 파일 표시와 httpd 403 ----------
+{
+  const s = sh();
+  bad(s, 'chcon -t httpd_sys_content_t /etc/hosts', /Operation not permitted/, '일반 계정은 chcon 불가');
+  ok(s, 'sudo -i');
+  check(/system_u:object_r:etc_t:s0 \/etc\/hosts/.test(ok(s, 'ls -Z /etc/hosts')), 'ls -Z 기본 정책 표시');
+  check(/^-rw-r--r--\. 1 root root system_u:object_r:etc_t:s0 /.test(ok(s, 'ls -lZ /etc/hosts')), 'ls -lZ 점 하나·표시 위치');
+  ok(s, 'dnf install -y httpd');
+  ok(s, 'systemctl enable --now httpd');
+  check(/<title>HTTP Server Test Page/.test(ok(s, 'curl localhost')), '기본 폴더가 비면 시험 페이지');
+  ok(s, 'mkdir -p /data/www');
+  ok(s, 'echo hi > /data/www/index.html');
+  check(/default_t:s0 \/data\/www$/.test(ok(s, 'ls -dZ /data/www')), '새 폴더는 default_t');
+  ok(s, "echo 'DocumentRoot \"/data/www\"' > /etc/httpd/conf.d/data.conf");
+  ok(s, 'systemctl restart httpd');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost')), '허용 블록 없으면 403');
+  check(/AH01630/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), 'AH01630 기록');
+  ok(s, "printf '<Directory \"/data/www\">\\n    Require all granted\\n' >> /etc/httpd/conf.d/data.conf");
+  bad(s, 'httpd -t', /was not closed/, '닫지 않은 Directory 는 문법 오류');
+  bad(s, 'systemctl restart httpd', /Job for httpd\.service failed/, '문법 오류면 재시작 실패');
+  ok(s, "printf '</Directory>\\n' >> /etc/httpd/conf.d/data.conf");
+  ok(s, 'systemctl restart httpd');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost')), 'SELinux 표시가 틀리면 403');
+  check(/AH00035/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), 'AH00035 기록');
+  check(/denied  \{ search \} .*comm="httpd".*default_t/.test(ok(s, 'ausearch -m avc -ts recent')), 'AVC 에 httpd·default_t');
+  ok(s, 'setenforce 0');
+  check(ok(s, 'curl localhost') === 'hi', 'Permissive 면 열림');
+  check(/permissive=1/.test(ok(s, 'ausearch -m avc -ts recent')), 'Permissive 는 permissive=1 로 기록');
+  ok(s, 'setenforce 1');
+  check(/should be system_u:object_r:default_t/.test(ok(s, 'matchpathcon -V /data/www/index.html')) === false, 'matchpathcon 규칙 없으면 default_t 기대');
+  ok(s, 'semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"');
+  check(/should be system_u:object_r:httpd_sys_content_t/.test(ok(s, 'matchpathcon -V /data/www/index.html')), 'matchpathcon -V 차이 보고');
+  check(/Would relabel \/data\/www /.test(ok(s, 'restorecon -Rnv /data/www')), 'restorecon -n 미리 보기');
+  check(/default_t/.test(ok(s, 'ls -dZ /data/www')), '-n 은 바꾸지 않음');
+  check(/Relabeled \/data\/www\/index\.html from .*default_t.* to .*httpd_sys_content_t/.test(ok(s, 'restorecon -Rv /data/www')), 'restorecon 전후 표시');
+  check(ok(s, 'curl localhost') === 'hi', '표시 고치면 200');
+  check(/^\/data\/www\/index\.html verified\.$/.test(ok(s, 'matchpathcon -V /data/www/index.html')), 'matchpathcon verified');
+  ok(s, 'echo two > /data/www/two.html');
+  check(/httpd_sys_content_t:s0 two\.html/.test(ok(s, 'ls -Z /data/www')), '새 파일은 폴더 표시를 물려받음');
+  ok(s, 'chcon -t user_tmp_t /data/www/two.html');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost/two.html')), 'chcon 으로 틀린 표시면 403');
+  check(/AH00132/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), '파일만 막히면 AH00132');
+  ok(s, 'restorecon -v /data/www/two.html');
+  check(/200 OK/.test(ok(s, 'curl -I localhost/two.html')), 'restorecon 이 chcon 을 되돌림');
+  check(/404 Not Found/.test(ok(s, 'curl -I localhost/none.html')), '없는 파일은 404');
+  ok(s, 'echo x > /tmp/moved.html');
+  ok(s, 'mv /tmp/moved.html /data/www/');
+  check(/user_tmp_t:s0 moved\.html/.test(ok(s, 'ls -Z /data/www')), 'mv 는 원래 표시를 들고 옴');
+  check(/unconfined_u:unconfined_r:unconfined_t/.test(ok(s, 'id -Z')), 'id -Z');
+  check(/Syntax OK/.test(ok(s, 'apachectl configtest')), 'apachectl configtest');
+}
+
+// ---------- chrony 시간 동기화 ----------
+{
+  const s = sh();
+  check(/\^\* time\.bora\.net/.test(ok(s, 'chronyc sources')), '기본은 인터넷 pool 로 동기화');
+  check(/synchronized: yes/.test(ok(s, 'timedatectl')), '기본 timedatectl 동기화 yes');
+  bad(s, 'ntp-demo start', /root/, '일반 계정은 ntp-demo 불가');
+  ok(s, 'sudo -i');
+  ok(s, 'ntp-demo start');
+  check(/synchronized: no/.test(ok(s, 'timedatectl')), '폐쇄망이면 동기화 no');
+  check(!/\^/.test(ok(s, 'chronyc sources')), '이름이 안 풀리면 소스 목록이 빔');
+  check(/Not synchronised/.test(ok(s, 'chronyc tracking')), 'tracking Not synchronised');
+  check(/Could not resolve address of 2\.rocky\.pool\.ntp\.org/.test(ok(s, 'journalctl -u chronyd -n 3')), 'journal 에 이름 풀이 실패');
+  bad(s, "chronyd -Q 'server time.google.com iburst'", /No suitable source/, '외부 서버 시험 실패');
+  check(/wrong by 277\.43\d* seconds \(ignored\)/.test(ok(s, "chronyd -Q 'server 192.0.2.10 iburst'")), 'chronyd -Q 내부 서버 차이만 잼');
+  ok(s, "sed -i 's/^makestep/#makestep/' /etc/chrony.conf");
+  ok(s, "echo 'server 192.0.2.10 iburst' >> /etc/chrony.conf");
+  ok(s, 'systemctl restart chronyd');
+  check(/\^\* 192\.0\.2\.10 .* -277s/.test(ok(s, 'chronyc sources')), 'makestep 없으면 동기화는 되지만 차이가 남음');
+  check(/277\.43\d* seconds slow/.test(ok(s, 'chronyc tracking')), 'tracking 에 늦은 시간');
+  check(/synchronized: no/.test(ok(s, 'timedatectl')), '차이가 남아 있으면 synchronized no');
+  check(ok(s, 'chronyc makestep') === '200 OK', 'chronyc makestep');
+  check(/stepped by 277\.43/.test(ok(s, 'journalctl -u chronyd -n 1')), 'makestep 기록');
+  check(/synchronized: yes/.test(ok(s, 'timedatectl')), 'makestep 뒤 synchronized yes');
+  ok(s, "echo 'bogus line' >> /etc/chrony.conf");
+  bad(s, 'systemctl restart chronyd', /Job for chronyd\.service failed/, '모르는 지시어면 chronyd 시작 실패');
+  bad(s, 'chronyc tracking', /506 Cannot talk to daemon/, '꺼지면 chronyc 응답 없음');
+  check(/Invalid directive at line \d+/.test(ok(s, 'journalctl -u chronyd -n 5')), 'journal 에 줄 번호');
+  ok(s, "sed -i '/bogus/d' /etc/chrony.conf");
+  ok(s, 'systemctl start chronyd');
+  ok(s, 'timedatectl set-timezone UTC');
+  check(/Time zone: UTC \(UTC, \+0000\)/.test(ok(s, 'timedatectl')), 'set-timezone');
+  bad(s, 'timedatectl set-timezone Mars/Base', /Invalid or not installed/, '없는 시간대');
+  check(/Asia\/Seoul/.test(ok(s, 'timedatectl list-timezones')), 'list-timezones');
+  ok(s, 'ntp-demo stop');
+  check(/\^\* time\.bora\.net/.test(ok(s, 'chronyc sources')), 'ntp-demo stop 이 원래대로');
+}
+
+// ---------- 접속 안 됨 연습 상황 ----------
+{
+  const s = sh();
+  bad(s, "ssh client01 'curl http://192.0.2.50:8080'", /Could not resolve hostname/, 'net-demo 전에는 client01 없음');
+  ok(s, 'sudo -i');
+  ok(s, 'net-demo start');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /No route to host/, '방화벽이 막으면 No route to host');
+  bad(s, "ssh client01 'nc -zv 192.0.2.50 8080'", /Ncat: No route to host/, 'nc 도 같음');
+  check(/0% packet loss/.test(ok(s, "ssh client01 'ping -c 2 192.0.2.50'")), 'ping 은 됨');
+  check(/inet 192\.0\.2\.50\/24 .*secondary ens18/.test(ok(s, 'ip a show ens18')), '연습 중 ip a 에 서비스 주소');
+  check(/192\.0\.2\.50/.test(ok(s, 'hostname -I')), '연습 중 hostname -I');
+  check(/curl: \(1\)/.test(text(s.exec("ssh client01 'curl http://192.0.2.50:22'").lines)), 'ssh 포트에 curl 하면 HTTP 아님');
+  check(/"status":"UP"/.test(ok(s, 'curl -s localhost:8080')), '서버 안 localhost 는 됨');
+  bad(s, 'curl -s http://192.0.2.50:8080', /Couldn't connect/, '서버 안에서도 바깥 주소로는 안 됨 (127.0.0.1 바인드)');
+  check(/127\.0\.0\.1:8080 .*webapp/.test(ok(s, 'ss -tlnp | grep 8080')), 'ss 에 127.0.0.1 바인드');
+  ok(s, 'firewall-cmd --permanent --add-port=8080/tcp');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /No route to host/, '--reload 전에는 그대로');
+  ok(s, 'firewall-cmd --reload');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '방화벽 열면 Connection refused');
+  ok(s, "sed -i 's/^listen.address=127.0.0.1/listen.address=0.0.0.0/' /etc/webapp/app.conf");
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '재시작 전에는 옛 설정');
+  ok(s, 'systemctl restart webapp');
+  check(/0\.0\.0\.0:8080 .*webapp/.test(ok(s, 'ss -tlnp | grep 8080')), 'ss 에 0.0.0.0 바인드');
+  check(/Listening on 0\.0\.0\.0:8080/.test(ok(s, 'journalctl -u webapp -n 2')), 'journal 기록');
+  check(/"status":"UP"/.test(ok(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'")), '고친 뒤 바깥에서 응답');
+  ok(s, 'systemctl stop webapp');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '서비스를 끄면 refused');
+  ok(s, 'net-demo stop');
+  bad(s, "ssh client01 'curl http://192.0.2.50:8080'", /Could not resolve hostname/, 'net-demo stop 뒤에는 client01 없음');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

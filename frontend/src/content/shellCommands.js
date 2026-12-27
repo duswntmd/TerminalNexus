@@ -7,5 +7,5 @@ ip journalctl kill killall last lastlog less ln ls lsblk lscpu lsmod lvcreate lv
 lvresize lvs man mkdir mkfs mkfs.ext4 mkfs.xfs mkswap more mount mpstat mv nano nmcli nproc passwd pidstat
 ping pkill printenv printf ps pvcreate pvs pwd resize2fs restorecon rm rmdir rpm sar sed semanage service
 sestatus setenforce setsebool sleep sort ss sshd stat su sudo swapoff swapon systemctl tail tee timedatectl
-top touch true type umount unalias uname uniq uptime useradd userdel usermod vgcreate vgdisplay vgextend
-vgremove vgs vi vim vmstat w wc which who whoami wipefs xargs xfs_growfs yes yum`.split(/\s+/));
+top touch true truncate type umount unalias uname uniq uptime useradd userdel usermod vgcreate vgdisplay
+vgextend vgremove vgs vi vim vmstat w wc which who whoami wipefs xargs xfs_growfs yes yum`.split(/\s+/));
