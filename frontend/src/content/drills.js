@@ -708,7 +708,7 @@ export const DRILLS = [
     desc: '서버 안에서는 되는데 바깥에서는 안 되는 서비스를 고객 PC 쪽과 서버 쪽에서 번갈아 시험하며 좁혀 갑니다. No route to host 와 Connection refused 가 무엇을 뜻하는지, 원인이 둘일 때 어떻게 보이는지 직접 봅니다.',
     area: 'network',
     shell: true,
-    related: { learn: ['linux-port-check-ss', 'linux-firewall-basics'], tools: ['ports'] },
+    related: { learn: ['connection-error-messages', 'linux-port-check-ss', 'linux-firewall-basics'], tools: ['ports'] },
     steps: [
       {cmd: "sudo -i",desc: "관리자(root)로 전환"},
       {cmd: "net-demo start",desc: "연습 상황: \"다른 PC 에서 8080 이 안 열려요\"",why: "이 명령은 연습용입니다. client01 은 고객 PC 역할이고, ssh client01 '명령' 으로 그쪽에서 시험합니다."},

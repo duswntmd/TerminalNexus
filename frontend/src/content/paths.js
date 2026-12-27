@@ -20,6 +20,7 @@ export const PATHS = [
       ['playbook', 'server-slow-triage', '느리다는 연락을 받았을 때 가르는 순서'],
       ['drill', 'slow-server-triage', '부하를 걸어 두고 직접 범인 잡기'],
       ['drill', 'disk-full-deleted-file', '디스크 100%, 지웠는데 안 줄어드는 파일까지'],
+      ['learn', 'connection-error-messages', '접속 오류 문구로 원인 가르기'],
       ['drill', 'port-not-reachable', '"접속이 안 돼요" 방화벽과 듣는 주소 가르기'],
       ['drill', 'backup-script-cron', '설정 백업을 자동으로, 복원까지 시험'],
     ],
