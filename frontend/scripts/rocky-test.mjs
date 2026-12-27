@@ -483,6 +483,8 @@ for (const d of DRILLS) {
   bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /No route to host/, '방화벽이 막으면 No route to host');
   bad(s, "ssh client01 'nc -zv 192.0.2.50 8080'", /Ncat: No route to host/, 'nc 도 같음');
   check(/0% packet loss/.test(ok(s, "ssh client01 'ping -c 2 192.0.2.50'")), 'ping 은 됨');
+  check(/inet 192\.0\.2\.50\/24 .*secondary ens18/.test(ok(s, 'ip a show ens18')), '연습 중 ip a 에 서비스 주소');
+  check(/192\.0\.2\.50/.test(ok(s, 'hostname -I')), '연습 중 hostname -I');
   check(/curl: \(1\)/.test(text(s.exec("ssh client01 'curl http://192.0.2.50:22'").lines)), 'ssh 포트에 curl 하면 HTTP 아님');
   check(/"status":"UP"/.test(ok(s, 'curl -s localhost:8080')), '서버 안 localhost 는 됨');
   bad(s, 'curl -s http://192.0.2.50:8080', /Couldn't connect/, '서버 안에서도 바깥 주소로는 안 됨 (127.0.0.1 바인드)');

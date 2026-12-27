@@ -97,6 +97,29 @@ export function installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now }
     return R(BODY);
   };
 
+  // ---------- ip a·hostname -I: 연습 중에는 서비스 주소 192.0.2.50 이 보조 주소로 보인다 ----------
+  const origIp = C.ip;
+  C.ip = (a, stdin) => {
+    const r = origIp(a, stdin);
+    if (!S.netDemo || r.code) return r;
+    const out = []; let pending = false;
+    r.out.forEach((l) => {
+      const txt = Array.isArray(l) ? l.map((x) => x.t).join('') : l;
+      if (typeof txt !== 'string') { out.push(l); return; }
+      if (/^ens18\s+UP\s+\S+/.test(txt) && !txt.includes(HOST_IP)) { out.push(txt.replace(/(\d+\.\d+\.\d+\.\d+\/\d+)/, `$1 ${HOST_IP}/24`)); return; }
+      out.push(l);
+      if (/^\s+inet \d+\.\d+\.\d+\.\d+\/\d+ .*ens18/.test(txt)) pending = true;
+      else if (pending && /valid_lft/.test(txt)) { out.push(`    inet ${HOST_IP}/24 brd 192.0.2.255 scope global secondary ens18`, '       valid_lft forever preferred_lft forever'); pending = false; }
+    });
+    return { ...r, out };
+  };
+  const origHostname = C.hostname;
+  C.hostname = (a, stdin) => {
+    const r = origHostname(a, stdin);
+    if (S.netDemo && a[0] === '-I' && !r.code) return R([`${String(r.out[0]).trim()} ${HOST_IP} `]);
+    return r;
+  };
+
   // ---------- ssh client01 '명령': 다른 PC 에서 시험 ----------
   const remote = (line) => {
     const words = line.trim().split(/\s+/);
