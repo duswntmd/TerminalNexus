@@ -72,6 +72,7 @@ export const PATHS = [
       ['learn', 'multipath-basics', '같은 디스크가 여러 개로 보이는 이유'],
       ['playbook', 'multipath-san-lun', 'SAN LUN 을 multipath 로 붙이기'],
       ['playbook', '3par-disk-replace', '3PAR 고장 디스크 교체'],
+      ['drill', 'hpe-ssacli-disk-replace', '서버 RAID 디스크 교체 (ssacli)'],
     ],
   },
   {
