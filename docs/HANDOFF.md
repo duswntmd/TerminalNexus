@@ -25,6 +25,7 @@
   - 12-27 dev: 채팅 방어 — 비로그인 연결 발신·입장 차단, 없는 방 차단, 500자, 1초·600/시간, type 강제 CHAT
   - 12-27 dev: 계정별 글쓰기 제한 WriteThrottle(글 30초·20/시간, 댓글 5초·120/시간, 429)
   - 12-27 dev: /tools/systemd 에 유닛 파일 점검(checkUnit, scripts/systemd-check-test.mjs), 연습 화면 색 클래스 보강
+  - 12-27 dev: 명령 연습 disk-full-deleted-file(26개). 셸에 disk-demo(lib/rocky/diskfull.js), du -s·-d·-x·-a·-c, sort -h, truncate, ls -h 의 G, df 가 크기를 정한 파일(ISO·fallocate)을 / 사용량에 반영, 꽉 차면 > 쓰기 실패
   - 12-27 dev: 셸이 직접 만든 systemd 유닛을 읽고 실행(실패 코드 203/217), 명령 연습 systemd-unit-create(25개). 실패 상태는 failCode(sec.js 의 failed 와 별개)
   - 12-26 dev: 셸에 tar·$(…) 치환·date 형식·find 옵션 확장, 명령 연습 backup-script-cron(24개)
   - 12-26 dev: 명령 연습 access-log-analysis(23개) — 셸에 연습용 접속 로그(문서용 IP만, 스캐너 IP·500 섞음), 웹 배포 경로에 연결

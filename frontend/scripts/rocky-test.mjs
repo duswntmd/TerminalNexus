@@ -322,5 +322,37 @@ for (const d of DRILLS) {
   bad(s, 'systemctl start y', /bad unit file setting/, 'ExecStart 가 상대 경로면 거절');
 }
 
+// ---------- du·sort -h·truncate 와 디스크 꽉 참 연습 상황 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'mkdir -p /data/a/b'); ok(s, 'fallocate -l 2G /data/a/b/big.img');
+  const du1 = ok(s, 'du -sh /data');
+  check(/^2\.1G\t\/data$/.test(du1), 'du -sh 는 한 줄, G 단위', du1);
+  const du2 = ok(s, 'du -h --max-depth=1 /data');
+  check(du2.split('\n').length === 2 && /\/data\/a$/m.test(du2) && !/\/data\/a\/b/.test(du2), '--max-depth=1 은 한 단계만', du2);
+  check(ok(s, 'du -ah /data').includes('/data/a/b/big.img'), 'du -a 는 파일도');
+  check(ok(s, "printf '900M\\n12G\\n4K\\n1.5G\\n' | sort -rh") === '12G\n1.5G\n900M\n4K', 'sort -rh 는 사람용 크기 순');
+  const d0 = ok(s, 'df -h /');
+  check(/rl-root\s+35G\s+14G\s+21G\s+41% \/$/m.test(d0), 'df 가 크기를 정한 파일(ISO·fallocate)을 사용량에 더함', d0);
+  ok(s, 'truncate -s 0 /data/a/b/big.img');
+  check(/^0\s/.test(ok(s, 'ls -l /data/a/b').split('\n').pop().split(/\s+/).slice(4).join(' ')), 'truncate -s 0 → 크기 0');
+  bad(s, 'truncate /data/a/b/big.img', /--size/, 'truncate 는 -s 가 필요');
+
+  ok(s, 'disk-demo start');
+  check(/100% \/$/m.test(ok(s, 'df -h /')), '연습 상황: / 100%');
+  bad(s, 'echo x > /tmp/x', /No space left on device/, '꽉 차면 쓰기 실패');
+  check(ok(s, 'du -sh /var/log/* | sort -rh | head -1').endsWith('/var/log/orderapi'), 'du 로 범인 폴더 찾기');
+  ok(s, 'dnf install -y lsof');
+  check(/java .*order-api\.log\.1 \(deleted\)/.test(ok(s, 'lsof +L1')), 'lsof +L1 에 지운 파일');
+  ok(s, 'rm -f /var/log/orderapi/order-api.log');
+  check(/100% \/$/m.test(ok(s, 'df -h /')), '쓰는 중인 로그를 rm 해도 공간은 그대로');
+  check((ok(s, 'lsof +L1').match(/\(deleted\)/g) || []).length === 2, 'rm 한 로그도 lsof +L1 에 보임');
+  ok(s, 'systemctl restart orderapi');
+  check(s.exec('lsof +L1') && s.serialize().last === 1, '재시작 뒤 지운 파일 없음');
+  check(!/100%/.test(ok(s, 'df -h /')), '재시작 뒤 공간이 돌아옴');
+  ok(s, 'disk-demo stop');
+  check(!s.exec('systemctl status orderapi').lines.some((l) => /active \(running\)/.test(text([l]))), 'disk-demo stop 은 서비스도 치움');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

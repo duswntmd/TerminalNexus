@@ -6,6 +6,7 @@ import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME 
 import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
 import { installText, installTar } from './textops.js';
+import { installDisk } from './diskfull.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -37,8 +38,8 @@ export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab systemctl journalctl'],
-  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start)'],
-  ['디스크/마운트', 'tar mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start)'],
+  ['디스크/마운트', 'tar truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
@@ -165,6 +166,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       lpad(d.toLocaleString('en-US', { day: 'numeric', timeZone: 'Asia/Seoul' }), 2) + ' ' +
       d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
   }
+  let diskFull = () => false; // installDisk 가 바꾼다
   function writeFile(parts, content, append = false) {
     const name = parts[parts.length - 1];
     const dirParts = parts.slice(0, -1);
@@ -174,7 +176,8 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (ex && ex.type === 'dir') return `${toPath(parts)}: Is a directory`;
     if (ex ? !(isRoot() || (permBits(ex) & 2) || (ex.owner === cur().user)) : !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
     if (!ex && !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
-    if (ex) { ex.content = append ? (ex.content ? ex.content + '\n' : '') + content : content; ex.mtime = now(); }
+    if (content && diskFull() && parts[0] !== 'boot' && parts[0] !== 'dev') return `${toPath(parts)}: No space left on device`;
+    if (ex) { ex.content = append ? (ex.content ? ex.content + '\n' : '') + content : content; ex.mtime = now(); if (!append) delete ex.size; else if (ex.size != null) ex.size += content.length + 1; }
     else dir.children[name] = { type: 'file', content, mode: '644', owner: cur().user, mtime: now() };
     return null;
   }
@@ -283,7 +286,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   const modeStr = (n) => (n.type === 'dir' ? 'd' : n.type === 'link' ? 'l' : '-') +
     n.mode.padStart(3, '0').slice(-3).split('').map((x) => { const b = +x; return (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-'); }).join('') + '.';
   const sizeOf = (n) => (n.type === 'dir' ? (Object.keys(n.children).length * 24 + 6) : n.size ?? new TextEncoder().encode(n.content || '').length);
-  const human = (b) => (b < 1024 ? String(b) : b < 1048576 ? (b / 1024).toFixed(1) + 'K' : (b / 1048576).toFixed(1) + 'M');
+  const human = (b) => (b < 1024 ? String(b) : b < 1048576 ? (b / 1024).toFixed(1) + 'K' : b < 1073741824 ? (b / 1048576).toFixed(1) + 'M' : (b / 1073741824).toFixed(1) + 'G');
   const nameCls = (n, name) => (n.type === 'dir' ? 'dir' : /x/.test(modeStr(n).slice(1, 10)) ? 'exec' : /\.(tar|gz|zip|rpm)$/.test(name) ? 'arch' : null);
   const svcName = (s) => (s || '').replace(/\.service$/, '');
   const installed = (p) => S.installed.includes(p);
@@ -467,7 +470,8 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (fl.has('c')) return R([`${B}${name}`]);
     return R([`${lpad(L, 2)} ${lpad(W, 2)} ${lpad(B, 3)}${name}`]);
   };
-  C.sort = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'sort'); if (r.e) return E(r.e); let l = [...r.lines].sort(fl.has('n') ? (x, y) => parseFloat(x) - parseFloat(y) : undefined); if (fl.has('r')) l.reverse(); if (fl.has('u')) l = [...new Set(l)]; return R(l); };
+  C.sort = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'sort'); if (r.e) return E(r.e); const hv = (x) => { const m = String(x).trim().match(/^([\d.]+)([KMGT]?)/i); return m ? parseFloat(m[1]) * 1024 ** ' KMGT'.indexOf((m[2] || ' ').toUpperCase()) : 0; };
+    let l = [...r.lines].sort(fl.has('h') ? (x, y) => hv(x) - hv(y) : fl.has('n') ? (x, y) => parseFloat(x) - parseFloat(y) : undefined); if (fl.has('r')) l.reverse(); if (fl.has('u')) l = [...new Set(l)]; return R(l); };
   C.uniq = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'uniq'); if (r.e) return E(r.e); const o = []; r.lines.forEach((x) => { if (o.length && o[o.length - 1][0] === x) o[o.length - 1][1]++; else o.push([x, 1]); }); return R(o.map(([x, c]) => (fl.has('c') ? `${lpad(c, 7)} ${x}` : x))); };
   C.grep = (a, stdin) => {
     const [fl, rest] = flagsOf(a.map((x) => (x === '--color=auto' ? '' : x)).filter(Boolean));
@@ -624,12 +628,35 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       `Context: ${n.owner === 'root' ? 'system_u:object_r:etc_t:s0' : 'unconfined_u:object_r:user_home_t:s0'}`, `Modify: 2026-10-28 09:00:00.000000000 +0900`]);
   };
   C.file = (a) => R(a.map((p) => { const n = getNode(resolve(p)); if (!n) return `${p}: cannot open \`${p}' (No such file or directory)`; if (n.type === 'dir') return `${p}: directory`; if (!n.content) return `${p}: empty`; if (n.content.startsWith('#!')) return `${p}: Bourne-Again shell script, ASCII text executable`; return `${p}: ${/[^\t\n\r -~]/.test(n.content) ? 'Unicode text, UTF-8 text' : 'ASCII text'}`; }));
+  // du: -s·-h·-c·-x(무시)·-a·--max-depth=N / -d N, 여러 경로. 체험판 파일 외에 시스템 폴더(/usr 등)는 실제 서버와 비슷한 크기를 더한다
+  const SYS_KB = { usr: 1782580, var: 241660, etc: 25600 };
+  const duH = (k) => { const u = ['K', 'M', 'G', 'T']; let v = k; let i = 0; while (v >= 1024 && i < 3) { v /= 1024; i++; } return (v < 10 && i ? (Math.ceil(v * 10) / 10).toFixed(1) : String(Math.ceil(v))) + u[i]; };
   C.du = (a) => {
-    const [fl, rest] = flagsOf(a); const t = rest[0] || '.';
-    const n = getNode(resolve(t)); if (!n) return E(`du: cannot access '${t}': No such file or directory`);
-    const total = (x) => (x.type === 'dir' ? Object.values(x.children).reduce((s, c) => s + total(c), 4) : Math.max(4, Math.ceil(sizeOf(x) / 1024)));
-    const k = total(n);
-    return R([`${fl.has('h') ? (k >= 1024 ? (k / 1024).toFixed(1) + 'M' : k + 'K') : k}\t${t}`]);
+    let maxd = Infinity; const args = [];
+    for (let i = 0; i < a.length; i++) {
+      const m = a[i].match(/^(?:--max-depth=|-d)(\d+)$/);
+      if (m) maxd = +m[1]; else if (a[i] === '-d' || a[i] === '--max-depth') maxd = +a[++i]; else if (a[i] === '--summarize') args.push('-s'); else if (a[i] === '--human-readable') args.push('-h'); else args.push(a[i]);
+    }
+    const [fl, rest] = flagsOf(args);
+    if (fl.has('s')) maxd = 0;
+    const fmt = (k) => (fl.has('h') ? duH(k) : String(k));
+    const out = []; const err = []; let grand = 0;
+    const walk = (n, parts, label, depth) => {
+      if (n.type !== 'dir') { const k = Math.max(4, Math.ceil(sizeOf(n) / 1024)); if (fl.has('a') && depth <= maxd) out.push(`${fmt(k)}\t${label}`); return k; }
+      let k = 4 + (parts.length === 1 ? SYS_KB[parts[0]] || 0 : 0);
+      if (!canRead(n)) { err.push(`du: cannot read directory '${label}': Permission denied`); }
+      else Object.keys(n.children).sort().filter((ch) => !(fl.has('x') && (parts.length === 0 && ['boot', 'proc', 'sys', 'dev', 'run'].includes(ch) || (S.mounts || []).some((m) => m.target === toPath([...parts, ch]))))).forEach((ch) => { k += walk(n.children[ch], [...parts, ch], (label === '/' ? '' : label.replace(/\/$/, '')) + '/' + ch, depth + 1); });
+      if (depth <= maxd) out.push(`${fmt(k)}\t${label}`);
+      return k;
+    };
+    (rest.length ? rest : ['.']).forEach((t) => {
+      const parts = resolve(t); const n = getNode(parts);
+      if (!n) { err.push(`du: cannot access '${t}': No such file or directory`); return; }
+      if (n.type !== 'dir') { const k = Math.max(4, Math.ceil(sizeOf(n) / 1024)); grand += k; out.push(`${fmt(k)}\t${t}`); return; }
+      grand += walk(n, parts, t, 0);
+    });
+    if (fl.has('c')) out.push(`${fmt(grand)}\ttotal`);
+    return { out, err, code: err.length ? 1 : 0 };
   };
   // find: -name·-iname·-type·-maxdepth·-mtime/-mmin(체험판 파일은 모두 방금 바뀐 것으로 봄)·-size·-perm·-delete·-print
   C.find = (a) => {
@@ -739,7 +766,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   // ---------- 프로세스 ----------
   const procs = () => {
     const base = [[1, 'root', '/usr/lib/systemd/systemd --switched-root --system --deserialize 31'], [2, 'root', '[kthreadd]'], [556, 'root', '/usr/lib/systemd/systemd-journald']];
-    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : s.custom ? s.user : 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || (s.custom ? s.exec : n)]); });
+    Object.entries(S.services).forEach(([n, s]) => { if (s.active && n !== 'systemd-journald') base.push([s.pid, n === 'chronyd' ? 'chrony' : n === 'httpd' ? 'root' : n === 'mariadb' ? 'mysql' : s.user || 'root', ({ sshd: 'sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups', firewalld: '/usr/bin/python3 -s /usr/sbin/firewalld --nofork --nopid', chronyd: '/usr/sbin/chronyd -F 2', NetworkManager: '/usr/sbin/NetworkManager --no-daemon', crond: '/usr/sbin/crond -n', rsyslog: '/usr/sbin/rsyslogd -n', auditd: '/sbin/auditd', httpd: '/usr/sbin/httpd -DFOREGROUND', nginx: 'nginx: master process /usr/sbin/nginx', mariadb: '/usr/libexec/mariadbd --basedir=/usr', vsftpd: '/usr/sbin/vsftpd /etc/vsftpd/vsftpd.conf', 'nfs-server': '[nfsd]', docker: '/usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock' })[n] || s.exec || n]); });
     base.push([1201, S.base, `sshd: ${S.base}@pts/0`], [1202, S.base, '-bash']);
     if (S.stack.length > 1) base.push([1290, 'root', '-bash']);
     return base.sort((x, y) => x[0] - y[0]);
@@ -1189,6 +1216,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
   installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
+  diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
