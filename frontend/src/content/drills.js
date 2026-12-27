@@ -420,7 +420,7 @@ export const DRILLS = [
     desc: '22 번과 함께 새 포트를 열고, SELinux 와 방화벽에 등록한 뒤 sshd 가 두 포트에서 모두 듣는지 확인합니다. 등록을 빼먹으면 어떤 로그가 남는지도 직접 봅니다.',
     area: 'security',
     shell: true,
-    related: { playbook: 'ssh-port-change', learn: ['ssh-hardening', 'linux-firewall-basics', 'selinux-basics-fix-not-disable'], tools: ['sshd', 'ports'] },
+    related: { playbook: 'ssh-port-change', learn: ['ssh-hardening', 'linux-firewall-basics', 'selinux-basics-fix-not-disable'], tools: ['sshd', 'ports', 'avc'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'sshd -T | grep ^port', desc: '지금 실제로 적용된 포트 확인', why: 'sshd -T 는 파일 여러 개를 합친 최종 값을 보여 줍니다. 파일을 눈으로 읽는 것보다 정확합니다.', blanks: ['-T'] },
@@ -444,7 +444,7 @@ export const DRILLS = [
     desc: 'httpd 문서 폴더를 /data/www 로 옮기면 403 이 두 번 납니다. 처음은 아파치 접근 설정, 다음은 SELinux 표시 때문입니다. error_log 와 ls -Z 로 둘을 구분하고, SELinux 를 끄지 않고 semanage fcontext 와 restorecon 으로 고칩니다.',
     area: 'security',
     shell: true,
-    related: { learn: ['selinux-basics-fix-not-disable', 'chmod-permissions'], tools: ['chmod', 'logs'] },
+    related: { learn: ['selinux-basics-fix-not-disable', 'chmod-permissions'], tools: ['avc', 'chmod', 'logs'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'dnf install -y httpd', desc: '웹 서버 설치' },

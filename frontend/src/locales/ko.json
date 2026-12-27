@@ -1454,6 +1454,36 @@
           "a": "-d 는 아무것도 바꾸지 않는 미리 보기라 \"log does not need rotating\" 이면 조건(주기·size)이 아직 안 된 것입니다. 한 번 시험하려면 -f 로 강제합니다. 폴더 권한이 root 가 아니면 \"insecure permissions\" 로 건너뛰니 su 계정 그룹 을 넣고, SELinux 가 막으면 로그 폴더의 문맥(var_log_t)을 확인합니다."
         }
       ]
+    },
+    "avc": {
+      "name": "SELinux 거부(AVC) 로그 풀이",
+      "desc": "ausearch 로 본 avc: denied 줄을 붙여 넣으면 어떤 서비스가 무엇을 하려다 막혔는지 쉬운 말로 바꾸고, SELinux 를 끄지 않고 고치는 명령(semanage fcontext·port, restorecon, setsebool)을 알려 줘요.",
+      "input": "AVC 기록 (ausearch -m avc -ts recent 결과나 journalctl 의 audit 줄)",
+      "sample": "예시 넣기",
+      "clear": "지우기",
+      "total": "거부 기록",
+      "kinds": "종류",
+      "none": "avc: denied 가 들어 있는 줄을 찾지 못했어요. ausearch -m avc -ts recent 결과를 그대로 붙여 넣어 보세요.",
+      "who": "누가",
+      "what": "무엇을",
+      "act": "하려던 일",
+      "fix": "고치는 순서",
+      "never": "하지 말 것",
+      "collect": "기록 모으는 명령",
+      "guide": [
+        {
+          "q": "권한은 755·644 로 맞췄는데 Permission denied 가 나요.",
+          "a": "일반 권한(rwx)과 SELinux 는 따로 검사합니다. 둘 다 통과해야 열립니다. ausearch -m avc -ts recent 에 그 시각 기록이 있으면 SELinux 가 막은 것이고, 없으면 일반 권한·소유자·상위 폴더 x 권한부터 봅니다."
+        },
+        {
+          "q": "setenforce 0 하면 되는데 그냥 꺼 두면 안 되나요?",
+          "a": "잠깐 Permissive 로 바꿔 원인이 SELinux 인지 확인하는 데까지만 씁니다. 꺼 두면 웹 셸 같은 침입이 생겼을 때 막아 줄 마지막 벽이 사라집니다. 대부분은 표시(semanage fcontext + restorecon)나 boolean(setsebool -P) 한 줄로 끝납니다."
+        },
+        {
+          "q": "AVC 기록이 아예 안 남는데 SELinux 가 의심돼요.",
+          "a": "정책에 \"기록하지 말 것(dontaudit)\" 으로 숨겨진 거부일 수 있습니다. semodule -DB 로 숨김을 풀고 다시 재현한 뒤 ausearch 로 보고, 확인이 끝나면 semodule -B 로 원래대로 돌립니다."
+        }
+      ]
     }
   },
   "cert": {

@@ -1460,6 +1460,36 @@
           "a": "-d is a dry run. \"log does not need rotating\" means the period or size has not been reached; use -f to force a test. Non-root log folders are skipped as insecure unless you add su user group."
         }
       ]
+    },
+    "avc": {
+      "name": "SELinux denial (AVC) explainer",
+      "desc": "Paste avc: denied lines from ausearch to see which service tried to do what, in plain words, and the commands that fix it without turning SELinux off (semanage fcontext/port, restorecon, setsebool).",
+      "input": "AVC records (output of ausearch -m avc -ts recent, or audit lines from journalctl)",
+      "sample": "Load example",
+      "clear": "Clear",
+      "total": "Denials",
+      "kinds": "Kinds",
+      "none": "No line with avc: denied was found. Paste the output of ausearch -m avc -ts recent as is.",
+      "who": "Who",
+      "what": "Target",
+      "act": "Tried to",
+      "fix": "How to fix",
+      "never": "Do not",
+      "collect": "Commands to collect records",
+      "guide": [
+        {
+          "q": "Permissions are 755/644 but I still get Permission denied.",
+          "a": "Regular permissions and SELinux are checked separately and both must pass. If ausearch -m avc -ts recent shows a record at that time, SELinux blocked it; if not, check owner, mode and the x bit on parent directories first."
+        },
+        {
+          "q": "It works with setenforce 0. Can I just leave it off?",
+          "a": "Use Permissive only to confirm SELinux is the cause. Leaving it off removes the last wall against things like a web shell. Most cases are fixed with one label rule (semanage fcontext + restorecon) or one boolean (setsebool -P)."
+        },
+        {
+          "q": "No AVC records appear, but I suspect SELinux.",
+          "a": "The denial may be hidden by a dontaudit rule. Run semodule -DB, reproduce the problem, read ausearch, then restore with semodule -B."
+        }
+      ]
     }
   },
   "cert": {
