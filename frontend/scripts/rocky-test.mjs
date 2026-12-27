@@ -385,5 +385,57 @@ for (const d of DRILLS) {
   bad(s, 'logrotate -d /etc/logrotate.conf', /Operation not permitted/, '일반 계정은 logrotate 불가');
 }
 
+// ---------- SELinux 파일 표시와 httpd 403 ----------
+{
+  const s = sh();
+  bad(s, 'chcon -t httpd_sys_content_t /etc/hosts', /Operation not permitted/, '일반 계정은 chcon 불가');
+  ok(s, 'sudo -i');
+  check(/system_u:object_r:etc_t:s0 \/etc\/hosts/.test(ok(s, 'ls -Z /etc/hosts')), 'ls -Z 기본 정책 표시');
+  check(/^-rw-r--r--\. 1 root root system_u:object_r:etc_t:s0 /.test(ok(s, 'ls -lZ /etc/hosts')), 'ls -lZ 점 하나·표시 위치');
+  ok(s, 'dnf install -y httpd');
+  ok(s, 'systemctl enable --now httpd');
+  check(/<title>HTTP Server Test Page/.test(ok(s, 'curl localhost')), '기본 폴더가 비면 시험 페이지');
+  ok(s, 'mkdir -p /data/www');
+  ok(s, 'echo hi > /data/www/index.html');
+  check(/default_t:s0 \/data\/www$/.test(ok(s, 'ls -dZ /data/www')), '새 폴더는 default_t');
+  ok(s, "echo 'DocumentRoot \"/data/www\"' > /etc/httpd/conf.d/data.conf");
+  ok(s, 'systemctl restart httpd');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost')), '허용 블록 없으면 403');
+  check(/AH01630/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), 'AH01630 기록');
+  ok(s, "printf '<Directory \"/data/www\">\\n    Require all granted\\n' >> /etc/httpd/conf.d/data.conf");
+  bad(s, 'httpd -t', /was not closed/, '닫지 않은 Directory 는 문법 오류');
+  bad(s, 'systemctl restart httpd', /Job for httpd\.service failed/, '문법 오류면 재시작 실패');
+  ok(s, "printf '</Directory>\\n' >> /etc/httpd/conf.d/data.conf");
+  ok(s, 'systemctl restart httpd');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost')), 'SELinux 표시가 틀리면 403');
+  check(/AH00035/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), 'AH00035 기록');
+  check(/denied  \{ search \} .*comm="httpd".*default_t/.test(ok(s, 'ausearch -m avc -ts recent')), 'AVC 에 httpd·default_t');
+  ok(s, 'setenforce 0');
+  check(ok(s, 'curl localhost') === 'hi', 'Permissive 면 열림');
+  check(/permissive=1/.test(ok(s, 'ausearch -m avc -ts recent')), 'Permissive 는 permissive=1 로 기록');
+  ok(s, 'setenforce 1');
+  check(/should be system_u:object_r:default_t/.test(ok(s, 'matchpathcon -V /data/www/index.html')) === false, 'matchpathcon 규칙 없으면 default_t 기대');
+  ok(s, 'semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"');
+  check(/should be system_u:object_r:httpd_sys_content_t/.test(ok(s, 'matchpathcon -V /data/www/index.html')), 'matchpathcon -V 차이 보고');
+  check(/Would relabel \/data\/www /.test(ok(s, 'restorecon -Rnv /data/www')), 'restorecon -n 미리 보기');
+  check(/default_t/.test(ok(s, 'ls -dZ /data/www')), '-n 은 바꾸지 않음');
+  check(/Relabeled \/data\/www\/index\.html from .*default_t.* to .*httpd_sys_content_t/.test(ok(s, 'restorecon -Rv /data/www')), 'restorecon 전후 표시');
+  check(ok(s, 'curl localhost') === 'hi', '표시 고치면 200');
+  check(/^\/data\/www\/index\.html verified\.$/.test(ok(s, 'matchpathcon -V /data/www/index.html')), 'matchpathcon verified');
+  ok(s, 'echo two > /data/www/two.html');
+  check(/httpd_sys_content_t:s0 two\.html/.test(ok(s, 'ls -Z /data/www')), '새 파일은 폴더 표시를 물려받음');
+  ok(s, 'chcon -t user_tmp_t /data/www/two.html');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost/two.html')), 'chcon 으로 틀린 표시면 403');
+  check(/AH00132/.test(ok(s, 'tail -n 1 /var/log/httpd/error_log')), '파일만 막히면 AH00132');
+  ok(s, 'restorecon -v /data/www/two.html');
+  check(/200 OK/.test(ok(s, 'curl -I localhost/two.html')), 'restorecon 이 chcon 을 되돌림');
+  check(/404 Not Found/.test(ok(s, 'curl -I localhost/none.html')), '없는 파일은 404');
+  ok(s, 'echo x > /tmp/moved.html');
+  ok(s, 'mv /tmp/moved.html /data/www/');
+  check(/user_tmp_t:s0 moved\.html/.test(ok(s, 'ls -Z /data/www')), 'mv 는 원래 표시를 들고 옴');
+  check(/unconfined_u:unconfined_r:unconfined_t/.test(ok(s, 'id -Z')), 'id -Z');
+  check(/Syntax OK/.test(ok(s, 'apachectl configtest')), 'apachectl configtest');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

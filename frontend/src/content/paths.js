@@ -35,6 +35,7 @@ export const PATHS = [
       ['drill', 'account-lock-policy', '계정 잠금·비밀번호 기간'],
       ['playbook', 'ssh-port-change', '포트 변경은 SELinux·방화벽까지'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
+      ['drill', 'selinux-web-403', '웹 폴더 403 을 SELinux 표시로 고치기'],
       ['learn', 'linux-firewall-basics', '방화벽 규칙 정리'],
       ['playbook', 'windows-server-baseline', 'Windows Server 기본 보안'],
       ['drill', 'windows-baseline-ps', 'PowerShell 로 같은 조치'],

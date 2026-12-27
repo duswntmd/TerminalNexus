@@ -8,6 +8,7 @@ import { installPerf } from './perf.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
+import { installSelCtx } from './selctx.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -27,7 +28,7 @@ const CMD_PKG = {
 
 // 패키지 설치 시 생기는 파일
 const PKG_FILES = {
-  httpd: { '/etc/httpd/conf/httpd.conf': 'ServerRoot "/etc/httpd"\nListen 80\nUser apache\nGroup apache\nDocumentRoot "/var/www/html"\nIncludeOptional conf.d/*.conf', '/etc/httpd/conf.d/README': '' },
+  httpd: { '/etc/httpd/conf/httpd.conf': 'ServerRoot "/etc/httpd"\nListen 80\nUser apache\nGroup apache\nErrorLog "logs/error_log"\n\n<Directory />\n    AllowOverride none\n    Require all denied\n</Directory>\n\nDocumentRoot "/var/www/html"\n\n<Directory "/var/www">\n    AllowOverride None\n    Require all granted\n</Directory>\n\nIncludeOptional conf.d/*.conf', '/etc/httpd/conf.d/README': '', '/var/log/httpd/error_log': '' },
   nginx: { '/etc/nginx/nginx.conf': 'user nginx;\nworker_processes auto;\nerror_log /var/log/nginx/error.log;\n\nevents {\n    worker_connections 1024;\n}\n\nhttp {\n    server {\n        listen       80;\n        server_name  _;\n        root         /usr/share/nginx/html;\n    }\n}', '/usr/share/nginx/html/index.html': '<h1>Welcome to nginx on Rocky Linux!</h1>' },
   'mariadb-server': { '/etc/my.cnf.d/mariadb-server.cnf': '[mysqld]\ndatadir=/var/lib/mysql\nsocket=/var/lib/mysql/mysql.sock\nlog-error=/var/log/mariadb/mariadb.log' },
   vsftpd: { '/etc/vsftpd/vsftpd.conf': 'anonymous_enable=NO\nlocal_enable=YES\nwrite_enable=YES\nlisten=NO\nlisten_ipv6=YES' },
@@ -45,7 +46,7 @@ export const HELP = [
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
-  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon sshd useradd userdel usermod groupadd passwd chage su sudo'],
+  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon chcon matchpathcon sshd useradd userdel usermod groupadd passwd chage su sudo'],
   ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
@@ -72,7 +73,10 @@ const MAN = {
   audit2why: 'audit2why - 거부 이유 설명 (ausearch -m avc -ts recent | audit2why)',
   last: 'last - 로그인·재부팅 기록 (last -n 5)',
   dmidecode: 'dmidecode - 장비 정보 (dmidecode -t system, dmidecode -s system-serial-number)',
-  restorecon: 'restorecon - SELinux 표시 다시 붙이기 (restorecon -Rv /web)',
+  restorecon: 'restorecon - SELinux 표시 다시 붙이기 (restorecon -Rv /web, -n 은 바꾸지 않고 미리 보기)',
+  chcon: 'chcon - SELinux 표시 잠깐 바꾸기 (chcon -R -t httpd_sys_content_t /web). restorecon 하면 되돌아가므로 오래 쓸 것은 semanage fcontext 로',
+  matchpathcon: 'matchpathcon - 규칙상 붙어야 할 표시 보기 (matchpathcon /web/index.html, -V 는 지금 표시와 비교)',
+  apachectl: 'apachectl configtest - httpd 설정 문법 검사 (httpd -t 와 같음)',
   authselect: 'authselect - 인증 프로필 (authselect current, authselect enable-feature with-faillock)',
   faillock: 'faillock - 로그인 실패 잠금 (faillock --user root, faillock --user root --reset)',
   chage: 'chage - 비밀번호 만료 (chage -l 사용자, chage -M 90 -m 1 -W 7 사용자)',
@@ -1219,6 +1223,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
   diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });
   installLogrotate({ S, C, E, getNode, mkdirp, now, isRoot });
+  installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
