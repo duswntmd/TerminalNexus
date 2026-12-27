@@ -42,7 +42,9 @@ const PageList = ({ title, pages }) => (
       <ol className="ad-pages">
         {pages.map((p) => (
           <li key={p.path}>
-            <a href={p.path} target="_blank" rel="noreferrer">{p.path}</a>
+            {p.path === '/_other'
+              ? <span title="하루 새 경로 기록 한도(3000개)를 넘은 조회를 모은 줄입니다. 많으면 누군가 아무 경로나 보내고 있을 수 있어요.">그 밖의 경로 (한도 초과)</span>
+              : <a href={p.path} target="_blank" rel="noreferrer">{p.path}</a>}
             <b>{num(p.views)}</b>
           </li>
         ))}
