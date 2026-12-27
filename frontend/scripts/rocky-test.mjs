@@ -437,5 +437,42 @@ for (const d of DRILLS) {
   check(/Syntax OK/.test(ok(s, 'apachectl configtest')), 'apachectl configtest');
 }
 
+// ---------- chrony 시간 동기화 ----------
+{
+  const s = sh();
+  check(/\^\* time\.bora\.net/.test(ok(s, 'chronyc sources')), '기본은 인터넷 pool 로 동기화');
+  check(/synchronized: yes/.test(ok(s, 'timedatectl')), '기본 timedatectl 동기화 yes');
+  bad(s, 'ntp-demo start', /root/, '일반 계정은 ntp-demo 불가');
+  ok(s, 'sudo -i');
+  ok(s, 'ntp-demo start');
+  check(/synchronized: no/.test(ok(s, 'timedatectl')), '폐쇄망이면 동기화 no');
+  check(!/\^/.test(ok(s, 'chronyc sources')), '이름이 안 풀리면 소스 목록이 빔');
+  check(/Not synchronised/.test(ok(s, 'chronyc tracking')), 'tracking Not synchronised');
+  check(/Could not resolve address of 2\.rocky\.pool\.ntp\.org/.test(ok(s, 'journalctl -u chronyd -n 3')), 'journal 에 이름 풀이 실패');
+  bad(s, "chronyd -Q 'server time.google.com iburst'", /No suitable source/, '외부 서버 시험 실패');
+  check(/wrong by 277\.43\d* seconds \(ignored\)/.test(ok(s, "chronyd -Q 'server 192.0.2.10 iburst'")), 'chronyd -Q 내부 서버 차이만 잼');
+  ok(s, "sed -i 's/^makestep/#makestep/' /etc/chrony.conf");
+  ok(s, "echo 'server 192.0.2.10 iburst' >> /etc/chrony.conf");
+  ok(s, 'systemctl restart chronyd');
+  check(/\^\* 192\.0\.2\.10 .* -277s/.test(ok(s, 'chronyc sources')), 'makestep 없으면 동기화는 되지만 차이가 남음');
+  check(/277\.43\d* seconds slow/.test(ok(s, 'chronyc tracking')), 'tracking 에 늦은 시간');
+  check(/synchronized: no/.test(ok(s, 'timedatectl')), '차이가 남아 있으면 synchronized no');
+  check(ok(s, 'chronyc makestep') === '200 OK', 'chronyc makestep');
+  check(/stepped by 277\.43/.test(ok(s, 'journalctl -u chronyd -n 1')), 'makestep 기록');
+  check(/synchronized: yes/.test(ok(s, 'timedatectl')), 'makestep 뒤 synchronized yes');
+  ok(s, "echo 'bogus line' >> /etc/chrony.conf");
+  bad(s, 'systemctl restart chronyd', /Job for chronyd\.service failed/, '모르는 지시어면 chronyd 시작 실패');
+  bad(s, 'chronyc tracking', /506 Cannot talk to daemon/, '꺼지면 chronyc 응답 없음');
+  check(/Invalid directive at line \d+/.test(ok(s, 'journalctl -u chronyd -n 5')), 'journal 에 줄 번호');
+  ok(s, "sed -i '/bogus/d' /etc/chrony.conf");
+  ok(s, 'systemctl start chronyd');
+  ok(s, 'timedatectl set-timezone UTC');
+  check(/Time zone: UTC \(UTC, \+0000\)/.test(ok(s, 'timedatectl')), 'set-timezone');
+  bad(s, 'timedatectl set-timezone Mars/Base', /Invalid or not installed/, '없는 시간대');
+  check(/Asia\/Seoul/.test(ok(s, 'timedatectl list-timezones')), 'list-timezones');
+  ok(s, 'ntp-demo stop');
+  check(/\^\* time\.bora\.net/.test(ok(s, 'chronyc sources')), 'ntp-demo stop 이 원래대로');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

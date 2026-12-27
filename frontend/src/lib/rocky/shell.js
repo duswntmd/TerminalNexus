@@ -9,6 +9,7 @@ import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
 import { installSelCtx } from './selctx.js';
+import { installChrony } from './chrony.js';
 import { installSec } from './sec.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
@@ -38,9 +39,9 @@ const PKG_FILES = {
 
 export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
-  ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl whoami id groups w who free df lsblk lscpu nproc dmesg'],
+  ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl chronyc whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
-  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start)'],
+  ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start)'],
   ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
@@ -76,6 +77,9 @@ const MAN = {
   restorecon: 'restorecon - SELinux 표시 다시 붙이기 (restorecon -Rv /web, -n 은 바꾸지 않고 미리 보기)',
   chcon: 'chcon - SELinux 표시 잠깐 바꾸기 (chcon -R -t httpd_sys_content_t /web). restorecon 하면 되돌아가므로 오래 쓸 것은 semanage fcontext 로',
   matchpathcon: 'matchpathcon - 규칙상 붙어야 할 표시 보기 (matchpathcon /web/index.html, -V 는 지금 표시와 비교)',
+  chronyc: 'chronyc - 시간 동기화 상태 (chronyc sources -v 에서 ^* 가 지금 맞추는 서버, chronyc tracking, chronyc makestep 은 바로 맞추기)',
+  chronyd: "chronyd -Q 'server 주소 iburst' - 설정을 바꾸기 전에 그 서버로 시간을 받을 수 있는지 시험 (시계는 안 바꿈)",
+  timedatectl: 'timedatectl - 시간대·동기화 여부 (timedatectl set-timezone Asia/Seoul, set-ntp true)',
   apachectl: 'apachectl configtest - httpd 설정 문법 검사 (httpd -t 와 같음)',
   authselect: 'authselect - 인증 프로필 (authselect current, authselect enable-feature with-faillock)',
   faillock: 'faillock - 로그인 실패 잠금 (faillock --user root, faillock --user root --reset)',
@@ -166,7 +170,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     return true;
   }
   function now() {
-    const d = new Date();
+    const d = new Date(Date.now() + (S.clockSkew || 0) * 1000);
     return d.toLocaleString('en-US', { month: 'short', timeZone: 'Asia/Seoul' }) + ' ' +
       lpad(d.toLocaleString('en-US', { day: 'numeric', timeZone: 'Asia/Seoul' }), 2) + ' ' +
       d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
@@ -305,7 +309,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     const t = new Date(s.since + 9 * 3600 * 1000).toISOString();
     return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(s.since + 9 * 3600 * 1000).getUTCDay()]} ${t.slice(0, 10)} ${t.slice(11, 19)} KST; ${sec < 60 ? sec + 's' : Math.floor(sec / 60) + 'min ' + (sec % 60) + 's'} ago`;
   };
-  const kst = () => new Date(Date.now() + 9 * 3600 * 1000);
+  const kst = () => new Date(Date.now() + (S.clockSkew || 0) * 1000 + 9 * 3600 * 1000);
   const dateStr = () => {
     const d = kst(); const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1224,6 +1228,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });
   installLogrotate({ S, C, E, getNode, mkdirp, now, isRoot });
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
+  installChrony({ S, C, R, E, isRoot, getNode, log });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

@@ -173,7 +173,10 @@ export const COMMANDS = [
     tip: '재부팅하면 로그가 사라지는 서버는 `/var/log/journal` 폴더가 없는 것입니다. 만들어 두면 이전 부팅 로그(`-b -1`)를 볼 수 있습니다.', see: ['systemctl', 'dmesg', 'tail'], tool: 'logs' },
   { name: 'timedatectl', cat: 'sys', summary: '시간대와 시간 동기화 상태를 봅니다·바꿉니다.', syntax: 'timedatectl [동작]',
     ex: [['timedatectl', '시간대와 동기화 여부'], ['timedatectl set-timezone Asia/Seoul', '시간대 바꾸기'], ['chronyc sources -v', 'NTP 서버와 동기화 상태']],
-    tip: '서버 시간이 몇 분만 틀어져도 인증서·Kerberos·로그 대조가 꼬입니다. 폐쇄망이면 내부 NTP 서버를 chrony 에 지정하세요.', see: ['journalctl'], tool: 'timestamp' },
+    tip: '서버 시간이 몇 분만 틀어져도 인증서·Kerberos·로그 대조가 꼬입니다. 폐쇄망이면 내부 NTP 서버를 chrony 에 지정하세요.', see: ['chronyc', 'journalctl'], tool: 'timestamp' },
+  { name: 'chronyc', cat: 'sys', summary: 'chrony(시간 동기화)가 어느 서버로 얼마나 맞추고 있는지 보고, 필요하면 바로 맞춥니다.', syntax: 'chronyc sources|tracking|makestep',
+    ex: [['chronyc sources -v', '^* 가 붙은 줄이 지금 쓰는 서버, ^? 는 응답 없음'], ['chronyc tracking', '서버와의 차이(System time)와 Leap status'], ['chronyc makestep', '차이가 커도 천천히 따라가는 중일 때 한 번에 맞추기'], ["chronyd -Q 'server 192.0.2.10 iburst'", '설정을 바꾸기 전에 그 서버로 시간을 받을 수 있는지 시험']],
+    tip: 'sources 목록이 아예 비어 있으면 서버 이름을 못 찾은 것이고(DNS·폐쇄망), ^? 로 보이면 찾았지만 응답이 없는 것입니다(UDP 123 방화벽, 서버의 allow 설정).', see: ['timedatectl', 'journalctl'] },
 
   // ---------- 디스크·LVM ----------
   { name: 'df', cat: 'disk', summary: '파일시스템별 사용량과 남은 공간을 봅니다.', syntax: 'df [옵션]',
