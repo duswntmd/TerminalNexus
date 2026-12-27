@@ -474,5 +474,34 @@ for (const d of DRILLS) {
   check(/\^\* time\.bora\.net/.test(ok(s, 'chronyc sources')), 'ntp-demo stop 이 원래대로');
 }
 
+// ---------- 접속 안 됨 연습 상황 ----------
+{
+  const s = sh();
+  bad(s, "ssh client01 'curl http://192.0.2.50:8080'", /Could not resolve hostname/, 'net-demo 전에는 client01 없음');
+  ok(s, 'sudo -i');
+  ok(s, 'net-demo start');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /No route to host/, '방화벽이 막으면 No route to host');
+  bad(s, "ssh client01 'nc -zv 192.0.2.50 8080'", /Ncat: No route to host/, 'nc 도 같음');
+  check(/0% packet loss/.test(ok(s, "ssh client01 'ping -c 2 192.0.2.50'")), 'ping 은 됨');
+  check(/curl: \(1\)/.test(text(s.exec("ssh client01 'curl http://192.0.2.50:22'").lines)), 'ssh 포트에 curl 하면 HTTP 아님');
+  check(/"status":"UP"/.test(ok(s, 'curl -s localhost:8080')), '서버 안 localhost 는 됨');
+  bad(s, 'curl -s http://192.0.2.50:8080', /Couldn't connect/, '서버 안에서도 바깥 주소로는 안 됨 (127.0.0.1 바인드)');
+  check(/127\.0\.0\.1:8080 .*webapp/.test(ok(s, 'ss -tlnp | grep 8080')), 'ss 에 127.0.0.1 바인드');
+  ok(s, 'firewall-cmd --permanent --add-port=8080/tcp');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /No route to host/, '--reload 전에는 그대로');
+  ok(s, 'firewall-cmd --reload');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '방화벽 열면 Connection refused');
+  ok(s, "sed -i 's/^listen.address=127.0.0.1/listen.address=0.0.0.0/' /etc/webapp/app.conf");
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '재시작 전에는 옛 설정');
+  ok(s, 'systemctl restart webapp');
+  check(/0\.0\.0\.0:8080 .*webapp/.test(ok(s, 'ss -tlnp | grep 8080')), 'ss 에 0.0.0.0 바인드');
+  check(/Listening on 0\.0\.0\.0:8080/.test(ok(s, 'journalctl -u webapp -n 2')), 'journal 기록');
+  check(/"status":"UP"/.test(ok(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'")), '고친 뒤 바깥에서 응답');
+  ok(s, 'systemctl stop webapp');
+  bad(s, "ssh client01 'curl -m 3 http://192.0.2.50:8080'", /Connection refused/, '서비스를 끄면 refused');
+  ok(s, 'net-demo stop');
+  bad(s, "ssh client01 'curl http://192.0.2.50:8080'", /Could not resolve hostname/, 'net-demo stop 뒤에는 client01 없음');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);
