@@ -18,6 +18,7 @@
   - 12-25 dev: 관리자 콘텐츠 탭(`/admin#content`) — 글·절차서·연습·도구 개수, 계정 저장 회원 수(`/api/admin/learn-stats`), 점검 필요(끊긴 연결·관련 링크 없는 절차서), 최근 추가, 180일 넘게 안 고친 것, 콘텐츠 고치는 파일 안내. 같은 검사(`admin/contentAudit.js`)를 content-test 가 돌려 끊긴 연결이 있으면 시험 실패. 관련 링크 없던 절차서 9편에 글·도구 연결
   - 12-25 dev: 내 학습(`/my`)과 계정 저장 — 저장 버튼, 진도·연습 기록 모아 보기, 로그인하면 `/api/learn/progress` 로 다른 기기와 이어짐. 새 표 `learn_progress`(ddl-auto update 가 만듦). 배포 후 로그인해서 절차서 단계 체크 → 다른 브라우저에서 로그인해 /my 에 보이는지 확인 필요(로컬은 DB 비밀번호가 없어 서버 연동은 단위 시험까지만 함)
   - 12-25 dev: 목차(`components/Toc.jsx`) — 학습 글(h 블록 3개 이상)·절차서(섹션+단계). 1240px 이상은 오른쪽 고정·읽는 위치 강조, 좁으면 머리 아래 접이식
+  - 12-27 dev: 방문 통계 부풀리기 막기 VisitGuard(주소별 1분 60회, 하루 새 방문자 4명, 하루 새 경로 3000개 넘으면 /_other)
   - 12-27 dev: 명령 연습 closed-network-chrony(28개, 폐쇄망 경로에 추가). 셸에 lib/rocky/chrony.js(chrony.conf 를 읽는 chronyc·chronyd -Q·makestep, timedatectl set-timezone, ntp-demo), 시계 차이 S.clockSkew 를 now()·kst() 에 반영, 명령어 사전 chronyc(81개)
   - 12-27 dev: 명령 연습 selinux-web-403(27개, 보안 점검 경로에 추가). 셸에 lib/rocky/selctx.js(ls -Z, chcon, matchpathcon, restorecon 전후 표시, httpd 설정·SELinux 를 따르는 curl 403), httpd.conf 에 기본 <Directory> 블록, 명령어 사전 semanage·chcon(80개)
   - 12-27 dev: include-message=never, show-sql=false, @Valid·JSON 오류 400 처리
