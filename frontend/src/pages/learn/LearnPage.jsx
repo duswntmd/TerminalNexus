@@ -10,6 +10,7 @@ import CodeBlock from '../../components/CodeBlock';
 import Toc from '../../components/Toc';
 import BookmarkButton from '../../components/BookmarkButton';
 import SupportBox from '../../components/SupportBox';
+import PartnerCard from '../../components/PartnerCard';
 import RelatedPractice from './RelatedPractice';
 import './Learn.css';
 
@@ -97,6 +98,7 @@ const LearnArticle = ({ article }) => {
       <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
+      <PartnerCard />
       <nav className="ln-more" aria-label={t('learn.more')}>
         <h2>{t('learn.more')}</h2>
         {others.map((a) => <Link key={a.slug} to={`/learn/${a.slug}`}>{a.title}</Link>)}

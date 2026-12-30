@@ -1560,6 +1560,11 @@
     "no_answer": "You did not answer this one.",
     "share_text": "I scored {{n}} on a Linux Master Level 2 mock exam. Try it free"
   },
+  "partner": {
+    "label": "Ad",
+    "name": "Gradecal",
+    "text": "Korean school grade and GPA calculator, no sign-up needed."
+  },
   "learn": {
     "meta_title": "Linux and server guides | TerminalNexus",
     "meta_desc": "Practical guides on subnets, RAID, cron, permissions, nginx, disks, systemd, SSH and log analysis. Written in Korean.",
