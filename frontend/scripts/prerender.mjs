@@ -45,7 +45,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/commands', ko.commands.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/commands', ko.commands.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/partner', ko.partner.title], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -315,6 +315,13 @@ add({
   title: ko.about.meta_title,
   desc: ko.about.meta_desc,
   body: `<h1>${esc(ko.about.title)}</h1><p>${esc(ko.about.intro)}</p>${ko.about.sections.map((s) => `<h2>${esc(s.h)}</h2><p>${esc(s.p)}</p>`).join('')}`,
+});
+
+add({
+  url: '/partner',
+  title: ko.partner.meta_title,
+  desc: ko.partner.meta_desc,
+  body: `<h1>${esc(ko.partner.title)}</h1><p>${esc(ko.partner.intro)}</p>${ko.partner.sections.map((s) => `<h2>${esc(s.h)}</h2>${s.p ? `<p>${esc(s.p)}</p>` : ''}${s.list ? `<ul>${s.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}`).join('')}<p>문의: efvihv@gmail.com</p>`,
 });
 
 // 약관류는 화면 코드의 한국어 본문을 그대로 옮긴다

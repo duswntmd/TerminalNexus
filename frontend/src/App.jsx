@@ -50,6 +50,7 @@ const DrillPage = lazyPage(() => import("./pages/drill/DrillPage"));
 const CommandsPage = lazyPage(() => import("./pages/commands/CommandsPage"));
 const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
 const AboutPage = lazyPage(() => import("./pages/AboutPage"));
+const PartnerPage = lazyPage(() => import("./pages/PartnerPage"));
 const ArcRaidersPage = lazyPage(() => import("./pages/games/ArcRaidersPage"));
 const LolPage = lazyPage(() => import("./pages/games/lol/LolPage"));
 const CertPage = lazyPage(() => import("./pages/cert/CertPage"));
@@ -222,6 +223,7 @@ const AppContent = () => {
           <Route path="/tools" element={<ToolsPage />} />
           <Route path="/tools/:id" element={<ToolsPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/partner" element={<PartnerPage />} />
           <Route path="/games/arc-raiders" element={<ArcRaidersPage />} />
           <Route path="/games/arc-raiders/:section" element={<ArcRaidersPage />} />
           <Route path="/games/arc-raiders/:section/:slug" element={<ArcRaidersPage />} />

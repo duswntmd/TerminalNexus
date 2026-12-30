@@ -51,6 +51,7 @@ export function PostsPanel() {
             <Link to="/freeboard/register" className="tn-btn tn-btn-ghost">{t('home.posts_write')}</Link>
           </div>
         ) : (
+          <>
           <ul className="post-list">
             {posts.map((p) => (
               <li key={p.id}>
@@ -64,6 +65,13 @@ export function PostsPanel() {
               </li>
             ))}
           </ul>
+          {posts.length < 4 && (
+            <div className="post-invite">
+              <p>{t('home.posts_invite')}</p>
+              <Link to="/freeboard/register" className="tn-btn tn-btn-ghost">{t('home.posts_write')}</Link>
+            </div>
+          )}
+          </>
         )}
     </Panel>
   );
@@ -136,17 +144,17 @@ export function LottoPanel() {
   const rank = done && latest ? rankOf(mine, latest) : 0;
   const hits = done && latest ? mine.filter((n) => latest.numbers.includes(n)).length : 0;
   return (
-    <Panel title={latest ? `${t('home.lotto')} ${latest.drwNo}회` : t('home.lotto')} more={t('home.lotto_more')} moreTo="/lotto">
+    <Panel title={latest ? t('home.lotto_no', { no: latest.drwNo }) : t('home.lotto')} more={t('home.lotto_more')} moreTo="/lotto">
       {latest === undefined ? <div className="balls skeleton-row" />
         : latest === null ? <p className="panel-empty">{t('home.lotto_none')}</p>
         : (
           <>
-            <div className="balls" aria-label={`${latest.drwNo}회 당첨번호 ${latest.numbers.join(', ')} 보너스 ${latest.bonus}`}>
+            <div className="balls" role="img" aria-label={t('home.lotto_aria', { no: latest.drwNo, numbers: latest.numbers.join(', '), bonus: latest.bonus })}>
               {latest.numbers.map((n) => <Ball key={n} n={n} />)}
               <span className="ball-plus" aria-hidden="true">+</span>
               <Ball n={latest.bonus} />
             </div>
-            <p className="lotto-date">{latest.date}</p>
+            <p className="lotto-date">{t('home.lotto_date', { date: latest.date })}{latest.nextDrawDate && ` · ${t('home.lotto_next', { date: latest.nextDrawDate })}`}</p>
           </>
         )}
       <div className="lotto-mine">

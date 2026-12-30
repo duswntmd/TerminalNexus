@@ -9,6 +9,7 @@ import FstabTool from './FstabTool';
 import LogrotateTool from './LogrotateTool';
 import AvcTool from './AvcTool';
 import AdSlot from '../../components/AdSlot';
+import PartnerCard from '../../components/PartnerCard';
 import ShareBar from '../../components/ShareBar';
 import { ARTICLES } from '../../content/articles';
 import './Tools.css';
@@ -117,6 +118,7 @@ const ToolDetail = ({ tool }) => {
       )}
       <ShareBar path={`/tools/${id}`} text={t(`tools.${id}.name`)} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_TOOL} />
+      <PartnerCard slot="tools" />
       <nav className="tl-others" aria-label={t('tools.others')}>
         {TOOLS.filter((x) => x.id !== id).map((x) => <Link key={x.id} to={`/tools/${x.id}`}>{t(`tools.${x.id}.name`)}</Link>)}
       </nav>
