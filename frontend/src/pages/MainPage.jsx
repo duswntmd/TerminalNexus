@@ -9,7 +9,7 @@ import LatestGuides from './home/LatestGuides';
 import LatestPractice from './home/LatestPractice';
 import HomePaths from './home/HomePaths';
 import TodayCommand from './home/TodayCommand';
-import { PostsPanel, StockPanel } from './home/LivePanels';
+import { LottoPanel, PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
 import PartnerCard from '../components/PartnerCard';
 import './home/MainPage.css';
@@ -75,6 +75,7 @@ const MainPage = () => {
           <div className="hm-live-grid">
             <PostsPanel />
             <StockPanel />
+            <LottoPanel />
           </div>
           <WeatherPanel />
           <PartnerCard slot="home" />
