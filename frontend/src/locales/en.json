@@ -385,7 +385,8 @@
     "sitemap": "Site map",
     "site": "Site",
     "operator": "Run by",
-    "about": "About"
+    "about": "About",
+    "partner": "Advertise"
   },
   "notfound": {
     "title": "Page not found",
@@ -684,6 +685,7 @@
     "posts_more": "All posts",
     "posts_empty": "No posts yet. Write the first one.",
     "posts_write": "Write",
+    "posts_invite": "Stuck on something, or have a tip? Leave a post.",
     "posts_error": "Could not load posts.",
     "stock": "Mock stocks",
     "stock_more": "Open exchange",
@@ -692,7 +694,11 @@
     "lotto": "Lotto",
     "lotto_more": "See stats",
     "lotto_none": "Could not load the latest draw.",
-    "lotto_mine": "My numbers",
+    "lotto_mine": "Pick numbers for fun",
+    "lotto_no": "Lotto #{{no}}",
+    "lotto_date": "Drawn {{date}}",
+    "lotto_next": "next draw {{date}}",
+    "lotto_aria": "Draw {{no}}: {{numbers}}, bonus {{bonus}}",
     "ago_min": "{{n}} min ago",
     "ago_hour": "{{n}} h ago",
     "ago_day": "{{n}} d ago",
@@ -1562,8 +1568,69 @@
   },
   "partner": {
     "label": "Ad",
-    "name": "Gradecal",
-    "text": "Korean school grade and GPA calculator, no sign-up needed."
+    "meta_title": "Advertising and partnerships | TerminalNexus",
+    "meta_desc": "How to introduce your service on TerminalNexus: placements, duration, what fits, what we decline and what to send.",
+    "title": "Advertising and partnerships",
+    "intro": "We introduce services that help people learning Linux and servers. We take both free mutual partnerships and paid ads.",
+    "sections": [
+      {
+        "h": "Where it appears",
+        "p": "One line near the bottom of the page, after the main content. Each spot shows one ad at a time.",
+        "list": [
+          "Below guides, runbooks, command pages and tools",
+          "Below the list of command drills",
+          "At the bottom of the home page"
+        ]
+      },
+      {
+        "h": "Free partnerships and paid ads",
+        "list": [
+          "Free partnership: both sites introduce each other for the same period. No money changes hands.",
+          "Paid ad: the price is agreed by email, based on the spot and period.",
+          "Both follow the same rules below and both are labeled \"Ad\"."
+        ]
+      },
+      {
+        "h": "How it is shown",
+        "list": [
+          "Your service name, a one-line description and a link.",
+          "Every spot is labeled \"Ad\" and the link carries rel=\"sponsored\".",
+          "Free partnerships run 90 days by default, and we decide together whether to extend. Paid ad periods are agreed by email.",
+          "No ads on the first screen of the home page, exams, login or games."
+        ]
+      },
+      {
+        "h": "What fits well",
+        "list": [
+          "Services for study, certification, school life or job hunting",
+          "Tools for developers and server admins",
+          "Services that state their price and sign-up terms clearly"
+        ]
+      },
+      {
+        "h": "What we decline",
+        "list": [
+          "Gambling, lottery, adult content, alcohol and tobacco",
+          "Loans and investment solicitation",
+          "Services that do assignments or exams for you",
+          "Piracy, malware, and false or exaggerated claims",
+          "Ads that need pop-ups or external scripts"
+        ]
+      },
+      {
+        "h": "What to send",
+        "p": "We may remove an ad if the service changes and no longer meets these rules.",
+        "list": [
+          "Service name and address",
+          "A one-line description",
+          "Preferred spot and period",
+          "Whether you want a free partnership or a paid ad",
+          "For a partnership, where TerminalNexus would appear. For a paid ad, your budget"
+        ]
+      }
+    ],
+    "mail_subject": "[TerminalNexus] Partnership inquiry",
+    "mail_btn": "Email {{mail}}"
   },
   "learn": {
     "meta_title": "Linux and server guides | TerminalNexus",

@@ -98,7 +98,7 @@ const LearnArticle = ({ article }) => {
       <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
-      <PartnerCard />
+      <PartnerCard slot="learn" />
       <nav className="ln-more" aria-label={t('learn.more')}>
         <h2>{t('learn.more')}</h2>
         {others.map((a) => <Link key={a.slug} to={`/learn/${a.slug}`}>{a.title}</Link>)}

@@ -52,6 +52,14 @@ VITE_ADSENSE_SLOT_TOOL=도구 페이지 광고 슬롯 번호
 ### 3. 자격증 이용권
 - 켜기 전 절차는 `docs/HANDOFF.md` 참고. 무료 체험으로 사람이 실제로 쓰는지 본 뒤 진행해도 늦지 않다.
 
+## 제휴 광고
+
+- 목록은 `frontend/src/content/partners.js` 한 곳이다. 이름·문구(ko/en)·주소·기간(`from`/`until`, 두 날 포함)·자리(`slots`)를 적고 배포하면 기간 동안만 나온다.
+- 자리: `learn` 학습 글, `playbook` 절차서, `commands` 명령어 사전, `tools` 도구, `drill` 명령 연습 목록, `home` 홈 맨 아래. 한 자리에 여럿이면 화면을 열 때마다 하나를 무작위로 보여 준다.
+- "광고" 표시와 `rel="sponsored"`는 지우지 않는다. 홈 첫 화면, 시험, 로그인, 게임에는 넣지 않는다.
+- 문의 화면은 `/partner`(푸터 "광고·제휴 문의"). 받는 기준이 바뀌면 `ko.json`·`en.json`의 `partner.sections`를 고친다.
+- 성적 계산기(gradecal.kr): 2026-12-30 ~ 2027-03-31, 학습 글 자리, 서로 무료 소개. `index.html`의 `gradecal-verify` 태그는 그쪽 광고를 고칠 때 주인 확인에 쓰므로 제휴가 끝날 때까지 둔다.
+
 ## 콘텐츠 운영
 
 - 글은 `frontend/src/content/articles.js`(서버 학습 글)나 `frontend/src/content/rules.js`(게임 규칙·입문 글)에 추가하면 페이지, 목록, sitemap까지 자동으로 생성된다.

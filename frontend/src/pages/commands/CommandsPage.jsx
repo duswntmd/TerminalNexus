@@ -11,6 +11,7 @@ import { ARTICLES } from '../../content/articles';
 import CodeBlock from '../../components/CodeBlock';
 import BookmarkButton from '../../components/BookmarkButton';
 import AdSlot from '../../components/AdSlot';
+import PartnerCard from '../../components/PartnerCard';
 import ShareBar from '../../components/ShareBar';
 import '../learn/Learn.css';
 import './Commands.css';
@@ -123,6 +124,7 @@ const CommandDetail = ({ c }) => {
       <p className="cm-foot">{t('commands.shell_note')} <Link to="/play/linux">{t('commands.try_shell')} →</Link></p>
       <ShareBar path={`/commands/${c.name}`} text={title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
+      <PartnerCard slot="commands" />
       <nav className="ln-more" aria-label={t('commands.same_cat', { cat: catLabel(c.cat) })}>
         <h2>{t('commands.same_cat', { cat: catLabel(c.cat) })}</h2>
         {sameCat.map((x) => <Link key={x.name} to={`/commands/${x.name}`}>{x.name}: {x.summary}</Link>)}

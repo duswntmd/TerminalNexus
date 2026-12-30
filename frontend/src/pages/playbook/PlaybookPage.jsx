@@ -13,6 +13,7 @@ import CodeBlock from '../../components/CodeBlock';
 import CommandChips from '../../components/CommandChips';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
+import PartnerCard from '../../components/PartnerCard';
 import './Playbook.css';
 
 const SITE = 'https://tnhub.kr';
@@ -296,6 +297,7 @@ const PlaybookDetail = ({ pb }) => {
       <SupportBox />
       <ShareBar path={`/playbook/${pb.slug}`} text={pb.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />
+      <PartnerCard slot="playbook" />
       <nav className="pb-more" aria-label={t('playbook.more')}>
         <h2>{t('playbook.more')}</h2>
         {others.map((p) => <Link key={p.slug} to={`/playbook/${p.slug}`}>{p.title}</Link>)}

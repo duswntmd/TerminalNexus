@@ -7,6 +7,7 @@ import { ARTICLES } from '../../content/articles';
 import { PLAYBOOKS } from '../../content/playbooks';
 import BookmarkButton from '../../components/BookmarkButton';
 import CommandChips from '../../components/CommandChips';
+import PartnerCard from '../../components/PartnerCard';
 import { notifyLearnChange } from '../../lib/learnSync';
 import './Drill.css';
 
@@ -89,6 +90,7 @@ const DrillIndex = () => {
         ))}
       </ul>
       <p className="dr-foot">{t('drill.foot')} <Link to="/play/typeracer">{t('drill.foot_racer')}</Link> · <Link to="/play/linux">{t('drill.foot_shell')}</Link> · <Link to="/playbook">{t('drill.foot_playbook')}</Link></p>
+      <PartnerCard slot="drill" />
     </>
   );
 };

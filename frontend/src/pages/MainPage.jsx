@@ -11,6 +11,7 @@ import HomePaths from './home/HomePaths';
 import TodayCommand from './home/TodayCommand';
 import { PostsPanel, StockPanel } from './home/LivePanels';
 import WeatherPanel from './home/WeatherPanel';
+import PartnerCard from '../components/PartnerCard';
 import './home/MainPage.css';
 
 const CHIPS = ['ls', 'rocky', '/learn', '/tools'];
@@ -76,6 +77,7 @@ const MainPage = () => {
             <StockPanel />
           </div>
           <WeatherPanel />
+          <PartnerCard slot="home" />
         </div>
       </section>
     </div>
