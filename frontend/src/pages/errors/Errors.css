@@ -1,0 +1,38 @@
+/* 오류 문구 사전. 카드·칩·예시 모양은 commands/Commands.css 를 함께 쓴다 */
+.er-label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
+.er-input { display: block; min-height: 6.5rem; resize: vertical; font: 0.9rem/1.6 var(--tn-mono); }
+.er-under { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; min-height: 2.4rem; margin-top: 0.4rem; }
+.er-under small { color: var(--tn-text-2); font-size: 0.82rem; }
+.er-ex { align-items: center; }
+.er-ex span { font-size: 0.85rem; color: var(--tn-text-2); }
+.er-hint { margin: 0 0 0.7rem; font-size: 0.9rem; color: var(--tn-text-2); }
+
+.er-hits { list-style: none; margin: 0 0 1.5rem; padding: 0; display: grid; gap: 0.55rem; }
+.er-hits a {
+  display: grid; gap: 0.25rem; padding: 0.8rem 0.9rem; color: inherit; text-decoration: none;
+  background: var(--tn-panel); border: 1px solid var(--tn-line); border-radius: var(--tn-radius);
+}
+.er-hits a:hover { border-color: var(--tn-tape); }
+.er-hits code { font: 600 0.95rem var(--tn-mono); color: var(--tn-tape); overflow-wrap: anywhere; }
+.er-hits span { line-height: 1.5; }
+.er-hits small { min-width: 0; font-size: 0.8rem; color: var(--tn-text-2); overflow-wrap: anywhere; }
+.er-hits q { font-family: var(--tn-mono); quotes: none; }
+
+.er-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.er-grid code { font-size: 0.88rem; line-height: 1.45; overflow-wrap: anywhere; }
+
+.er-h1 { font-size: clamp(1.15rem, 4.2vw, 1.6rem); line-height: 1.4; }
+.er-h1 code { overflow-wrap: anywhere; }
+.er-sample code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.er-p { margin: 0; line-height: 1.75; }
+.er-causes { margin: 0; display: grid; gap: 0.5rem; }
+.er-causes > div { padding: 0.7rem 0.9rem; background: var(--tn-panel); border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius); }
+.er-causes dt { font-weight: 600; }
+.er-causes dd { margin: 0.2rem 0 0; font-size: 0.92rem; line-height: 1.6; color: var(--tn-text-2); }
+.er-fix { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.9rem; }
+.er-fix li { min-width: 0; }
+.er-fix p { margin: 0 0 0.35rem; line-height: 1.65; }
+.er-p code, .er-causes code, .er-fix p code, .cm-ex-row p code {
+  font: 0.88em var(--tn-mono); padding: 0.05em 0.3em; border-radius: 4px; background: rgba(var(--tn-fg-rgb), 0.08); overflow-wrap: anywhere;
+}
+.er-note { margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--tn-text-2); }

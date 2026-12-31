@@ -235,7 +235,7 @@ function UserPage() {
                 </Box>
 
                 {/* 비밀번호 변경 (편집 시만) */}
-                {isEditing && (
+                {isEditing && !userInfo.social && (
                   <>
                     <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.06)' }} />
                     <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1 }}>

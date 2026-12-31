@@ -11,6 +11,7 @@ import Toc from '../../components/Toc';
 import BookmarkButton from '../../components/BookmarkButton';
 import SupportBox from '../../components/SupportBox';
 import PartnerCard from '../../components/PartnerCard';
+import PathNext from '../../components/PathNext';
 import RelatedPractice from './RelatedPractice';
 import './Learn.css';
 
@@ -94,6 +95,7 @@ const LearnArticle = ({ article }) => {
           <span aria-hidden="true">→</span>
         </Link>
       )}
+      <PathNext kind="learn" slug={article.slug} />
       <SupportBox />
       <div ref={endRef} aria-hidden="true" />
       <ShareBar path={`/learn/${article.slug}`} text={article.title} />

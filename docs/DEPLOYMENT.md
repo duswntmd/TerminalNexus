@@ -82,17 +82,18 @@
 | `VITE_BACKEND_API_BASE_URL` | API 주소 (비우면 같은 도메인) |
 | `VITE_PORTONE_IMP_CODE` | PortOne 가맹점 식별코드 |
 | `VITE_ADSENSE_SLOT_ARTICLE`, `VITE_ADSENSE_SLOT_TOOL` | 애드센스 광고 단위 번호. 없으면 광고 자리를 그리지 않음 |
-| `VITE_SOCIAL_LOGIN` | `1` 이면 로그인 화면에 Google·네이버 버튼을 보임. 아래 "소셜 로그인 켜기"를 마친 뒤 서버 `.tn_front.env` 에 넣음 |
+| `VITE_SOCIAL_LOGIN` | `0` 이면 로그인 화면의 Google·네이버 버튼을 감춤. 기본은 보임(2026-12-31 부터) |
 
 ### 소셜 로그인 켜기
 
-2026-12-25 전까지 로그인 버튼과 복귀 주소가 `localhost` 로 고정돼 운영에서 소셜 로그인이 되지 않았습니다. 코드는 고쳤고, 아래는 사용자가 할 일입니다.
+설정은 `application.properties` 와 환경 변수에서만 읽습니다. 비밀값을 코드에 적지 않습니다. 요청 정보는 구글 이메일, 네이버 별명·이메일뿐입니다.
+
+비밀값은 Jenkins 자격 증명 `GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_SECRET` 를 씁니다.
 
 1. Google Cloud 콘솔 > OAuth 클라이언트 > 승인된 리디렉션 URI 에 `https://tnhub.kr/login/oauth2/code/google` 추가
 2. 네이버 개발자센터 > 내 애플리케이션 > API 설정 > Callback URL 에 `https://tnhub.kr/login/oauth2/code/naver` 추가, 서비스 URL `https://tnhub.kr`
-3. Jenkins 에 `GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_SECRET` 가 있는지 확인
-4. 서버 `/home/ubuntu/.tn_front.env` 에 `VITE_SOCIAL_LOGIN=1` 추가 후 배포
-5. 로그인 화면에서 Google 로 계속하기 → 홈으로 돌아와 로그인돼 있으면 성공
+3. 구글: 앱을 외부·프로덕션으로 게시(이메일만 요청하므로 민감 범위 심사 대상 아님, 이름·로고 표시는 브랜드 확인). 네이버: 제공 정보에서 별명·이메일만 고르고, 동작을 확인한 뒤 검수 요청
+4. 로그인 화면에서 Google 로 계속하기 → 홈으로 돌아와 로그인돼 있으면 성공
 
 ## nginx
 

@@ -2,7 +2,6 @@ package kr.pe.tn.config;
 
 import jakarta.servlet.http.HttpServletResponse;
 import kr.pe.tn.domain.jwt.service.JwtService;
-import kr.pe.tn.domain.user.oauth2.CustomClientRegistrationRepo;
 import kr.pe.tn.domain.user.service.UserService;
 import kr.pe.tn.domain.user.entity.UserRoleType;
 import kr.pe.tn.filter.JWTFilter;
@@ -39,7 +38,6 @@ public class SecurityConfig {
         private final AuthenticationSuccessHandler loginSuccessHandler;
         private final AuthenticationSuccessHandler socialSuccessHandler;
         private final JwtService jwtService;
-        private final CustomClientRegistrationRepo customClientRegistrationRepo;
         private final UserService userService;
 
         public SecurityConfig(
@@ -47,13 +45,11 @@ public class SecurityConfig {
                         @Qualifier("LoginSuccessHandler") AuthenticationSuccessHandler loginSuccessHandler,
                         @Qualifier("SocialSuccessHandler") AuthenticationSuccessHandler socialSuccessHandler,
                         JwtService jwtService,
-                        CustomClientRegistrationRepo customClientRegistrationRepo,
                         UserService userService) {
                 this.authenticationConfiguration = authenticationConfiguration;
                 this.loginSuccessHandler = loginSuccessHandler;
                 this.socialSuccessHandler = socialSuccessHandler;
                 this.jwtService = jwtService;
-                this.customClientRegistrationRepo = customClientRegistrationRepo;
                 this.userService = userService;
         }
 
@@ -121,15 +117,18 @@ public class SecurityConfig {
                                 .sessionManagement(session -> session
                                                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED));
 
-                // oauth2 로그인 방식
+                // oauth2 로그인 방식. 구글·네이버 설정은 application.properties 와 환경 변수에서만 읽는다 (비밀값을 코드에 두지 않기)
                 http
                                 .oauth2Login((oauth2) -> oauth2
                                                 .loginPage("/user/loginForm")
-                                                .clientRegistrationRepository(customClientRegistrationRepo
-                                                                .clientRegistrationRepository())
                                                 .userInfoEndpoint((userInfoEndpointConfig) -> userInfoEndpointConfig
                                                                 .userService(userService))
-                                                .successHandler(socialSuccessHandler));
+                                                .successHandler(socialSuccessHandler)
+                                                // 동의 취소·잠긴 계정 등은 로그인 화면으로 돌려보내 안내
+                                                .failureHandler((request, response, e) -> {
+                                                        org.slf4j.LoggerFactory.getLogger(SecurityConfig.class).warn("소셜 로그인 실패: {}", e.getMessage());
+                                                        response.sendRedirect("/login?error=social");
+                                                }));
 
                 // 경로별 인증 및 인가 설정
                 http
@@ -138,7 +137,7 @@ public class SecurityConfig {
                                                                 "/user/**", "/join/**", "/login/**", "/guide/**",
                                                                 "/freeboard/**", "/cookie/**",
                                                                 "/api/message", "/oauth2/**", "/logout",
-                                                                "/jwt/**", "/api/user/exist/**",
+                                                                "/jwt/**", "/api/jwt/**", "/api/user/exist/**",
                                                                 "/api/display", "/api/download", // 파일 표시/다운로드 (업로드는 로그인 필요)
                                                                 "/ws-chat", "/ws-chat/**",
                                                                 "/error") // 오류 응답이 401로 가려지지 않도록 허용

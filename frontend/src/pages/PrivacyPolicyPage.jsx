@@ -9,7 +9,7 @@ const KO_CONTENT = (
       🔒 개인정보처리방침
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
-      본 방침은 2026년 11월 1일부터 시행됩니다.
+      본 방침은 2026년 11월 1일부터 시행되며, 2026년 12월 31일에 소셜 로그인 항목을 고쳤습니다.
     </Typography>
     <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.08)', mb: 4 }} />
     <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5 }}>
@@ -18,7 +18,10 @@ const KO_CONTENT = (
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
       당사는 회원가입, 원활한 기술 지원 및 서비스 제공을 위해 아래와 같은 최소한의 개인정보를 수집하고 있습니다.<br />
       - <strong>필수 항목:</strong> 이메일 주소, 로그인 아이디, 비밀번호(BCrypt 암호화), 닉네임<br />
-      - <strong>소셜 로그인 연동 시:</strong> 소셜 서비스 제공업체(구글, 네이버 등)로부터 전달받은 사용자 식별 식별자(ID) 및 닉네임, 프로필 이미지 URL<br />
+      - <strong>Google 로그인:</strong> Google이 전달하는 회원 식별 번호, 이메일 주소<br />
+      - <strong>네이버 로그인:</strong> 네이버가 전달하는 회원 식별 번호, 별명, 이메일 주소<br />
+      - 소셜 로그인으로 받은 정보는 로그인, 회원 구분, 회원이 신청한 알림과 문의 답변에만 씁니다. 광고에 쓰거나 다른 곳에 팔거나 넘기지 않으며, 비밀번호와 프로필 사진은 받지 않습니다.<br />
+      - 마이페이지에서 탈퇴하면 저장한 정보를 지웁니다. 연결 자체는 <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google 계정</a>이나 네이버 내정보의 연결된 서비스 관리에서 끊을 수 있습니다.<br />
       - <strong>자동 수집 항목:</strong> 서비스 이용 기록, 접속 로그, 쿠키(Cookie), 접속 IP 정보, 브라우저 환경 정보
     </Typography>
     <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>
@@ -66,7 +69,7 @@ const EN_CONTENT = (
       🔒 Privacy Policy
     </Typography>
     <Typography variant="body2" color="var(--tn-text-2)" sx={{ mb: 4 }}>
-      Effective date: November 1, 2026
+      Effective date: November 1, 2026. Social login section updated December 31, 2026.
     </Typography>
     <Divider sx={{ borderColor: 'rgba(var(--tn-fg-rgb), 0.08)', mb: 4 }} />
     <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5 }}>
@@ -75,7 +78,10 @@ const EN_CONTENT = (
     <Typography variant="body2" color="var(--tn-text-2)" paragraph sx={{ lineHeight: 1.8 }}>
       We collect the minimum personal information required to sign up, provide stable technical support, and operate the service.<br />
       - <strong>Required:</strong> Email address, Login ID, Password (BCrypt encrypted), Nickname<br />
-      - <strong>Social Logins:</strong> User identifier (ID), Nickname, and Profile Image URL provided by OAuth2 services (Google, Naver)<br />
+      - <strong>Google login:</strong> account identifier and email address provided by Google<br />
+      - <strong>Naver login:</strong> account identifier, nickname and email address provided by Naver<br />
+      - Social login data is used only for login, identifying your account, notifications you request and answering inquiries. It is not used for ads, sold or shared, and we never receive your password or profile photo.<br />
+      - Deleting your account on My Page removes the stored data. You can also disconnect the site in your <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">Google Account</a> or Naver account settings.<br />
       - <strong>Automatically Collected:</strong> Service usage history, access logs, cookies, IP address, browser configuration details
     </Typography>
     <Typography variant="h6" fontWeight={700} sx={{ color: 'var(--tn-text)', mb: 1.5, mt: 4 }}>

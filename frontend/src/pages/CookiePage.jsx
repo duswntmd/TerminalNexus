@@ -31,11 +31,10 @@ function CookiePage() {
                 // Context 로그인 처리
                 login(data.accessToken, data.refreshToken);
 
-                navigate("/");
+                navigate("/", { replace: true });
 
             } catch {
-                alert("소셜 로그인 실패");
-                navigate("/login");
+                navigate("/login?error=social", { replace: true });
             }
 
         };

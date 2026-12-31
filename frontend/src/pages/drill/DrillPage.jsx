@@ -8,6 +8,7 @@ import { PLAYBOOKS } from '../../content/playbooks';
 import BookmarkButton from '../../components/BookmarkButton';
 import CommandChips from '../../components/CommandChips';
 import PartnerCard from '../../components/PartnerCard';
+import PathNext from '../../components/PathNext';
 import { notifyLearnChange } from '../../lib/learnSync';
 import './Drill.css';
 
@@ -289,6 +290,8 @@ const DrillRun = ({ drill }) => {
           </div>
         </section>
       )}
+
+      <PathNext kind="drill" slug={drill.slug} />
 
       <section className="dr-sheet">
         <h2>{t('drill.sheet')}</h2>

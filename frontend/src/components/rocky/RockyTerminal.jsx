@@ -158,7 +158,7 @@ const RockyTerminal = forwardRef(function RockyTerminal({ user = 'guest', onExit
       e.preventDefault();
       setLines((p) => [...p, [{ t: sh.prompt(), c: 'prompt' }, { t: (sh.isMasked() ? '' : input) + '^C' }]]);
       setInput('');
-      if (sh.isMasked() || sh.prompt().endsWith(': ')) { sh.exec(''); setPrompt(sh.prompt()); }
+      if (sh.isPending()) { sh.cancel(); setPrompt(sh.prompt()); }
     }
   };
 

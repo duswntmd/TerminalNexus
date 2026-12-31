@@ -14,6 +14,7 @@ import CommandChips from '../../components/CommandChips';
 import ShareBar from '../../components/ShareBar';
 import AdSlot from '../../components/AdSlot';
 import PartnerCard from '../../components/PartnerCard';
+import PathNext from '../../components/PathNext';
 import './Playbook.css';
 
 const SITE = 'https://tnhub.kr';
@@ -294,6 +295,7 @@ const PlaybookDetail = ({ pb }) => {
         </section>
       )}
 
+      <PathNext kind="playbook" slug={pb.slug} />
       <SupportBox />
       <ShareBar path={`/playbook/${pb.slug}`} text={pb.title} />
       <AdSlot slot={import.meta.env.VITE_ADSENSE_SLOT_ARTICLE} />

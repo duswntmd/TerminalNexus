@@ -2,10 +2,14 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2026-12-24)
+## 지금 상태 (2026-12-31)
 
-- 운영: `main` `a5fa0e2` (2026-12-24 배포). 12-21~12-23 dev 작업 전부 반영 (아래 12-23 dev 줄들과 [CHANGELOG.md](CHANGELOG.md))
-- 이전 배포: `75c7cb7` (2026-12-20)
+- 운영: `main` `76d1caf` (2026-12-31 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
+- 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
+- 12-31 dev: 오류 문구 사전 `/errors`(59개, prerender 401쪽). 문구를 더할 때는 `content/errors.js` 에 넣고 `node scripts/errors-test.mjs`. 더 좁은 문구가 넓은 문구를 가려야 하면 `over` 에 적음. `<code>` 기본 글꼴을 `--tn-mono` 로(윈도우에서 `\` 가 ₩ 로 보이던 것)
+- 12-31 dev: 소셜 로그인 심사 준비 — 설정을 properties 한 곳으로 모아 localhost 복귀 주소 제거, 이메일·별명이 없어도 가입, 구글 실명은 닉네임에 안 씀, 잠긴 계정 차단, 로그인 뒤 세션 폐기, 실패 시 `/login?error=social`, 버튼·개인정보처리방침 맞춤. 운영에서 1시간마다 로그인이 풀리던 것도 수정(`/api/jwt/refresh` 주소가 서버에 없었음). **남은 것(사용자): 비밀값 재발급, 콘솔 등록, 네이버 검수** — [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
+- 다음 후보(12-31 사용자에게 제안): 장애 대응 실전 모드, 셸 함수·case, 신입 면접 질문집, 학습 경로 완주 기록
+- 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
   - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)
@@ -127,5 +131,5 @@
 - 영어 번역이 안 된 화면: 관리자, 학습·규칙 글 본문. 영어 모드에서는 안내 띠가 뜸 (`components/KoOnlyNotice.jsx`의 목록, 번역하면 목록에서 뺀다). 장기·타자·모의 주식·채팅·자유게시판·후원·강화·과일 AI·가사 맞히기는 12-19에 번역(과일 AI 답변은 자료가 한국어라 한국어로 올 수 있음)(강화의 무기·등급·옵션 이름은 저장 값이 한국어라 화면에서만 `forge/forgeText.js`로 바꿈)(주식 종목 이름·뉴스 제목은 서버 데이터라 한국어 그대로)
 - 학습 글 보강: 운영기 11편(12-12), 명령어 글 8편(12-13: find, tar, 프로세스, 포트, vim, Docker, Git 되돌리기, 사용자·sudo), 12-19에 diff·patch, 방화벽(firewalld·ufw), 502·503·504 원인 찾기, Docker Compose 입문 글 추가. 예전 기초 14편 중 12편은 12-13에 1,600~2,400자로 보강, 남은 2편(nginx HTTPS, SPA 사전 렌더링)도 12-19에 2,200자 넘게 보강
 - 애드센스 재검토 요청: 색인된 페이지가 늘어난 뒤
-- 네이버 서치어드바이저에 sitemap·RSS 제출 (사용자가 직접)
+- 네이버 서치어드바이저: sitemap 등록됨, RSS 제출함(2026-12-31, 사용자). 새 페이지는 배포 뒤 요청 → 웹 페이지 수집에 주소를 넣으면 됨(사용자가 직접)
 - 푸터에 공개된 운영자 표기·이메일을 어떻게 할지 결정 (사용자 결정 대기)

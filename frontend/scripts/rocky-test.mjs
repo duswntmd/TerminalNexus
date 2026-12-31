@@ -220,6 +220,67 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   check(ok(s, 'dmidecode -s system-manufacturer') === 'QEMU', 'dmidecode -s');
 }
 
+// ---------- 셸 스크립트 ----------
+{
+  const s = sh();
+  for (const [label, cmd, want] of [
+      [
+          "if·elif",
+          "x=3; if [ $x -gt 3 ]; then echo a; elif [ $x -eq 3 ]; then echo b; else echo c; fi",
+          "b"
+      ],
+      [
+          "for 와 계산",
+          "for i in {1..3}; do echo -n \"$((i*i)) \"; done; echo",
+          "1 4 9 "
+      ],
+      [
+          "while 와 break",
+          "n=0; while true; do n=$((n+1)); [ $n -ge 4 ] && break; done; echo $n",
+          "4"
+      ],
+      [
+          "따옴표 없는 변수는 나뉨",
+          "v=\"a  b\"; echo $v; echo \"$v\"",
+          "a b\na  b"
+      ],
+      [
+          "반복 결과를 파이프로",
+          "for i in 3 1 2; do echo $i; done | sort",
+          "1\n2\n3"
+      ],
+      [
+          "[[ ]] 와일드카드",
+          "[[ abc.txt == *.txt ]] && echo y",
+          "y"
+      ],
+      [
+          "중괄호 펼치기",
+          "echo a{1,2} \"b{1,2}\"",
+          "a1 a2 b{1,2}"
+      ],
+      [
+          "tr",
+          "echo Abc | tr a-z A-Z",
+          "ABC"
+      ]
+  ]) {
+    const got = ok(s, cmd, '스크립트: ' + label); check(got === want, '스크립트 결과: ' + label, got);
+  }
+  s.exec("cat > t.sh <<'X'"); ['if [ -z "$1" ]; then echo "need $0"; exit 3; fi', 'cd /tmp; y=9', 'for a in "$@"; do echo "<$a>"; done', 'nocmd', 'X'].forEach((l) => s.exec(l));
+  check(s.exec('bash t.sh') && s.serialize().last === 3, 'exit 3 은 스크립트만 끝냄');
+  const r = s.exec('bash t.sh "a b" c');
+  check(/^<a b>\n<c>\nt\.sh: line 4: nocmd: command not found$/.test(text(r.lines)), '"$@" 와 줄 번호가 든 오류', text(r.lines));
+  check(ok(s, 'pwd') === '/home/tester' && ok(s, 'echo "[$y]"') === '[]', '스크립트 안의 cd·변수는 밖에 남지 않음');
+  s.exec('for i in 1 2; do'); check(s.prompt() === '> ', '끝나지 않은 for 는 > 로 이어 받음');
+  s.exec('echo n$i'); check(text(s.exec('done').lines) === 'n1\nn2', '여러 줄로 친 for');
+  s.exec('if true'); s.cancel(); check(s.prompt() !== '> ', 'Ctrl+C 로 입력 취소');
+  s.exec('while true; do true; done'); check(s.serialize().last === 130, '끝나지 않는 반복은 멈춤');
+  bad(s, 'fi', /unexpected token/, '짝 없는 fi');
+  bad(s, 'case a in a) echo;; esac', /case 문을 지원하지/, 'case 는 안내');
+  bad(s, '[ a -gt 1 ]', /integer expression expected/, '정수가 아닌 비교는 오류');
+}
+
 // ---------- 실무 명령 연습 데이터 ----------
 check(new Set(DRILLS.map((d) => d.slug)).size === DRILLS.length, '연습 slug 중복 없음');
 const PRIVATE_IP = /\b(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)\b/;
@@ -287,6 +348,21 @@ for (const d of DRILLS) {
   check(ok(s, "awk -F: '$3>=1000 {print $1}' /etc/passwd").split('\n').includes('tester'), 'awk -F 조건과 칸');
   check(ok(s, "awk -F: '{n++} END {print n}' /etc/passwd") === ok(s, 'wc -l /etc/passwd').trim().split(/\s+/)[0], 'awk END 개수 = wc -l');
   check(ok(s, "echo '3 x' '4 y' | xargs -n2 echo | awk '{s+=$1} END {print s}'") === '7', 'xargs -n2 와 awk 합계');
+  // 리다이렉션: 오류는 2번 길로 나가고, 2>&1 은 적힌 순서대로 따라간다
+  ok(s, "printf 'kim,linux,85\\nlee,linux,92\\nkim,db,100\\n' > /tmp/sc.csv");
+  s.exec('ls /tmp/sc.csv /nofile 2> /tmp/e.txt');
+  check(/No such file/.test(ok(s, 'cat /tmp/e.txt')), '2> 로 오류를 파일에');
+  s.exec('ls /tmp/sc.csv /nofile > /tmp/a.txt 2>&1');
+  check(ok(s, 'wc -l < /tmp/a.txt').trim() === '2', '> 파일 2>&1 은 둘 다 파일로, < 입력');
+  const flow = s.exec('ls /tmp/sc.csv /nofile 2>&1 > /tmp/b.txt');
+  check(/No such file/.test(text(flow.lines)) && ok(s, 'cat /tmp/b.txt') === '/tmp/sc.csv', '2>&1 > 파일 은 오류가 화면에');
+  check(ok(s, 'ls /tmp/sc.csv /nofile 2>&1 | wc -l').trim() === '2', '2>&1 | 는 오류까지 파이프로');
+  bad(s, 'cat < /nofile', /-bash: \/nofile: No such file/, '< 없는 파일');
+  check(ok(s, 'sort -t, -k3 -nr /tmp/sc.csv | head -n 1') === 'kim,db,100', 'sort -t -k -nr');
+  check(ok(s, 'sort -t, -k1,1 -u /tmp/sc.csv').split('\n').length === 2, 'sort -k1,1 -u 는 칸 기준 중복 제거');
+  check(ok(s, "awk -F, '{t+=$3} END {print t/NR}' /tmp/sc.csv") === '92.3333', 'awk 평균');
+  ok(s, 'mkdir -p /tmp/deep/in'); ok(s, 'touch /tmp/deep/in/x');
+  check(/^\/tmp\/deep\/in:$/m.test(ok(s, 'ls -R /tmp/deep')), 'ls -R');
   check(ok(s, 'cut -d: -f1 /etc/passwd | head -1') === 'root', 'cut -d -f');
   check(ok(s, 'echo abcdef | cut -c2-4') === 'bcd', 'cut -c 범위');
   ok(s, 'cp /etc/hosts h2'); ok(s, "echo '192.0.2.10 db01' >> h2");

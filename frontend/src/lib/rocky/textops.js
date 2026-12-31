@@ -31,6 +31,14 @@ const term = (raw, ctx) => {
   if (m) return ctx.f[ctx.f.length - 1 - +m[1]] ?? '';
   if (/^-?\d+(\.\d+)?$/.test(t)) return +t;
   if (/^[a-zA-Z_]\w*$/.test(t)) return ctx.vars[t] ?? '';
+  // 칸·변수·숫자 두 개의 사칙연산 (평균 sum/NR, $3*$4)
+  m = t.match(/^(\$?\w+(?:\.\d+)?)\s*([-+*/%])\s*(\$?\w+(?:\.\d+)?)$/);
+  if (m) {
+    const [a, b] = [m[1], m[3]].map((x) => parseFloat(term(x, ctx)) || 0);
+    if ('/%'.includes(m[2]) && !b) throw new Error('awk: division by zero');
+    const v = { '+': a + b, '-': a - b, '*': a * b, '/': a / b, '%': a % b }[m[2]];
+    return Number.isInteger(v) ? v : +v.toPrecision(6);
+  }
   throw new Error(`awk: 체험판이 모르는 식: ${t}`);
 };
 

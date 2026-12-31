@@ -489,7 +489,12 @@
     "no_account": "Don't have an account?",
     "have_account": "Already have an account?",
     "or": "or",
-    "continue_with": "Continue with {{provider}}",
+    "google": "Continue with Google",
+    "naver": "Log in with NAVER",
+    "social_fail": "Social login did not finish. Try again or log in with your ID.",
+    "social_note": "First time here? This creates an account and you agree to the following.",
+    "social_terms": "Terms",
+    "social_privacy": "Privacy Policy",
     "enter_credentials": "Please enter your username and password.",
     "login_failed": "Incorrect username or password.",
     "join_meta": "Join TerminalNexus for free to post, chat and save your game records.",
@@ -656,6 +661,10 @@
     "commands": {
       "name": "Linux command reference",
       "desc": "75 everyday commands with field examples and common pitfalls"
+    },
+    "errors": {
+      "name": "Error message reference",
+      "desc": "Paste an error to find its meaning, causes and commands to check"
     },
     "theme_light": "Light mode",
     "theme_dark": "Dark mode",
@@ -3249,7 +3258,8 @@
     "count": "{{n}} found",
     "type_playbook": "Runbooks",
     "type_drill": "Drills",
-    "type_command": "Commands"
+    "type_command": "Commands",
+    "type_error": "Error"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
@@ -4308,6 +4318,7 @@
     "area_label": "Area",
     "areas": {
       "all": "All",
+      "basic": "First steps",
       "network": "Network",
       "package": "Packages & repos",
       "disk": "Disk",
@@ -4384,13 +4395,16 @@
     "kind_learn": "Article",
     "kind_playbook": "Runbook",
     "kind_drill": "Drill",
-    "kind_command": "Command"
+    "kind_command": "Command",
+    "kind_error": "Error"
   },
   "paths": {
     "title": "Learning paths",
-    "meta_desc": "Ordered paths through articles, runbooks and drills: your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
+    "meta_desc": "Ordered paths through articles, runbooks and drills: Linux basics, your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
     "desc": "Pick a path when you are not sure where to start. Read to understand, follow a runbook to learn the workflow, then drill the commands. Finished items are marked automatically (articles when read to the end, runbooks when every step is checked, drills when any level is cleared).",
-    "tip": "No path started yet. If you are new, start with your first Linux server.",
+    "tip": "No path started yet. If you are new to Linux, start with the first one.",
+    "next_step": "Next step in this path",
+    "last_step": "This is the last step of the path.",
     "progress": "{{n}} of {{total}} done",
     "done": "Done",
     "todo": "Not yet",
@@ -4444,6 +4458,38 @@
     "see": "Related commands",
     "same_cat": "More {{cat}} commands",
     "chips": "Command reference",
-    "try_this": "Try in the shell"
+    "try_this": "Try in the shell",
+    "ref_error": "Errors you check with this command"
+  },
+  "errors": {
+    "title": "Error message reference",
+    "meta_title": "Linux error message reference: paste it, find the fix | TerminalNexus",
+    "meta_desc": "Paste a server error such as No space left on device, Connection refused or 502 Bad Gateway to see common causes, commands to check, and how to fix it.",
+    "subtitle": "Paste an error or a log to find what it means, common causes, commands to check and how to fix it. Covers {{n}} common server errors (Rocky/RHEL 9). Descriptions are in Korean.",
+    "input": "Paste an error message or log",
+    "placeholder": "e.g. nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)",
+    "private": "Your text is searched in this browser only. It is not sent or stored.",
+    "clear": "Clear",
+    "examples": "Examples",
+    "cats": "Categories",
+    "found": "Known messages found: {{n}}",
+    "first_hint": "Listed in order of appearance. Later errors are often caused by earlier ones, so start at the top.",
+    "line": "Line {{no}}",
+    "times": "seen {{n}} times",
+    "similar": "No exact match, but these are similar",
+    "none": "This message is not in the reference yet. Try only the English part, or",
+    "ask_board": "ask on the board.",
+    "detail_title": "{{msg}}: causes and fixes",
+    "looks": "What it looks like",
+    "mean": "What it means",
+    "causes": "Common causes and how to tell",
+    "checks": "Check these first",
+    "fix": "How to fix it",
+    "tip": "Field note",
+    "values_note": "Replace the example IPs, paths, PIDs and service names with your own.",
+    "more": "Read more and practice",
+    "see": "Related messages",
+    "same_cat": "More {{cat}} errors",
+    "paste_other": "Paste another error"
   }
 }

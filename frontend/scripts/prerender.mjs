@@ -9,9 +9,11 @@ import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
 import { practiceFor } from '../src/pages/learn/relatedPracticeList.js';
-import { PATHS } from '../src/content/paths.js';
+import { PATHS, pathsWith } from '../src/content/paths.js';
 import { COMMANDS, COMMAND_CATS, catLabel } from '../src/content/commands.js';
 import { usedIn } from '../src/content/commandRefs.js';
+import { ERRORS, ERROR_CATS, errCatLabel, findError } from '../src/content/errors.js';
+import { errorMetaDesc, siteLink } from '../src/content/errorLinks.js';
 import { ALL_NAV, isHiddenPath } from '../src/nav.js';
 import * as AR from '../src/content/arcRaiders.js';
 import * as DB from '../src/content/arcRaidersDb.js';
@@ -45,7 +47,7 @@ const crumbs = (items) => ({
 });
 
 const siteLinks = `<nav>${links([
-  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/commands', ko.commands.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/partner', ko.partner.title], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
+  ['/paths', ko.paths.title], ['/learn', ko.learn.title], ['/playbook', ko.playbook.title], ['/drill', ko.drill.title], ['/commands', ko.commands.title], ['/errors', ko.errors.title], ['/rules', ko.rules.title], ['/tools', ko.tools.title], ['/cert', ko.cert.title], ['/about', '사이트 소개와 운영 원칙'], ['/guide', '기능 안내'], ['/partner', ko.partner.title], ['/privacy', '개인정보처리방침'], ['/terms', '이용약관'],
 ])}</nav>`;
 
 const pages = [];
@@ -61,6 +63,7 @@ add({
 <h2>${esc(ko.playbook.title)}</h2>${links(PLAYBOOKS.map((x) => [`/playbook/${x.slug}`, x.title]))}
 <h2>${esc(ko.drill.title)}</h2>${links(DRILLS.map((x) => [`/drill/${x.slug}`, x.title]))}
 <h2>${esc(ko.commands.title)}</h2>${links(COMMANDS.map((c) => [`/commands/${c.name}`, c.name]))}
+<h2>${esc(ko.errors.title)}</h2>${links(ERRORS.map((e) => [`/errors/${e.slug}`, e.msg]))}
 <h2>${esc(ko.rules.title)}</h2>${links(RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => [`/rules/${g.slug}`, g.title]))}
 <h2>${esc(ko.tools.title)}</h2>${links(TOOL_IDS.map((id) => [`/tools/${id}`, ko.tools[id].name]))}`,
 });
@@ -108,6 +111,11 @@ const practiceHtml = (slug) => {
   const list = practiceFor(slug, PLAYBOOKS, DRILLS).slice(0, 6);
   return list.length ? `<h2>${esc(ko.learn.practice)}</h2>${links(list.map((x) => [x.to, x.title]))}` : '';
 };
+// 학습 경로의 다음 단계 (화면의 PathNext 와 같은 목록)
+const pathNextHtml = (kind, slug) => {
+  const l = pathsWith(kind, slug).filter((x) => x.next);
+  return l.length ? `<h2>${esc(ko.paths.next_step)}</h2>${links(l.map((x) => [`/${x.next[0]}/${x.next[1]}`, `${x.path.title}: ${x.next[2]}`]))}` : '';
+};
 for (const a of ARTICLES) {
   add({
     url: `/learn/${a.slug}`,
@@ -116,7 +124,7 @@ for (const a of ARTICLES) {
     desc: a.desc,
     type: 'article',
     body: `<article><p>${link('/learn', ko.learn.title)}</p><h1>${esc(a.title)}</h1><p>${esc(a.desc)}</p><p>글 에고수 · ${a.date}${a.updated ? ` · 수정 ${a.updated}` : ''}</p>
-${a.body.map(blockHtml).join('')}${practiceHtml(a.slug)}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
+${a.body.map(blockHtml).join('')}${practiceHtml(a.slug)}${pathNextHtml('learn', a.slug)}${a.tool ? `<p>${link(`/tools/${a.tool}`, ko.tools[a.tool].name)}</p>` : ''}</article>`,
     jsonLd: [
       { '@context': 'https://schema.org', '@type': 'TechArticle', headline: a.title, description: a.desc, datePublished: a.date, dateModified: a.updated || a.date, inLanguage: 'ko', url: `${SITE}/learn/${a.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` }, publisher: { '@type': 'Organization', name: 'TerminalNexus', logo: { '@type': 'ImageObject', url: `${SITE}/favicon-192.png` } } },
       crumbs([[ko.learn.title, '/learn'], [a.title, `/learn/${a.slug}`]]),
@@ -164,7 +172,7 @@ for (const x of PLAYBOOKS) {
 <h2>${esc(P.steps)}</h2><ol>${x.steps.map((st) => `<li><h3>${esc(st.title)}</h3><p>${esc(st.why)}</p><pre><code>${esc(st.code)}</code></pre>${st.expect ? `<p>${esc(P.expect)}: ${esc(st.expect)}</p>` : ''}</li>`).join('')}</ol>
 <h2>${esc(P.verify)}</h2>${pbItems(x.verify)}
 <h2>${esc(P.rollback)}</h2>${pbItems(x.rollback)}
-<h2>${esc(P.pitfalls)}</h2><ul>${x.pitfalls.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></article>`,
+<h2>${esc(P.pitfalls)}</h2><ul>${x.pitfalls.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>${pathNextHtml('playbook', x.slug)}</article>`,
     jsonLd: [
       { '@context': 'https://schema.org', '@type': 'HowTo', name: x.title, description: x.desc, totalTime: `PT${x.minutes}M`, inLanguage: 'ko', step: x.steps.map((st, i) => ({ '@type': 'HowToStep', position: i + 1, name: st.title, text: st.why })) },
       crumbs([[P.title, '/playbook'], [x.title, `/playbook/${x.slug}`]]),
@@ -188,7 +196,7 @@ for (const x of DRILLS) {
     lastmod: x.updated || x.date,
     title: `${x.title} | ${D.title} | TerminalNexus`,
     desc: x.desc,
-    body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol></article>`,
+    body: `<article><p>${link('/drill', D.title)}</p><h1>${esc(x.title)}</h1><p>${esc(x.desc)}</p><h2>${esc(D.sheet)}</h2><ol>${x.steps.map((st) => `<li><code>${esc(st.cmd)}</code> ${esc(st.desc)}${st.why ? `<br>${esc(st.why)}` : ''}</li>`).join('')}</ol>${pathNextHtml('drill', x.slug)}</article>`,
     jsonLd: [crumbs([[D.title, '/drill'], [x.title, `/drill/${x.slug}`]])],
   });
 }
@@ -206,8 +214,8 @@ ${COMMAND_CATS.map(([k, label]) => `<h2>${esc(label)}</h2><ul>${COMMANDS.filter(
     jsonLd: [crumbs([[C.title, '/commands']])],
   });
   for (const c of COMMANDS) {
-    const r = usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES });
-    const refs = [[C.ref_playbook, '/playbook', r.playbooks], [C.ref_drill, '/drill', r.drills], [C.ref_learn, '/learn', r.articles]].filter(([, , l]) => l.length);
+    const r = usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES, ERRORS });
+    const refs = [[C.ref_playbook, '/playbook', r.playbooks], [C.ref_drill, '/drill', r.drills], [C.ref_learn, '/learn', r.articles], [C.ref_error, '/errors', r.errors]].filter(([, , l]) => l.length);
     const title = C.detail_title.replace('{{name}}', c.name).replace('{{summary}}', c.summary.replace(/\.$/, ''));
     add({
       url: `/commands/${c.name}`,
@@ -222,6 +230,42 @@ ${c.see?.length ? `<h2>${esc(C.see)}</h2>${links(c.see.map((n) => [`/commands/${
       jsonLd: [
         { '@context': 'https://schema.org', '@type': 'TechArticle', headline: title, description: c.summary, inLanguage: 'ko', url: `${SITE}/commands/${c.name}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` } },
         crumbs([[C.title, '/commands'], [c.name, `/commands/${c.name}`]]),
+      ],
+    });
+  }
+}
+
+// 오류 문구 사전
+{
+  const E = ko.errors;
+  const tick = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  add({
+    url: '/errors',
+    title: E.meta_title,
+    desc: E.meta_desc,
+    body: `<h1>${esc(E.title)}</h1><p>${esc(E.subtitle.replace('{{n}}', ERRORS.length))}</p>
+${ERROR_CATS.map(([k, label]) => `<h2>${esc(label)}</h2><ul>${ERRORS.filter((e) => e.cat === k).map((e) => `<li>${link(`/errors/${e.slug}`, e.msg)}: ${esc(e.ko)}</li>`).join('')}</ul>`).join('')}`,
+    jsonLd: [crumbs([[E.title, '/errors']])],
+  });
+  for (const e of ERRORS) {
+    const title = E.detail_title.replace('{{msg}}', () => e.msg);
+    const more = e.links.map(siteLink).map((l) => [l.path, l.title || ko.tools[l.path.split('/').pop()].name]);
+    add({
+      url: `/errors/${e.slug}`,
+      title: `${title} | TerminalNexus`,
+      desc: errorMetaDesc(e),
+      body: `<article><p>${link('/errors', E.title)} / ${esc(errCatLabel(e.cat))}</p><h1>${esc(e.msg)}</h1><p>${esc(e.ko)}</p>
+<h2>${esc(E.looks)}</h2><pre><code>${esc(e.sample.join('\n'))}</code></pre>
+<h2>${esc(E.mean)}</h2><p>${tick(e.mean)}</p>
+<h2>${esc(E.causes)}</h2><dl>${e.causes.map(([c, how]) => `<dt>${tick(c)}</dt><dd>${tick(how)}</dd>`).join('')}</dl>
+<h2>${esc(E.checks)}</h2><ul>${e.checks.map(([cmd, d]) => `<li>${tick(d)}<pre><code>${esc(cmd)}</code></pre></li>`).join('')}</ul>
+<h2>${esc(E.fix)}</h2><ol>${e.fix.map(([d, cmd]) => `<li>${tick(d)}${cmd ? `<pre><code>${esc(cmd)}</code></pre>` : ''}</li>`).join('')}</ol>
+<h2>${esc(E.tip)}</h2><p>${tick(e.tip)}</p>
+<h2>${esc(E.more)}</h2>${links(more)}
+<h2>${esc(E.see)}</h2>${links(e.see.map((s) => [`/errors/${s}`, findError(s).msg]))}</article>`,
+      jsonLd: [
+        { '@context': 'https://schema.org', '@type': 'TechArticle', headline: title.slice(0, 110), description: e.ko, inLanguage: 'ko', url: `${SITE}/errors/${e.slug}`, author: { '@type': 'Person', name: '에고수', url: `${SITE}/about` } },
+        crumbs([[E.title, '/errors'], [e.msg, `/errors/${e.slug}`]]),
       ],
     });
   }

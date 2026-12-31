@@ -95,3 +95,6 @@ a { color: inherit; }
 .tn-notice button:hover { background: rgba(255, 255, 255, 0.08); }
 .tn-notice span { word-break: keep-all; overflow-wrap: anywhere; }
 .tn-notice .tn-notice-action { position: static; transform: none; width: auto; height: auto; padding: 3px 10px; border-radius: 6px; border: 1px solid currentColor; font-size: 0.8rem; font-weight: 700; white-space: nowrap; }
+
+/* 지정이 없으면 한글 윈도우 기본 고정폭 글꼴로 빠져 \ 가 ₩ 로 보인다. 화면별 규칙이 이기도록 :where 로 둔다 */
+:where(code, kbd, samp) { font-family: var(--tn-mono); }

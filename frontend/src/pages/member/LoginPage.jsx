@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
@@ -16,8 +16,20 @@ import {
 
 const BACKEND_API_BASE_URL = '';
 // 소셜 로그인은 같은 사이트 주소로 시작한다 (운영은 nginx, 개발은 vite 프록시가 백엔드로 넘김).
-// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록한 뒤 VITE_SOCIAL_LOGIN=1 로 켠다
-const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN === '1';
+// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록해 둬야 동작한다. 급히 감출 때는 VITE_SOCIAL_LOGIN=0
+const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN !== '0';
+
+const GoogleMark = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </svg>
+);
+const NaverMark = () => (
+  <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path fill="#FFFFFF" d="M13.56 10.7 6.15 0H0v20h6.44V9.3L13.85 20H20V0h-6.44z" /></svg>
+);
 
 /* ── 공통 다크 인풋 스타일 ── */
 const darkInput = {
@@ -42,7 +54,7 @@ function LoginPage() {
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => (new URLSearchParams(location.search).get('error') === 'social' ? t('auth.social_fail') : ""));
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -232,36 +244,32 @@ function LoginPage() {
 
           {/* 소셜 로그인 */}
           <Stack spacing={2}>
+            {/* 색과 로고는 각 회사의 로그인 버튼 안내를 따른다. 마음대로 바꾸지 않기 */}
             <Button
-              fullWidth variant="outlined"
-              onClick={() => handleSocialLogin("google")}
+              fullWidth onClick={() => handleSocialLogin("google")}
+              startIcon={<GoogleMark />}
               sx={{
-                py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
-                color: 'var(--tn-text)', textTransform: 'none',
-                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
-                fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
+                py: 1.4, borderRadius: '10px', textTransform: 'none', fontWeight: 600,
+                color: '#1F1F1F', bgcolor: '#FFFFFF', border: '1px solid #747775',
+                '&:hover': { bgcolor: '#F2F2F2' },
               }}
             >
-              <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🔵</Box>
-              {t('auth.continue_with', { provider: 'Google' })}
+              {t('auth.google')}
             </Button>
             <Button
-              fullWidth variant="outlined"
-              onClick={() => handleSocialLogin("naver")}
+              fullWidth onClick={() => handleSocialLogin("naver")}
+              startIcon={<NaverMark />}
               sx={{
-                py: 1.5, borderRadius: '10px',
-                borderColor: 'rgba(var(--tn-fg-rgb), 0.1)',
-                color: 'var(--tn-text)', textTransform: 'none',
-                bgcolor: 'rgba(var(--tn-fg-rgb), 0.03)',
-                fontWeight: 500,
-                '&:hover': { borderColor: 'rgba(var(--tn-fg-rgb), 0.25)', bgcolor: 'rgba(var(--tn-fg-rgb), 0.06)' },
+                py: 1.4, borderRadius: '10px', textTransform: 'none', fontWeight: 600,
+                color: '#FFFFFF', bgcolor: '#03C75A', border: '1px solid #03C75A',
+                '&:hover': { bgcolor: '#02B351' },
               }}
             >
-              <Box component="span" mr={1.5} sx={{ fontSize: '1.1rem' }}>🟢</Box>
-              {t('auth.continue_with', { provider: 'Naver' })}
+              {t('auth.naver')}
             </Button>
+            <Typography sx={{ color: 'var(--tn-text-3)', fontSize: '0.8rem', lineHeight: 1.6 }}>
+              {t('auth.social_note')} <Link to="/terms" style={{ color: 'inherit' }}>{t('auth.social_terms')}</Link> · <Link to="/privacy" style={{ color: 'inherit' }}>{t('auth.social_privacy')}</Link>
+            </Typography>
           </Stack>
           </>)}
         </Container>
