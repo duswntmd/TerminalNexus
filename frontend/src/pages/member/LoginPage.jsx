@@ -16,8 +16,8 @@ import {
 
 const BACKEND_API_BASE_URL = '';
 // 소셜 로그인은 같은 사이트 주소로 시작한다 (운영은 nginx, 개발은 vite 프록시가 백엔드로 넘김).
-// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록한 뒤 VITE_SOCIAL_LOGIN=1 로 켠다
-const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN === '1';
+// Google·네이버 콘솔에 https://tnhub.kr/login/oauth2/code/{google|naver} 를 등록해 둬야 동작한다. 급히 감출 때는 VITE_SOCIAL_LOGIN=0
+const SOCIAL_ON = import.meta.env.VITE_SOCIAL_LOGIN !== '0';
 
 const GoogleMark = () => (
   <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
