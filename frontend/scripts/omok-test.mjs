@@ -1,6 +1,7 @@
 // 오목 규칙 엔진·AI 검증 (규칙: src/pages/play/omok/RULES.md)
 // 실행: node scripts/omok-test.mjs            (규칙 + AI 자동 대전)
 //       node scripts/omok-test.mjs --quick    (AI 자동 대전 생략)
+//       --part=0/4 처럼 주면 묘수풀이를 나눠서 검사 (0번 조각이 나머지 시험을 맡음). run-tests.mjs 가 조각들을 동시에 돌린다
 // 서버 대조 파일 다시 만들기: node scripts/omok-test.mjs --fixture ../src/test/resources/omok
 //   games.json: 무작위 대국 기록(수순, 수마다의 금수 자리, 결과) — 서버 OmokRules 가 똑같이 판정하는지 확인
 import fs from 'node:fs';
@@ -34,6 +35,9 @@ const B = (...rows) => {
 };
 const flip = (board) => board.map((c) => (c ? 3 - c : 0));
 const why = (pos, color, rule) => forbiddenReason(pos.board, pos.target, color, rule);
+
+const [part, parts] = (process.argv.find((a) => a.startsWith('--part=')) || '--part=0/1').slice(7).split('/').map(Number);
+const first = part === 0;
 
 // ── 1. 기본: 좌표, 승리 판정
 eq('천원 H8', coordOf(toIdx(7, 7)), 'H8');
@@ -273,7 +277,7 @@ const rngOf = (seed) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-{
+if (first) {
   const rng = rngOf(20261114);
   let compared = 0;
   let mismatches = 0;
@@ -388,7 +392,7 @@ const randomGames = (count, seed) => {
   return games;
 };
 
-{
+if (first) {
   const games = randomGames(90, 7);
   const byRule = (r) => games.filter((g) => g.rule === r);
   check('무작위 대국: 모두 종료', games.every((g) => g.reason === 'five' || g.reason === 'full'));
@@ -418,9 +422,10 @@ const randomGames = (count, seed) => {
 
   const ids = new Set();
   let checked = 0;
-  for (const p of PUZZLES) {
+  for (const [k, p] of PUZZLES.entries()) {
+    if (k % parts !== part) continue;
     const label = `묘수풀이 ${p.id}`;
-    check(`${label}: 번호 중복 없음`, !ids.has(p.id));
+    check(`${label}: 번호 중복 없음`, !ids.has(p.id) && PUZZLES.filter((x) => x.id === p.id).length === 1);
     ids.add(p.id);
     const g = replay(PUZZLE_RULE, p.moves);
     eq(`${label}: 수순이 모두 둘 수 있는 수`, g.moves.length, p.moves.length);
@@ -450,7 +455,7 @@ const randomGames = (count, seed) => {
     eq(`${label}: ${p.n}수 안에 승리`, cur.winner, me);
     checked += 1;
   }
-  check(`묘수풀이 30문제 이상 (${checked})`, checked >= 30);
+  check(`묘수풀이 30문제 이상 (이 조각 ${checked} / 전체 ${PUZZLES.length})`, PUZZLES.length >= 30 && checked >= Math.floor(PUZZLES.length / parts));
 }
 
 // ── 11. AI
@@ -470,7 +475,7 @@ const playout = (rule, blackLevel, whiteLevel, seed, time) => {
   return { g, slowest };
 };
 
-{
+if (first) {
   // 한 수 문제: 5목 완성, 4 막기, 열린 3 막기, 금수 유도
   const mv = (rule, rows, level = 'hard') => {
     const { board } = B(...rows);
