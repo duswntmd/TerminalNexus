@@ -8,6 +8,7 @@ import { SHELL_COMMANDS } from '../../content/shellCommands';
 import { PLAYBOOKS } from '../../content/playbooks';
 import { DRILLS } from '../../content/drills';
 import { ARTICLES } from '../../content/articles';
+import { ERRORS } from '../../content/errors';
 import CodeBlock from '../../components/CodeBlock';
 import BookmarkButton from '../../components/BookmarkButton';
 import AdSlot from '../../components/AdSlot';
@@ -74,8 +75,8 @@ const RefList = ({ title, base, items }) => (items.length ? (
 
 const CommandDetail = ({ c }) => {
   const { t } = useTranslation();
-  const refs = useMemo(() => usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES }), [c.name]);
-  const hasRefs = refs.playbooks.length + refs.drills.length + refs.articles.length > 0;
+  const refs = useMemo(() => usedIn(c.name, { PLAYBOOKS, DRILLS, ARTICLES, ERRORS }), [c.name]);
+  const hasRefs = refs.playbooks.length + refs.drills.length + refs.articles.length + refs.errors.length > 0;
   const title = t('commands.detail_title', { name: c.name, summary: c.summary.replace(/\.$/, '') });
   const sameCat = COMMANDS.filter((x) => x.cat === c.cat && x.name !== c.name);
   return (
@@ -112,6 +113,7 @@ const CommandDetail = ({ c }) => {
             <RefList title={t('commands.ref_playbook')} base="/playbook" items={refs.playbooks} />
             <RefList title={t('commands.ref_drill')} base="/drill" items={refs.drills} />
             <RefList title={t('commands.ref_learn')} base="/learn" items={refs.articles} />
+            <RefList title={t('commands.ref_error')} base="/errors" items={refs.errors} />
           </div>
         </section>
       )}

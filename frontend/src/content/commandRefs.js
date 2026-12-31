@@ -40,14 +40,15 @@ export const commandsIn = (code) => {
 
 const names = (cmd) => [cmd, ...(ALIASES[cmd] || [])];
 
-/** { playbooks:[{slug,title}], drills:[...], articles:[...] } */
-export const usedIn = (cmd, { PLAYBOOKS = [], DRILLS = [], ARTICLES = [] }) => {
+/** { playbooks:[{slug,title}], drills:[...], articles:[...], errors:[...] } */
+export const usedIn = (cmd, { PLAYBOOKS = [], DRILLS = [], ARTICLES = [], ERRORS = [] }) => {
   const want = names(cmd);
   const hit = (codes) => codes.some((c) => { const s = commandsIn(c); return want.some((n) => s.has(n)); });
   return {
     playbooks: PLAYBOOKS.filter((p) => hit(p.steps.map((s) => s.code))).map((p) => ({ slug: p.slug, title: p.title })),
     drills: DRILLS.filter((d) => hit(d.steps.map((s) => s.cmd))).map((d) => ({ slug: d.slug, title: d.title })),
     articles: ARTICLES.filter((a) => hit(a.body.filter((b) => b.code).map((b) => b.code))).map((a) => ({ slug: a.slug, title: a.title })),
+    errors: ERRORS.filter((e) => hit(e.checks.map(([c]) => c))).map((e) => ({ slug: e.slug, title: e.msg })),
   };
 };
 

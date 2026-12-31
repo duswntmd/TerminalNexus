@@ -6,6 +6,7 @@ import { RULE_GUIDES } from './rules.js';
 import { PLAYBOOKS } from './playbooks.js';
 import { DRILLS } from './drills.js';
 import { COMMANDS } from './commands.js';
+import { ERRORS } from './errors.js';
 
 export const TOOL_IDS = ['json', 'yaml', 'encode', 'jwt', 'timestamp', 'regex', 'hash', 'diff', 'random', 'subnet', 'ports', 'http', 'logs', 'raid', 'cron', 'chmod', 'nginx', 'systemd', 'sshd', 'fstab', 'logrotate', 'avc', 'compose', 'transfer'];
 
@@ -40,6 +41,10 @@ export const buildIndex = (t) => [
   ...COMMANDS.map((c) => ({
     type: 'command', path: `/commands/${c.name}`, title: c.name, desc: c.summary,
     text: [c.syntax, ...c.ex.flat(), c.tip].join('\n'),
+  })),
+  ...ERRORS.map((e) => ({
+    type: 'error', path: `/errors/${e.slug}`, title: e.msg, desc: e.ko,
+    text: [...e.sample, e.mean, ...e.causes.flat(), ...e.checks.flat(), ...e.fix.flat(), e.tip].join('\n'),
   })),
   ...RULE_GUIDES.filter((g) => !isHiddenPath(`/rules/${g.slug}`)).map((g) => ({
     type: 'rules', path: `/rules/${g.slug}`, title: g.title, desc: g.desc,

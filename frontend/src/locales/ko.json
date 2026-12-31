@@ -652,6 +652,10 @@
       "name": "리눅스 명령어 사전",
       "desc": "자주 쓰는 명령 75개의 실무 예시와 사고 나기 쉬운 점"
     },
+    "errors": {
+      "name": "오류 문구 사전",
+      "desc": "오류 문구를 붙여 넣으면 뜻, 원인, 확인 명령을 찾아 줘요"
+    },
     "theme_light": "밝은 화면으로 보기",
     "theme_dark": "어두운 화면으로 보기",
     "paths": {
@@ -3243,7 +3247,8 @@
     "count": "{{n}}개 찾음",
     "type_playbook": "절차서",
     "type_drill": "명령 연습",
-    "type_command": "명령어"
+    "type_command": "명령어",
+    "type_error": "오류 문구"
   },
   "common": {
     "ko_only": "이 화면은 아직 한국어로만 제공됩니다.",
@@ -4379,7 +4384,8 @@
     "kind_learn": "학습 글",
     "kind_playbook": "절차서",
     "kind_drill": "명령 연습",
-    "kind_command": "명령어"
+    "kind_command": "명령어",
+    "kind_error": "오류 문구"
   },
   "paths": {
     "title": "학습 경로",
@@ -4441,6 +4447,38 @@
     "see": "함께 보는 명령",
     "same_cat": "{{cat}} 명령 더 보기",
     "chips": "명령 설명",
-    "try_this": "실습 셸에서 쳐 보기"
+    "try_this": "실습 셸에서 쳐 보기",
+    "ref_error": "이 명령으로 확인하는 오류"
+  },
+  "errors": {
+    "title": "오류 문구 사전",
+    "meta_title": "리눅스 오류 문구 사전: 붙여 넣으면 뜻과 해결 순서 | TerminalNexus",
+    "meta_desc": "No space left on device, Connection refused, Permission denied, 502 Bad Gateway 같은 서버 오류 문구를 붙여 넣으면 뜻, 흔한 원인, 확인 명령, 고치는 순서를 보여 줍니다.",
+    "subtitle": "화면에 뜬 문구나 로그를 그대로 붙여 넣으면 뜻, 흔한 원인, 확인할 명령, 고치는 순서를 찾아 줍니다. 서버에서 자주 만나는 문구 {{n}}개를 Rocky·RHEL 9 기준으로 정리했습니다.",
+    "input": "오류 문구나 로그 붙여 넣기",
+    "placeholder": "예: nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)",
+    "private": "붙여 넣은 내용은 이 브라우저 안에서만 찾고, 서버로 보내거나 저장하지 않습니다.",
+    "clear": "지우기",
+    "examples": "예시",
+    "cats": "분류",
+    "found": "아는 문구 {{n}}개를 찾았습니다",
+    "first_hint": "나온 순서대로 보여 줍니다. 뒤의 오류는 앞의 오류 때문에 생기는 일이 많으니 위에서부터 보세요.",
+    "line": "{{no}}번째 줄",
+    "times": "{{n}}번 나옴",
+    "similar": "딱 맞는 문구는 없고, 비슷한 문구가 있습니다",
+    "none": "아직 사전에 없는 문구입니다. 영어 문구만 남기고 다시 넣어 보거나,",
+    "ask_board": "자유게시판에 물어보세요.",
+    "detail_title": "{{msg}} 오류: 원인과 해결 방법",
+    "looks": "이렇게 보입니다",
+    "mean": "무슨 뜻인가요",
+    "causes": "흔한 원인과 가르는 법",
+    "checks": "먼저 확인할 명령",
+    "fix": "고치는 순서",
+    "tip": "현장 주의점",
+    "values_note": "예시의 IP, 경로, PID, 서비스 이름은 내 서버의 값으로 바꿔서 치세요.",
+    "more": "더 자세히 보고 연습하기",
+    "see": "함께 보는 문구",
+    "same_cat": "{{cat}} 오류 더 보기",
+    "paste_other": "다른 오류 문구 붙여 넣기"
   }
 }

@@ -48,6 +48,7 @@ const LearnPage = lazyPage(() => import("./pages/learn/LearnPage"));
 const PlaybookPage = lazyPage(() => import("./pages/playbook/PlaybookPage"));
 const DrillPage = lazyPage(() => import("./pages/drill/DrillPage"));
 const CommandsPage = lazyPage(() => import("./pages/commands/CommandsPage"));
+const ErrorsPage = lazyPage(() => import("./pages/errors/ErrorsPage"));
 const RulesPage = lazyPage(() => import("./pages/rules/RulesPage"));
 const AboutPage = lazyPage(() => import("./pages/AboutPage"));
 const PartnerPage = lazyPage(() => import("./pages/PartnerPage"));
@@ -242,6 +243,8 @@ const AppContent = () => {
           <Route path="/drill/:slug" element={<DrillPage />} />
           <Route path="/commands" element={<CommandsPage />} />
           <Route path="/commands/:name" element={<CommandsPage />} />
+          <Route path="/errors" element={<ErrorsPage />} />
+          <Route path="/errors/:slug" element={<ErrorsPage />} />
           <Route path="/rules" element={<RulesPage />} />
           <Route path="/rules/:slug" element={<RulesPage />} />
           <Route path="/cert" element={<CertPage />} />

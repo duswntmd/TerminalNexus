@@ -657,6 +657,10 @@
       "name": "Linux command reference",
       "desc": "75 everyday commands with field examples and common pitfalls"
     },
+    "errors": {
+      "name": "Error message reference",
+      "desc": "Paste an error to find its meaning, causes and commands to check"
+    },
     "theme_light": "Light mode",
     "theme_dark": "Dark mode",
     "paths": {
@@ -3249,7 +3253,8 @@
     "count": "{{n}} found",
     "type_playbook": "Runbooks",
     "type_drill": "Drills",
-    "type_command": "Commands"
+    "type_command": "Commands",
+    "type_error": "Error"
   },
   "common": {
     "ko_only": "This page is only available in Korean for now.",
@@ -4385,7 +4390,8 @@
     "kind_learn": "Article",
     "kind_playbook": "Runbook",
     "kind_drill": "Drill",
-    "kind_command": "Command"
+    "kind_command": "Command",
+    "kind_error": "Error"
   },
   "paths": {
     "title": "Learning paths",
@@ -4447,6 +4453,38 @@
     "see": "Related commands",
     "same_cat": "More {{cat}} commands",
     "chips": "Command reference",
-    "try_this": "Try in the shell"
+    "try_this": "Try in the shell",
+    "ref_error": "Errors you check with this command"
+  },
+  "errors": {
+    "title": "Error message reference",
+    "meta_title": "Linux error message reference: paste it, find the fix | TerminalNexus",
+    "meta_desc": "Paste a server error such as No space left on device, Connection refused or 502 Bad Gateway to see common causes, commands to check, and how to fix it.",
+    "subtitle": "Paste an error or a log to find what it means, common causes, commands to check and how to fix it. Covers {{n}} common server errors (Rocky/RHEL 9). Descriptions are in Korean.",
+    "input": "Paste an error message or log",
+    "placeholder": "e.g. nginx: [emerg] bind() to 0.0.0.0:80 failed (98: Address already in use)",
+    "private": "Your text is searched in this browser only. It is not sent or stored.",
+    "clear": "Clear",
+    "examples": "Examples",
+    "cats": "Categories",
+    "found": "Known messages found: {{n}}",
+    "first_hint": "Listed in order of appearance. Later errors are often caused by earlier ones, so start at the top.",
+    "line": "Line {{no}}",
+    "times": "seen {{n}} times",
+    "similar": "No exact match, but these are similar",
+    "none": "This message is not in the reference yet. Try only the English part, or",
+    "ask_board": "ask on the board.",
+    "detail_title": "{{msg}}: causes and fixes",
+    "looks": "What it looks like",
+    "mean": "What it means",
+    "causes": "Common causes and how to tell",
+    "checks": "Check these first",
+    "fix": "How to fix it",
+    "tip": "Field note",
+    "values_note": "Replace the example IPs, paths, PIDs and service names with your own.",
+    "more": "Read more and practice",
+    "see": "Related messages",
+    "same_cat": "More {{cat}} errors",
+    "paste_other": "Paste another error"
   }
 }
