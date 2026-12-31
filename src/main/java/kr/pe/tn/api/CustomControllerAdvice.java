@@ -32,6 +32,12 @@ public class CustomControllerAdvice {
         return body(HttpStatus.FORBIDDEN, "접근 권한이 없습니다.");
     }
 
+    /** 토큰은 맞지만 잠겼거나 탈퇴한 회원 (401) — 화면이 로그아웃 처리하도록 */
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<Map<String, String>> handleAuthentication(org.springframework.security.core.AuthenticationException ex) {
+        return body(HttpStatus.UNAUTHORIZED, "로그인할 수 없는 계정입니다.");
+    }
+
     /** 리소스 없음 (404) */
     @ExceptionHandler(NoSuchElementException.class)
     public ResponseEntity<Map<String, String>> handleNoSuchElement(NoSuchElementException ex) {
@@ -55,6 +61,12 @@ public class CustomControllerAdvice {
     public ResponseEntity<Map<String, String>> handleInvalid(org.springframework.web.bind.MethodArgumentNotValidException ex) {
         var fe = ex.getBindingResult().getFieldError();
         return body(HttpStatus.BAD_REQUEST, fe != null && fe.getDefaultMessage() != null ? fe.getField() + ": " + fe.getDefaultMessage() : "입력값을 확인해 주세요.");
+    }
+
+    /** 주소나 물음표 뒤 값의 형식이 틀림 (400) — 번호 자리에 글자를 넣은 경우 등 */
+    @ExceptionHandler(org.springframework.beans.TypeMismatchException.class)
+    public ResponseEntity<Map<String, String>> handleTypeMismatch(org.springframework.beans.TypeMismatchException ex) {
+        return body(HttpStatus.BAD_REQUEST, "주소가 잘못되었습니다.");
     }
 
     /** 본문이 JSON 이 아니거나 형식이 틀림 (400) */

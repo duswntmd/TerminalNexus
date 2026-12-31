@@ -8,7 +8,7 @@ import GameScreen from './GameScreen.jsx';
 import { OptionButtons, ResultOverlay, Toast } from './parts.jsx';
 import { useOptions, useToast, useBoardInput, formatClock, colorKey, colorFromName, resultSide } from './helpers.js';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 const TURN_SECONDS = [15, 30, 60];
@@ -197,10 +197,7 @@ const Room = ({ roomId, me, onExit, topbar }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/omok/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);
@@ -442,7 +439,7 @@ const OnlineOmok = ({ topbar }) => {
         <div className="om-setup-wrap">
           <div className="om-setup center">
             <p>{t('omok.login_needed')}</p>
-            <Link className="om-btn primary big" to={`/login?redirect=${encodeURIComponent('/play/omok?mode=online')}`}>{t('omok.actions.login')}</Link>
+            <Link className="om-btn primary big" to={`/login?redirect=${encodeURIComponent(`/play/omok?mode=online${roomId ? `&room=${roomId}` : ''}`)}`}>{t('omok.actions.login')}</Link>
           </div>
         </div>
       </div>

@@ -28,11 +28,12 @@ public class JWTFilter extends OncePerRequestFilter {
         }
 
         if (!authorization.startsWith("Bearer ")) {
-            throw new ServletException("Invalid JWT token");
+            reject(response);
+            return;
         }
 
         // 토큰 파싱
-        String accessToken = authorization.split(" ")[1];
+        String accessToken = authorization.substring(7).trim();
 
         if (JWTUtil.isValid(accessToken, true)) {
 
@@ -47,12 +48,15 @@ public class JWTFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
 
         } else {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"error\":\"토큰 만료 또는 유효하지 않은 토큰\"}");
-            return;
+            reject(response);
         }
 
+    }
+
+    private static void reject(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"error\":\"토큰 만료 또는 유효하지 않은 토큰\"}");
     }
 
 }

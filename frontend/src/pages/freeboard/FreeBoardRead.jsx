@@ -100,7 +100,8 @@ function FreeBoardRead() {
         return (
             <Box sx={{ minHeight: '100vh', bgcolor: 'var(--tn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <Box sx={{ p: 3, borderRadius: '14px', bgcolor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#f87171' }}>
-                    {t('board.not_found')}
+                    <Typography component="h1" sx={{ fontSize: '1rem', mb: 1.5 }}>{t('board.not_found')}</Typography>
+                    <Button size="small" onClick={() => navigate('/freeboard')} sx={{ color: 'var(--tn-text)', textTransform: 'none' }}>{t('board.list')}</Button>
                 </Box>
             </Box>
         );
@@ -137,7 +138,7 @@ function FreeBoardRead() {
                 >
                     {/* 제목 */}
                     <Typography
-                        variant="h3" fontWeight={800}
+                        component="h1" variant="h3" fontWeight={800}
                         sx={{ mb: 3, color: 'var(--tn-text)', letterSpacing: '-1px', lineHeight: 1.3, fontSize: { xs: '1.6rem', md: '2.2rem' } }}
                     >
                         {post.title}

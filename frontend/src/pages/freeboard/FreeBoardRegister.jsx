@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
-import { fetchWithAccess } from '../../util/fetchUtil';
+import { fetchWithAccessRaw as fetchWithAccess } from '../../util/fetchUtil';
 import {
     Container,
     Typography,
@@ -89,14 +89,8 @@ const FreeBoardRegister = () => {
 
     const handleInsertYoutube = () => {
         if (!youtubeLinkInput.trim()) { setOpenYoutubeDialog(false); return; }
-        let videoId = '';
-        if (youtubeLinkInput.includes('v=')) {
-            videoId = youtubeLinkInput.split('v=')[1];
-            const amp = videoId.indexOf('&');
-            if (amp !== -1) videoId = videoId.substring(0, amp);
-        } else if (youtubeLinkInput.includes('youtu.be/')) {
-            videoId = youtubeLinkInput.split('youtu.be/')[1];
-        }
+        // watch?v=, youtu.be/, shorts/, live/, embed/ 주소 (뒤에 붙는 ?si= 같은 값은 버림)
+        const videoId = youtubeLinkInput.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|live|embed)\/)([\w-]{11})/)?.[1];
         if (!videoId) { alert(t('board.bad_youtube')); return; }
         const shortcode = `\n![youtube_video](https://img.youtube.com/vi/${videoId}/0.jpg)\n`;
         const editorInstance = editorRef.current?.getInstance();
@@ -205,7 +199,7 @@ const FreeBoardRegister = () => {
                         label={t(isEditMode ? 'board.chip_edit' : 'board.chip_new')}
                         sx={{ mb: 2, bgcolor: 'rgba(242,194,48,0.08)', color: 'var(--tn-tape)', border: '1px solid rgba(242,194,48,0.2)', fontWeight: 700, fontSize: '0.76rem' }}
                     />
-                    <Typography variant="h3" fontWeight={800}
+                    <Typography component="h1" variant="h3" fontWeight={800}
                         sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', fontSize: { xs: '1.8rem', md: '2.4rem' } }}>
                         {t(isEditMode ? 'board.heading_edit' : 'board.heading_new')}
                     </Typography>

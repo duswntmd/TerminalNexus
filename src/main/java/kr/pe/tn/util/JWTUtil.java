@@ -54,12 +54,18 @@ public class JWTUtil {
 
             if (isAccess && !type.equals("access")) return false;
             if (!isAccess && !type.equals("refresh")) return false;
+            if (TokenCutoff.rejects(claims.getSubject(), claims.getIssuedAt() == null ? 0 : claims.getIssuedAt().getTime())) return false;
 
             return true;
 
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /** 이 회원에게 지금까지 내준 토큰을 모두 못 쓰게 한다 (잠금·탈퇴·비밀번호 변경·권한 변경) */
+    public static void revokeAll(String username) {
+        TokenCutoff.mark(username);
     }
 
     // JWT(Access/Refresh) 생성
@@ -70,6 +76,7 @@ public class JWTUtil {
         String type = isAccess ? "access" : "refresh";
 
         return Jwts.builder()
+                .id(java.util.UUID.randomUUID().toString()) // 같은 초에 두 번 로그인해도 토큰이 겹치지 않게
                 .claim("sub", username)
                 .claim("role", role)
                 .claim("type", type)

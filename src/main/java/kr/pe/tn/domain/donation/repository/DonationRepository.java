@@ -13,6 +13,8 @@ public interface DonationRepository extends JpaRepository<Donation, Long> {
     /** merchantUid로 결제 조회 (검증 시 사용) */
     Optional<Donation> findByMerchantUid(String merchantUid);
 
+    boolean existsByMerchantUid(String merchantUid);
+
     /** 화면 검증과 웹훅이 동시에 와도 한 번만 처리되도록 잠금 */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("SELECT d FROM Donation d WHERE d.merchantUid = :uid")

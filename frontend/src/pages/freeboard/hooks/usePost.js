@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { fetchWithAccess } from '../../../util/fetchUtil';
+import { fetchOptional, fetchWithAccess } from '../../../util/fetchUtil';
 import i18n from '../../../i18n';
 
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -10,7 +10,7 @@ export const usePost = (id) => {
 
     const fetchPost = useCallback(async () => {
         try {
-            const res = await fetchWithAccess(`${BACKEND_API_BASE_URL}/freeboard/${id}`);
+            const res = await fetchOptional(`${BACKEND_API_BASE_URL}/freeboard/${id}`);
             if (res.ok) {
                 const data = await res.json();
                 setPost(data);

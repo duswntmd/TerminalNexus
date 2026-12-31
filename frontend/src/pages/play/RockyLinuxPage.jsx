@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
+import { fetchOptional } from '../../util/fetchUtil';
 import RockyTerminal from '../../components/rocky/RockyTerminal';
 import './RockyLinuxPage.css';
 
@@ -46,9 +47,7 @@ const RockyLinuxPage = () => {
 
   useEffect(() => {
     if (!isLoggedIn) { setUser('guest'); return; }
-    fetch(`${BACKEND_API_BASE_URL}/user`, {
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('accessToken')}` },
-    })
+    fetchOptional(`${BACKEND_API_BASE_URL}/user`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const n = String(d?.username || d?.nickname || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');

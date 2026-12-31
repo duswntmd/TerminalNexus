@@ -8,7 +8,7 @@ import { playSound } from '../janggi/sound.js';
 import { PlayerCard, MoveList, PromotionPicker, ResultOverlay } from './parts.jsx';
 import { colorKey, colorFromName } from './helpers.js';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 
@@ -144,10 +144,7 @@ const Room = ({ roomId, me, onExit }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/chess/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);
@@ -353,7 +350,7 @@ const OnlineChess = () => {
     return (
       <div className="ch-panel" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
         <p>{t('chess.login_needed')}</p>
-        <Link className="ch-btn primary" to={`/login?redirect=${encodeURIComponent('/play/chess?mode=online')}`} style={{ display: 'inline-block', textDecoration: 'none' }}>{t('chess.actions.login')}</Link>
+        <Link className="ch-btn primary" to={`/login?redirect=${encodeURIComponent(`/play/chess?mode=online${roomId ? `&room=${roomId}` : ''}`)}`} style={{ display: 'inline-block', textDecoration: 'none' }}>{t('chess.actions.login')}</Link>
       </div>
     );
   }

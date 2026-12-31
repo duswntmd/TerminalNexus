@@ -37,8 +37,13 @@ public class DonationService {
         UserEntity user = userRepository.findByUsernameAndIsLock(username, false)
                 .orElseThrow(() -> new NoSuchElementException("로그인된 유저를 찾을 수 없습니다."));
 
+        String uid = request.getMerchantUid();
+        if (uid == null || !uid.matches("donation_[A-Za-z0-9_-]{1,80}")) throw new IllegalArgumentException("주문번호가 올바르지 않습니다.");
+        if (donationRepository.existsByMerchantUid(uid)) throw new IllegalArgumentException("이미 쓴 주문번호입니다. 다시 시도해 주세요.");
+        if (request.getMessage() != null && request.getMessage().length() > 500) throw new IllegalArgumentException("메시지는 500자까지 쓸 수 있어요.");
+
         // 금액 유효성 검사 (최소 100원 ~ 최대 100만원)
-        if (request.getAmount() < 100 || request.getAmount() > 1_000_000) {
+        if (request.getAmount() == null || request.getAmount() < 100 || request.getAmount() > 1_000_000) {
             throw new IllegalArgumentException("후원 금액은 100원 이상 100만원 이하여야 합니다.");
         }
 
@@ -79,7 +84,7 @@ public class DonationService {
         if (donation.getStatus() == DonationStatus.PAID) {
             return DonationDTO.Response.from(donation);
         }
-        if (donation.getStatus() != DonationStatus.READY) {
+        if (donation.getStatus() == DonationStatus.CANCELLED) {
             throw new IllegalStateException("이미 처리된 결제입니다.");
         }
         return confirm(donation);
@@ -101,7 +106,9 @@ public class DonationService {
             log.warn("후원 웹훅 조회 실패 {}: {}", merchantUid, e.getMessage());
             return;
         }
-        if (donation.getStatus() == DonationStatus.READY && "paid".equals(payment.getStatus())) {
+        if (payment == null) return;
+        // FAILED 도 다시 본다: 통신 오류로 실패 처리된 뒤 실제로는 결제된 경우가 있다 (금액은 confirm 이 다시 대조)
+        if ((donation.getStatus() == DonationStatus.READY || donation.getStatus() == DonationStatus.FAILED) && "paid".equals(payment.getStatus())) {
             try { confirm(donation); } catch (Exception e) { log.warn("후원 웹훅 확정 실패 {}: {}", merchantUid, e.getMessage()); }
         } else if (donation.getStatus() == DonationStatus.PAID && "cancelled".equals(payment.getStatus())) {
             donation.cancel("PortOne 에서 취소됨");
@@ -140,6 +147,7 @@ public class DonationService {
             PortOneDTO.PaymentResponse.PaymentData paymentData = portOneClient.findPayment(request.getMerchantUid());
 
             // 2. 핵심: 금액 위변조 검증 (DB 저장 금액 vs 포트원 실제 결제 금액)
+            if (paymentData == null) throw new IllegalStateException("결제 정보를 찾을 수 없습니다.");
             if (donation.getAmount() != paymentData.getAmount()) {
                 donation.fail();
                 log.warn("결제 금액 불일치! DB: {}원, 포트원: {}원, merchantUid: {}",
@@ -151,7 +159,8 @@ public class DonationService {
 
             // 3. 결제 상태 검증 (포트원에서 paid 상태인지 확인)
             if (!"paid".equals(paymentData.getStatus())) {
-                donation.fail();
+                // ready 는 아직 결제 중일 수 있어 닫지 않는다
+                if (!"ready".equals(paymentData.getStatus())) donation.fail();
                 throw new IllegalStateException("결제가 완료되지 않았습니다. 상태: " + paymentData.getStatus());
             }
 
@@ -169,9 +178,10 @@ public class DonationService {
         } catch (IllegalStateException e) {
             throw e; // 비즈니스 예외 그대로 전파
         } catch (Exception e) {
-            donation.fail();
+            // 통신 오류는 결제 실패가 아니다. 상태를 그대로 두고 다시 확인하거나 웹훅이 확정하게 한다
             log.error("포트원 결제 검증 중 오류 발생: {}", e.getMessage(), e);
-            throw new RuntimeException("결제 검증 오류: " + e.getMessage());
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "결제 확인이 늦어지고 있어요. 돈이 빠져나갔다면 잠시 뒤 후원 내역에 자동으로 반영됩니다.");
         }
     }
 

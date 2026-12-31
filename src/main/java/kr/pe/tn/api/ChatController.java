@@ -205,8 +205,7 @@ public class ChatController {
                 "/queue/whisper",
                 chatMessage);
 
-        log.info("[귓속말] {} -> {} : {}",
-                chatMessage.getSender(), receiver, chatMessage.getContent());
+        log.debug("[귓속말] {} -> {}", chatMessage.getSender(), receiver); // 내용은 로그에 남기지 않음
     }
 
     // ──────────────────────────────────────────────

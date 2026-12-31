@@ -67,6 +67,22 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     }
 
     /**
+     * 화면이 쓰는 주소만 받는다.
+     * - 보내기: /app/ 만. /topic, /queue 로 바로 보내면 서버 검사 없이 다른 사람에게 가짜 메시지·대국 상태가 전달된다
+     * - 듣기: /topic/ 과 /user/queue/ 만, 와일드카드 금지. "/queue/**" 를 들으면 남의 귓속말까지 받게 된다
+     */
+    static boolean allowed(StompCommand command, String destination) {
+        if (command == StompCommand.SEND || command == StompCommand.MESSAGE) {
+            return destination != null && destination.startsWith("/app/");
+        }
+        if (command == StompCommand.SUBSCRIBE) {
+            return destination != null && (destination.startsWith("/topic/") || destination.startsWith("/user/queue/"))
+                    && destination.chars().noneMatch((c) -> "*?{}".indexOf(c) >= 0);
+        }
+        return true;
+    }
+
+    /**
      * STOMP CONNECT 시 Authorization 헤더의 AccessToken 검증
      * - 유효하면 세션 사용자(Principal) 이름을 닉네임으로 설정 → 귓속말(/user/queue/whisper) 라우팅에 사용
      * - 토큰이 없으면 비로그인 연결로 허용 (주식 시세 등 공개 구독용)
@@ -77,6 +93,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
             @Override
             public Message<?> preSend(Message<?> message, MessageChannel channel) {
                 StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+                if (accessor != null && !allowed(accessor.getCommand(), accessor.getDestination())) return null; // 버림
                 if (accessor == null || accessor.getCommand() != StompCommand.CONNECT) {
                     return message;
                 }

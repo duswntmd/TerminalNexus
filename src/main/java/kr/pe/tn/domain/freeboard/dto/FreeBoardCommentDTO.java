@@ -55,6 +55,7 @@ public class FreeBoardCommentDTO {
         public void setComment(String comment) { this.comment = comment; }
         public String getWriterNickname() { return writerNickname; }
         public void setWriterNickname(String writerNickname) { this.writerNickname = writerNickname; }
+        @com.fasterxml.jackson.annotation.JsonIgnore // 로그인 아이디는 밖으로 보내지 않는다 (화면은 닉네임과 canEdit 만 씀)
         public String getWriterUsername() { return writerUsername; }
         public void setWriterUsername(String writerUsername) { this.writerUsername = writerUsername; }
         public Long getParentId() { return parentId; }

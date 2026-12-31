@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { fetchWithAccess } from "../../util/fetchUtil";
+import { fetchOptional } from "../../util/fetchUtil";
 
 const STATUS_LABEL = {
   READY: { color: "#f59e0b" },
@@ -30,9 +30,8 @@ export default function DonationHistoryPage() {
 
         // 내 후원 내역 (로그인 유저만)
         try {
-          const myRes = await fetchWithAccess("/api/donation/my");
-          const myData = await myRes.json();
-          setMyHistory(myData);
+          const myRes = await fetchOptional("/api/donation/my");
+          if (myRes.ok) setMyHistory(await myRes.json());
         } catch {
           // 비로그인 상태면 무시
         }

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createChart, CrosshairMode } from 'lightweight-charts';
 import { fmt } from './stockUtils.js';
+import { ascending } from './candles.js';
 
 const UP = '#f04452';
 const DOWN = '#3182f6';
@@ -56,7 +57,7 @@ const StockChart = ({ candles, resetKey }) => {
   useEffect(() => {
     const { candle, volume, ma5, ma20 } = seriesRef.current;
     if (!candle || !candles?.length) return;
-    const data = candles.map((c) => ({ ...c, time: c.time + TZ_OFFSET }));
+    const data = ascending(candles).map((c) => ({ ...c, time: c.time + TZ_OFFSET }));
     const vols = data.map((c) => ({ time: c.time, value: c.volume, color: c.close >= c.open ? `${UP}88` : `${DOWN}88` }));
 
     if (lastKeyRef.current !== resetKey) {

@@ -24,7 +24,7 @@ const fmt = (ms) => `${Math.floor(ms / 60000)}:${String(Math.round((ms % 60000) 
 /** 내 학습: 저장한 글, 진행 중인 절차서, 명령 연습 기록. 로그인하면 계정에 함께 저장된다 */
 const MyLearnPage = () => {
   const { t } = useTranslation();
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, user } = useAuth();
   const [snap, setSnap] = useState(snapshot);
   const [syncState, setSyncState] = useState('');
   useEffect(() => {
@@ -35,7 +35,7 @@ const MyLearnPage = () => {
   }, []);
   const syncNow = async () => {
     setSyncState('busy');
-    try { setSyncState((await pullAndMerge()) ? 'ok' : 'fail'); } catch { setSyncState('fail'); }
+    try { setSyncState((await pullAndMerge(user?.username)) ? 'ok' : 'fail'); } catch { setSyncState('fail'); }
   };
   const synced = lastSynced();
   const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length;
@@ -60,7 +60,7 @@ const MyLearnPage = () => {
         ) : (
           <div className="my-sync guest">
             <span>{t('my.guest')}</span>
-            <Link to="/login" className="tn-btn tn-btn-primary">{t('header.login')}</Link>
+            <Link to="/login" state={{ from: { pathname: '/my' } }} className="tn-btn tn-btn-primary">{t('header.login')}</Link>
           </div>
         )}
       </header>

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { takeReturn } from "../util/loginReturn";
 
 // .env로 부터 백엔드 URL 받아오기
 const BACKEND_API_BASE_URL = import.meta.env.VITE_BACKEND_API_BASE_URL;
@@ -31,7 +32,7 @@ function CookiePage() {
                 // Context 로그인 처리
                 login(data.accessToken, data.refreshToken);
 
-                navigate("/", { replace: true });
+                navigate(takeReturn(), { replace: true });
 
             } catch {
                 navigate("/login?error=social", { replace: true });

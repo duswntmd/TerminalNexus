@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { rememberReturn, returnPath } from "../../util/loginReturn";
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import {
@@ -50,7 +51,7 @@ function LoginPage() {
   const { t } = useTranslation();
   const { login } = useAuth();
   const location = useLocation();
-  const from = location.state?.from?.pathname || new URLSearchParams(location.search).get('redirect') || "/";
+  const from = returnPath(location);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -86,6 +87,7 @@ function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
+    rememberReturn(from);
     window.location.href = `/oauth2/authorization/${provider}`;
   };
 

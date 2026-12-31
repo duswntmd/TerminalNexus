@@ -120,11 +120,12 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
         if (Boolean.TRUE.equals(entity.getIsSocial())) dto.setPassword(null);
 
         // 닉네임을 바꿀 때만 규칙 확인 (예전 규칙으로 만든 닉네임은 그대로 둠)
-        if (!entity.getNickname().equals(dto.getNickname())) dto.setNickname(AccountRules.cleanNickname(dto.getNickname()));
+        boolean renamed = !java.util.Objects.equals(entity.getNickname(), dto.getNickname());
+        if (renamed) dto.setNickname(AccountRules.cleanNickname(dto.getNickname()));
         AccountRules.checkEmail(dto.getEmail());
 
         // 닉네임 중복 확인 (기존 닉네임과 다를 경우에만)
-        if (!entity.getNickname().equals(dto.getNickname()) && userRepository.existsByNickname(dto.getNickname())) {
+        if (!java.util.Objects.equals(entity.getNickname(), dto.getNickname()) && userRepository.existsByNickname(dto.getNickname())) {
             throw new IllegalArgumentException("이미 존재하는 닉네임입니다.");
         }
 
@@ -304,7 +305,7 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
                 .orElseThrow(() -> new IllegalArgumentException("해당 회원을 찾을 수 없습니다. ID: " + dto.getId()));
 
         // 닉네임 중복 확인 (기존 닉네임과 다를 경우에만)
-        if (dto.getNickname() != null && !entity.getNickname().equals(dto.getNickname())) {
+        if (dto.getNickname() != null && !dto.getNickname().equals(entity.getNickname())) {
             if (userRepository.existsByNickname(dto.getNickname())) {
                 throw new IllegalArgumentException("이미 존재하는 닉네임입니다: " + dto.getNickname());
             }
@@ -316,6 +317,19 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
             updateDto.setNickname(dto.getNickname());
             updateDto.setEmail(dto.getEmail());
             entity.updateUser(updateDto);
+        }
+
+        // 자기 자신을 잠그거나 관리자에서 내리면 되돌릴 사람이 없을 수 있다
+        boolean self = entity.getUsername().equals(SecurityContextHolder.getContext().getAuthentication().getName());
+        if (self && (Boolean.TRUE.equals(dto.getIsLock()) || dto.getRoleType() != null && dto.getRoleType() != entity.getRoleType())) {
+            throw new IllegalArgumentException("자기 자신을 잠그거나 권한을 바꿀 수 없습니다.");
+        }
+        boolean newPassword = dto.getPassword() != null && !dto.getPassword().isBlank();
+        if (newPassword) AccountRules.checkPassword(dto.getPassword());
+        // 잠금·권한·비밀번호가 바뀌면 지금 로그인된 기기를 모두 끊는다
+        if (newPassword || Boolean.TRUE.equals(dto.getIsLock()) && !Boolean.TRUE.equals(entity.getIsLock())
+                || dto.getRoleType() != null && dto.getRoleType() != entity.getRoleType()) {
+            jwtService.removeRefreshUser(entity.getUsername());
         }
 
         // 비밀번호 재설정 (입력된 경우)

@@ -46,7 +46,7 @@ public class WebSocketEventListener {
             log.info("[{}] 사용자 연결 해제: {}", roomId, username);
 
             // 채팅방에서 사용자 제거
-            chatService.removeUser(roomId, username);
+            if (!chatService.removeUser(roomId, username, event.getSessionId())) return;
 
             // 퇴장 메시지 생성 및 전송
             ChatMessage leaveMessage = ChatMessage.createLeave(username, roomId);

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { fetchOptional } from '../util/fetchUtil';
 import { NAV_GROUPS } from '../nav';
 import { themeable, applyTheme, getThemePref, setThemePref } from '../themeMode';
 import { setLanguage } from '../i18n';
@@ -37,7 +38,7 @@ const Header = () => {
   useEffect(() => { applyTheme(location.pathname, themePref); }, [location.pathname, themePref]);
   const toggleTheme = () => { const next = themePref === 'light' ? 'dark' : 'light'; setThemePref(next); setThemePrefState(next); };
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = user?.role === 'ROLE_ADMIN';
   const [lottoAlerts, setLottoAlerts] = useState(0);
   const [open, setOpen] = useState(null); // 'play' | 'tools' | null (데스크톱 드롭다운)
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -60,19 +61,10 @@ const Header = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [location.pathname, navigate]);
 
-  // 관리자 여부
-  useEffect(() => {
-    if (!isLoggedIn) { setIsAdmin(false); return; }
-    fetch('/api/user', { headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` } })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setIsAdmin(d?.roleType === 'ADMIN'))
-      .catch(() => setIsAdmin(false));
-  }, [isLoggedIn]);
-
   // 로또 결과 알림 수 (토큰이 만료돼도 로그인 페이지로 보내지 않도록 일반 fetch)
   useEffect(() => {
     if (!isLoggedIn) { setLottoAlerts(0); return undefined; }
-    const load = () => fetch('/api/lotto/my/unread', { headers: { Authorization: `Bearer ${localStorage.getItem('accessToken')}` } })
+    const load = () => fetchOptional('/api/lotto/my/unread')
       .then((r) => (r.ok ? r.json() : { count: 0 }))
       .then((d) => setLottoAlerts(d.count || 0))
       .catch(() => {});
@@ -100,7 +92,7 @@ const Header = () => {
   }, [mobileOpen]);
 
   const close = () => { setOpen(null); setMobileOpen(false); };
-  const handleLogout = () => { logout(); setIsAdmin(false); close(); };
+  const handleLogout = () => { logout(); close(); };
   const lang = i18n.language?.startsWith('en') ? 'en' : 'ko';
   const inGroup = (k) => group(k).items.some((i) => location.pathname.startsWith(i.path));
 
@@ -179,7 +171,7 @@ const Header = () => {
             </>
           ) : (
             <>
-              <Link to="/login" className="hd-text-link">{t('header.login')}</Link>
+              <Link to="/login" state={{ from: location }} className="hd-text-link">{t('header.login')}</Link>
               <Link to="/join" className="tn-btn tn-btn-primary hd-join">{t('header.signup')}</Link>
             </>
           )}
@@ -214,7 +206,7 @@ const Header = () => {
                 </>
               ) : (
                 <div className="hd-mobile-account-actions">
-                  <Link to="/login" className="tn-btn tn-btn-ghost" onClick={close}>{t('header.login')}</Link>
+                  <Link to="/login" state={{ from: location }} className="tn-btn tn-btn-ghost" onClick={close}>{t('header.login')}</Link>
                   <Link to="/join" className="tn-btn tn-btn-primary" onClick={close}>{t('header.signup')}</Link>
                 </div>
               )}

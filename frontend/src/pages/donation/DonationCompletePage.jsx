@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { fetchWithAccess } from "../../util/fetchUtil";
+import { fetchWithAccessRaw as fetchWithAccess } from "../../util/fetchUtil";
 import { readRedirect } from "../../lib/payParams";
 
 /**

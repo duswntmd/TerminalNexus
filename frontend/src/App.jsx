@@ -73,6 +73,7 @@ import VisitTracker from './components/VisitTracker';
 import AdminBar from './components/AdminBar';
 import NoticeBar from './components/NoticeBar';
 import KoOnlyNotice from './components/KoOnlyNotice';
+import ErrorBoundary from './components/ErrorBoundary';
 import './App.css'
 
 // ★ AuthContext 초기화 완료 전 빈 화면 방지: loading 동안 스피너를 표시
@@ -86,12 +87,13 @@ const HiddenNoIndex = () => {
 const LearnSync = () => {
   const { user } = useAuth();
   const id = user?.username;
-  useEffect(() => { if (id) pullAndMerge().catch(() => {}); }, [id]);
+  useEffect(() => { if (id) pullAndMerge(id).catch(() => {}); }, [id]);
   return null;
 };
 
 const AppContent = () => {
   const { loading } = useAuth();
+  const { pathname } = useLocation();
 
   // 인증 상태 확인이 끝날 때까지 최소한의 로딩 화면 표시
   if (loading) {
@@ -128,6 +130,7 @@ const AppContent = () => {
       <NoticeBar />
       <KoOnlyNotice />
       <main className="main-content" id="main" tabIndex={-1}>
+        <ErrorBoundary resetKey={pathname}>
         <Suspense fallback={<div className="route-loading" role="status" aria-busy="true" aria-label="Loading" />}>
         <Routes>
           <Route path="/" element={<MainPage />} />
@@ -260,6 +263,7 @@ const AppContent = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
     </div>

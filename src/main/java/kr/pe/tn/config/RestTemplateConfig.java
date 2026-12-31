@@ -12,6 +12,10 @@ public class RestTemplateConfig {
      */
     @Bean
     public RestTemplate restTemplate() {
-        return new RestTemplate();
+        // 시간 제한이 없으면 상대 서버가 멈출 때 요청과 DB 잠금이 끝없이 붙잡힌다
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5_000);
+        factory.setReadTimeout(60_000);
+        return new RestTemplate(factory);
     }
 }

@@ -22,7 +22,13 @@ public final class AccountRules {
     /** 채팅·게시판에서 시스템 메시지나 운영자로 보일 수 있는 이름 */
     private static final List<String> RESERVED = List.of("시스템", "익명", "관리자", "운영자", "운영진", "admin", "administrator", "system", "root", "anonymous", "tnhub", "terminalnexus");
 
+    /** 소셜 회원 아이디(GOOGLE_…, NAVER_…)와 겹치면 그 사람이 소셜 로그인을 못 하게 된다 */
+    private static final Pattern SOCIAL_PREFIX = Pattern.compile("^(google|naver)_.*", Pattern.CASE_INSENSITIVE);
+
     public static void checkUsername(String username) {
+        if (username != null && SOCIAL_PREFIX.matcher(username).matches()) {
+            throw new IllegalArgumentException("google_ 이나 naver_ 로 시작하는 아이디는 쓸 수 없어요.");
+        }
         if (username == null || !USERNAME.matcher(username).matches()) {
             throw new IllegalArgumentException("아이디는 영문·숫자로 시작하는 4~30자(영문, 숫자, _ . @ -)로 정해 주세요.");
         }

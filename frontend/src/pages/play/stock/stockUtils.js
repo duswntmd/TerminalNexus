@@ -1,5 +1,6 @@
 /* 모의 주식 공통 규칙·표시 (서버 StockRules.java 와 동일) */
 import i18n from '../../../i18n';
+import { fetchOptional } from '../../../util/fetchUtil';
 
 export const FEE_RATE = 0.00015; // 수수료 0.015%
 export const TAX_RATE = 0.0018;  // 매도 거래세 0.18%
@@ -64,10 +65,7 @@ export const pct = (r) => `${r > 0 ? '+' : ''}${Number(r).toFixed(2)}%`;
 
 /** 로그인 토큰이 있으면 붙여서 조회 (실패해도 로그인 페이지로 보내지 않음) */
 export const getJson = async (url) => {
-  const token = localStorage.getItem('accessToken');
-  let res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  // 만료된 토큰이면 공개 데이터라도 401 → 토큰 없이 다시 조회
-  if (res.status === 401 && token) res = await fetch(url);
+  const res = await fetchOptional(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 };

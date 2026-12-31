@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import i18n from '../../../i18n';
 import { Client } from '@stomp/stompjs';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 import { createClipPlayer } from '../../../util/youtubePlayer';
 
 // 노래 가사 맞히기 여럿이 하기: 방장이 시작하면 모두 같은 문제를 같은 시각에 듣고 고른다.
@@ -166,10 +166,7 @@ const Room = ({ roomId, me, onExit }) => {
       apply(await res.json());
       ensurePlayer();
       const c = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      c.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        c.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      c.beforeConnect = async () => { c.connectHeaders = await authHeaders(); };
       c.onConnect = async () => {
         c.subscribe(`/topic/lyrics/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);

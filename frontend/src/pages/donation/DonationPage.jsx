@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
-import { fetchWithAccess } from "../../util/fetchUtil";
+import { fetchWithAccessRaw as fetchWithAccess } from "../../util/fetchUtil";
 import { impCode, pgEnabled, pgList, testMode, transferLinks } from "../../lib/donateConfig";
 import { buildPayRequest, payRequestError, pgBase } from "../../lib/payParams";
 
@@ -57,7 +57,7 @@ export default function DonationPage() {
   const handleDonate = async () => {
     if (!isLoggedIn) {
       alert(t('donate.need_login'));
-      navigate("/login");
+      navigate("/login", { state: { from: { pathname: '/donation' } } });
       return;
     }
     if (!finalAmount || finalAmount < 100) {
@@ -93,11 +93,16 @@ export default function DonationPage() {
 
     try {
       // ── Step 1: 백엔드에 사전 등록 (위변조 방지용) ──────────────────────
-      await fetchWithAccess("/api/donation/prepare", {
+      const ready = await fetchWithAccess("/api/donation/prepare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ merchantUid, amount: finalAmount, message }),
       });
+      if (!ready.ok) {
+        alert((await ready.json().catch(() => ({}))).message || t('donate.prepare_fail'));
+        setLoading(false);
+        return;
+      }
 
       // ── Step 2: 포트원 결제창 호출 ──────────────────────────────────────
       const { IMP } = window;

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { authHeaders, fetchOptional } from '../util/fetchUtil';
 import { Client } from '@stomp/stompjs';
 import {
     Container,
@@ -44,6 +45,7 @@ const ChatPage = () => {
     const [historyLoading, setHistoryLoading] = useState(false);
     const messagesEndRef = useRef(null);
     const subscriptionRef = useRef(null);
+    const tabRef = useRef(0); // 다시 연결될 때도 지금 보고 있는 방을 구독하도록
     // 익명 채팅: 내가 보낸 메시지 content를 추적하여 에코 중복 방지
     const pendingAnonMessages = useRef(new Set());
 
@@ -71,26 +73,25 @@ const ChatPage = () => {
         });
 
         // 연결(재연결)마다 최신 AccessToken 전달 → 서버가 사용자 확인 (귓속말 수신에 필요)
-        client.beforeConnect = () => {
-            const token = localStorage.getItem('accessToken');
-            client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-        };
+        client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
 
         client.onConnect = () => {
-            console.log('WebSocket 연결 성공!');
             setConnected(true);
-            subscribeToRoom(client, getRoomId());
+            subscriptionRef.current = null; // 앞 연결의 구독은 끊기면서 사라졌다
+            subscribeToRoom(client, getRoomId(tabRef.current));
             client.subscribe('/user/queue/whisper', (message) => {
                 const whisperMsg = JSON.parse(message.body);
                 setMessages(prev => [...prev, { ...whisperMsg, isWhisper: true }]);
             });
             client.publish({
-                destination: `/app/chat.addUser/${getRoomId()}`,
+                // 입장 알림에는 닉네임이 들어가므로 익명 방을 보고 있어도 전체 방으로만 알린다
+                destination: '/app/chat.addUser/public',
                 body: JSON.stringify({ sender: user.nickname, type: 'JOIN' })
             });
             fetchOnlineUsers();
         };
 
+        client.onWebSocketClose = () => setConnected(false); // 끊긴 동안 보내기를 막아 쓰던 글이 사라지지 않게
         client.onStompError = (frame) => console.error('STOMP 에러:', frame);
         client.activate();
         setStompClient(client);
@@ -100,6 +101,7 @@ const ChatPage = () => {
     }, [user]);
 
     useEffect(() => {
+        tabRef.current = currentTab;
         if (stompClient && connected) {
             setMessages([]);
             subscribeToRoom(stompClient, getRoomId());
@@ -108,8 +110,8 @@ const ChatPage = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [currentTab]);
 
-    const getRoomId = () => {
-        switch (currentTab) {
+    const getRoomId = (tab = currentTab) => {
+        switch (tab) {
             case 0: return 'public';
             case 1: return 'anonymous';
             default: return 'public';
@@ -153,10 +155,7 @@ const ChatPage = () => {
     const fetchChatHistory = async (roomId) => {
         setHistoryLoading(true);
         try {
-            const token = localStorage.getItem('accessToken');
-            const res = await fetch(`${BACKEND_URL}/api/chat/history/${roomId}`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
+            const res = await fetchOptional(`${BACKEND_URL}/api/chat/history/${roomId}`);
             if (res.ok) {
                 const history = await res.json();
                 /**
@@ -179,10 +178,7 @@ const ChatPage = () => {
 
     const fetchOnlineUsers = async () => {
         try {
-            const token = localStorage.getItem('accessToken');
-            const res = await fetch(`${BACKEND_URL}/api/chat/users`, {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
+            const res = await fetchOptional(`${BACKEND_URL}/api/chat/users`);
             if (res.ok) setOnlineUsers(await res.json());
         } catch (error) {
             console.error('온라인 사용자 조회 실패:', error);
@@ -210,7 +206,7 @@ const ChatPage = () => {
         const messageBody = {
             sender: currentTab === 1 ? '익명' : user.nickname,
             senderId: user.username || user.nickname,
-            content: inputMessage,
+            content: trimmedMessage,
             type: 'CHAT',
             roomType: currentTab === 1 ? 'ANONYMOUS' : 'PUBLIC',
             isAnonymous: currentTab === 1,
@@ -218,7 +214,7 @@ const ChatPage = () => {
 
         // 익명 채팅: 서버 에코가 오기 전에 pending Set에 등록 (isMine 판별용)
         if (currentTab === 1) {
-            pendingAnonMessages.current.add(inputMessage);
+            pendingAnonMessages.current.add(trimmedMessage);
         }
 
 
@@ -399,7 +395,7 @@ const ChatPage = () => {
                         >
                             {/* 헤더 */}
                             <Box sx={{ p: 2.5, borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 2 }}>
-                                <Typography sx={{ fontSize: '1rem', fontWeight: 700, color: '#f4f4f5' }}>
+                                <Typography component="h1" sx={{ fontSize: '1rem', fontWeight: 700, color: '#f4f4f5' }}>
                                     {t('chatpage.title')}
                                 </Typography>
                                 <Chip

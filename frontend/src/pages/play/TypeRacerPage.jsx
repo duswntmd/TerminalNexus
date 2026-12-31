@@ -387,7 +387,7 @@ const TypeRacerPage = () => {
                   <button className="tr-go" onClick={begin}>{t('typeracer.again')}</button>
                   {mode === 'ranked' && (isLoggedIn
                     ? <button className="tr-ghostbtn" onClick={submitScore} disabled={submit.busy || submit.done}>{t(submit.busy ? 'typeracer.submitting' : submit.done ? 'typeracer.submitted' : 'typeracer.submit')}</button>
-                    : <Link className="tr-ghostbtn" to="/login">{t('typeracer.login_submit')}</Link>)}
+                    : <Link className="tr-ghostbtn" to="/login" state={{ from: { pathname: '/play/typeracer' } }}>{t('typeracer.login_submit')}</Link>)}
                 </div>
                 {submit.msg && <p className="tr-submit-msg">{submit.msg}</p>}
               </div>

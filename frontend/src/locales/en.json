@@ -1,4 +1,5 @@
 {
+  "crash": {"title":"Something went wrong on this page","desc":"Reloading usually fixes it. The rest of the site still works.","reload":"Reload","home":"Go home"},
   "header": {
     "signup": "Sign Up",
     "login": "Log In",
