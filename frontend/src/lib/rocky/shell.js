@@ -261,7 +261,10 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       if (c === '$') { const [v, n] = expand(i); if (n) { cur += v; has = true; i += n - 1; continue; } }
       if (c === '#' && !has) break;
       const two = line.slice(i, i + 2);
-      if (['&&', '||', '>>', '2>'].includes(two) && !(two === '2>' && has)) { push(); toks.push({ t: 'o', v: two }); i++; continue; }
+      const redirOp = !has && line.slice(i).match(/^(2>>|2>|1>>|1>|&>>|&>)/);
+      if (redirOp) { push(); toks.push({ t: 'o', v: redirOp[1].replace(/^1/, '') }); i += redirOp[1].length - 1; continue; }
+      if (['&&', '||', '>>'].includes(two)) { push(); toks.push({ t: 'o', v: two }); i++; continue; }
+      if (c === '<' && !'<('.includes(line[i + 1] || ' ')) { push(); toks.push({ t: 'o', v: '<' }); continue; }
       if ('|;>'.includes(c)) { push(); toks.push({ t: 'o', v: c }); continue; }
       cur += c; has = true;
     }
@@ -422,9 +425,18 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       else if (items.length) { const segs = []; items.forEach((i, k) => { if (k) segs.push({ t: '  ' }); segs.push(fmt(i[1], i[0])); }); out.push(segs); }
     };
     row(files);
+    if (fl.has('R')) {
+      const deep = (t, n, parts) => {
+        dirs.push([t, n, parts]);
+        if (!canRead(n)) return;
+        Object.keys(n.children).sort().filter((x) => (all || !x.startsWith('.')) && n.children[x].type === 'dir')
+          .forEach((x) => deep(`${t.replace(/\/$/, '')}/${x}`, n.children[x], [...parts, x]));
+      };
+      dirs.splice(0).forEach((x) => deep(...x));
+    }
     dirs.forEach(([t, n, parts], idx) => {
       if (!canRead(n) || !canTraverse(parts)) { err.push(`ls: cannot open directory '${t}': Permission denied`); return; }
-      if (files.length || dirs.length > 1) { if (idx || files.length) out.push(''); out.push(`${t}:`); }
+      if (files.length || dirs.length > 1 || fl.has('R')) { if (idx || files.length) out.push(''); out.push(`${t}:`); }
       let names = Object.keys(n.children).sort();
       if (!all) names = names.filter((x) => !x.startsWith('.'));
       if (fl.has('t')) names.reverse();
@@ -480,8 +492,31 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (fl.has('c')) return R([`${B}${name}`]);
     return R([`${lpad(L, 2)} ${lpad(W, 2)} ${lpad(B, 3)}${name}`]);
   };
-  C.sort = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'sort'); if (r.e) return E(r.e); const hv = (x) => { const m = String(x).trim().match(/^([\d.]+)([KMGT]?)/i); return m ? parseFloat(m[1]) * 1024 ** ' KMGT'.indexOf((m[2] || ' ').toUpperCase()) : 0; };
-    let l = [...r.lines].sort(fl.has('h') ? (x, y) => hv(x) - hv(y) : fl.has('n') ? (x, y) => parseFloat(x) - parseFloat(y) : undefined); if (fl.has('r')) l.reverse(); if (fl.has('u')) l = [...new Set(l)]; return R(l); };
+  // sort: -t 구분자, -k 칸[,칸], n·h·r·u. 같은 값이면 줄 전체로 한 번 더 비교한다(GNU 와 같음)
+  C.sort = (a, stdin) => {
+    let sep = null; let key = null; const left = [];
+    for (let i = 0; i < a.length; i++) {
+      const m = a[i].match(/^-([a-su-zA-Z]*?)([tk])(.*)$/);
+      if (!m || a[i].startsWith('--')) { left.push(a[i]); continue; }
+      if (m[1]) left.push('-' + m[1]);
+      const v = m[3] || a[++i];
+      if (v === undefined) return E(`sort: option requires an argument -- '${m[2]}'`, 2);
+      if (m[2] === 't') { if (v.length !== 1) return E(`sort: multi-character tab '${v}'`, 2); sep = v; continue; }
+      const k = v.match(/^(\d+)([nhr]*)(?:,(\d+)([nhr]*))?$/);
+      if (!k || !+k[1]) return E(`sort: invalid number at field start: invalid count at start of '${v}'`, 2);
+      key = [+k[1], k[3] ? +k[3] : Infinity];
+      if (k[2] || k[4]) left.push('-' + k[2] + (k[4] || ''));
+    }
+    const [fl, f] = flagsOf(left); const r = readInput(f, stdin, 'sort'); if (r.e) return E(r.e, 2);
+    const pick = (x) => { if (!key) return x; const p = sep ? x.split(sep) : x.match(/\s*\S+/g) || []; return p.slice(key[0] - 1, key[1]).join(sep || ''); };
+    const hv = (x) => { const m = String(x).trim().match(/^([\d.]+)([KMGT]?)/i); return m ? parseFloat(m[1]) * 1024 ** ' KMGT'.indexOf((m[2] || ' ').toUpperCase()) : 0; };
+    const raw = (x, y) => (x < y ? -1 : x > y ? 1 : 0);
+    const by = fl.has('h') ? (x, y) => hv(x) - hv(y) : fl.has('n') ? (x, y) => (parseFloat(x) || 0) - (parseFloat(y) || 0) : raw;
+    const dir = fl.has('r') ? -1 : 1;
+    let l = [...r.lines].sort((x, y) => dir * (by(pick(x), pick(y)) || (fl.has('u') ? 0 : raw(x, y))));
+    if (fl.has('u')) l = l.filter((x, i) => !i || by(pick(l[i - 1]), pick(x)) !== 0);
+    return R(l);
+  };
   C.uniq = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'uniq'); if (r.e) return E(r.e); const o = []; r.lines.forEach((x) => { if (o.length && o[o.length - 1][0] === x) o[o.length - 1][1]++; else o.push([x, 1]); }); return R(o.map(([x, c]) => (fl.has('c') ? `${lpad(c, 7)} ${x}` : x))); };
   C.grep = (a, stdin) => {
     const [fl, rest] = flagsOf(a.map((x) => (x === '--color=auto' ? '' : x)).filter(Boolean));
@@ -1270,19 +1305,40 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       const segs = [[]]; toks.forEach((t) => (t.t === 'o' && t.v === '|' ? segs.push([]) : segs[segs.length - 1].push(t)));
       let stdin = here; here = null; let res = R();
       for (let i = 0; i < segs.length; i++) {
-        const seg = segs[i]; const words = []; let redir = null; let errNull = false;
+        const seg = segs[i]; const words = []; let redir = null; let errTo = null; let bad = null;
         for (let k = 0; k < seg.length; k++) {
           const t = seg[k];
-          if (t.t === 'o' && (t.v === '>' || t.v === '>>')) { const nx = seg[++k]; if (!nx || nx.t !== 'w') { S.last = 2; lines.push({ t: "-bash: syntax error near unexpected token `newline'", c: 'err' }); return { lines }; } redir = [t.v, nx.v]; }
-          else if (t.t === 'o' && t.v === '2>') { const nx = seg[++k]; if (nx && nx.v === '/dev/null') errNull = true; else if (nx && nx.v === '&1') errNull = false; }
-          else words.push(t);
+          if (t.t !== 'o') { words.push(t); continue; }
+          const nx = seg[++k];
+          if (!nx || nx.t !== 'w') { S.last = 2; lines.push({ t: "-bash: syntax error near unexpected token `newline'", c: 'err' }); return { lines }; }
+          if (t.v === '<') {
+            const n = getNode(resolve(nx.v));
+            if (nx.v === '/dev/null') stdin = [];
+            else if (!n) bad = bad || `${nx.v}: No such file or directory`;
+            else if (n.type === 'dir') { words.push({ t: 'w', v: nx.v, g: false }); } // 읽기는 명령이 "Is a directory" 로 알려 준다
+            else if (!canRead(n) || !canTraverse(resolve(nx.v))) bad = bad || `${nx.v}: Permission denied`;
+            else stdin = n.content ? n.content.split('\n') : [];
+          } else if (t.v === '2>' || t.v === '2>>') {
+            // 2>&1 은 그 순간 표준 출력이 가는 곳을 따라간다: "> 파일 2>&1" 은 파일로, "2>&1 > 파일" 은 화면(파이프)으로
+            if (nx.v === '&1') errTo = redir || (i < segs.length - 1 ? 'pipe' : null);
+            else errTo = [t.v.slice(1), nx.v];
+          } else if (t.v[0] === '&') { redir = [t.v.slice(1), nx.v]; errTo = redir; }
+          else redir = [t.v, nx.v];
         }
+        if (bad) { lines.push({ t: `-bash: ${bad}`, c: 'err' }); S.last = 1; res = R([], 1); stdin = []; continue; }
+        const errNull = Array.isArray(errTo) && errTo[1] === '/dev/null';
         if (!words.length && !redir) { S.last = 2; lines.push({ t: "-bash: syntax error near unexpected token `|'", c: 'err' }); return { lines }; }
         piping = i < segs.length - 1 || !!redir;
         res = words.length ? runSimple(words, stdin, depth) : R();
         piping = false;
         Object.assign(flags, { clear: res.clear || flags.clear, exit: res.exit || flags.exit, reboot: res.reboot || flags.reboot, ask: res.ask || flags.ask });
         if (res.clear) lines.length = 0;
+        const plain = (l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((s) => s.t).join('') : l.t);
+        if (errTo === 'pipe' || (errTo && errTo === redir)) { res = { ...res, out: [...res.err, ...res.out], err: [] }; }
+        else if (errTo && !errNull) {
+          const e = writeFile(resolve(errTo[1]), res.err.map(plain).join('\n'), errTo[0] === '>>');
+          res = { ...res, err: e ? [`-bash: ${e}`] : [], code: e ? 1 : res.code };
+        }
         const pushErr = () => { if (!errNull) res.err.forEach((l) => lines.push(typeof l === 'string' ? { t: l, c: 'err' } : l)); };
         if (redir || i < segs.length - 1) pushErr();
         if (redir) {

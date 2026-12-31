@@ -26,7 +26,7 @@ const LatestPractice = () => {
     Promise.all([import('../../content/playbooks'), import('../../content/drills')]).then(([{ PLAYBOOKS }, { DRILLS }]) => {
       if (!alive) return;
       const pb = pickVaried(PLAYBOOKS, PB_COUNT).map((p) => ({ key: `pb-${p.slug}`, to: `/playbook/${p.slug}`, kind: 'pb', title: p.title, desc: p.desc, area: `playbook.areas.${p.area}` }));
-      const dr = pickVaried(DRILLS, DR_COUNT).map((d) => ({ key: `dr-${d.slug}`, to: `/drill/${d.slug}`, kind: 'dr', title: d.title, desc: d.desc, area: `drill.areas.${d.area}` }));
+      const dr = pickVaried(DRILLS.filter((d) => d.area !== 'basic'), DR_COUNT).map((d) => ({ key: `dr-${d.slug}`, to: `/drill/${d.slug}`, kind: 'dr', title: d.title, desc: d.desc, area: `drill.areas.${d.area}` }));
       setList([...pb, ...dr]);
     }).catch(() => { if (alive) setList([]); });
     return () => { alive = false; };

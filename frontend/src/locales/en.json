@@ -4308,6 +4308,7 @@
     "area_label": "Area",
     "areas": {
       "all": "All",
+      "basic": "First steps",
       "network": "Network",
       "package": "Packages & repos",
       "disk": "Disk",

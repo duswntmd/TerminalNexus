@@ -2,10 +2,11 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2026-12-24)
+## 지금 상태 (2026-12-31)
 
-- 운영: `main` `a5fa0e2` (2026-12-24 배포). 12-21~12-23 dev 작업 전부 반영 (아래 12-23 dev 줄들과 [CHANGELOG.md](CHANGELOG.md))
-- 이전 배포: `75c7cb7` (2026-12-20)
+- 운영: `main` `76d1caf` (2026-12-31 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
+- 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
+- 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
   - 오목 묘수풀이 150문제(씨앗 20261219, 20261220으로 50개씩 추가), 오목 전략 글(`/rules/omok-strategy`), 체스 체크메이트 패턴 글(`/rules/chess-checkmate-patterns`)

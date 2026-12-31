@@ -287,6 +287,21 @@ for (const d of DRILLS) {
   check(ok(s, "awk -F: '$3>=1000 {print $1}' /etc/passwd").split('\n').includes('tester'), 'awk -F 조건과 칸');
   check(ok(s, "awk -F: '{n++} END {print n}' /etc/passwd") === ok(s, 'wc -l /etc/passwd').trim().split(/\s+/)[0], 'awk END 개수 = wc -l');
   check(ok(s, "echo '3 x' '4 y' | xargs -n2 echo | awk '{s+=$1} END {print s}'") === '7', 'xargs -n2 와 awk 합계');
+  // 리다이렉션: 오류는 2번 길로 나가고, 2>&1 은 적힌 순서대로 따라간다
+  ok(s, "printf 'kim,linux,85\\nlee,linux,92\\nkim,db,100\\n' > /tmp/sc.csv");
+  s.exec('ls /tmp/sc.csv /nofile 2> /tmp/e.txt');
+  check(/No such file/.test(ok(s, 'cat /tmp/e.txt')), '2> 로 오류를 파일에');
+  s.exec('ls /tmp/sc.csv /nofile > /tmp/a.txt 2>&1');
+  check(ok(s, 'wc -l < /tmp/a.txt').trim() === '2', '> 파일 2>&1 은 둘 다 파일로, < 입력');
+  const flow = s.exec('ls /tmp/sc.csv /nofile 2>&1 > /tmp/b.txt');
+  check(/No such file/.test(text(flow.lines)) && ok(s, 'cat /tmp/b.txt') === '/tmp/sc.csv', '2>&1 > 파일 은 오류가 화면에');
+  check(ok(s, 'ls /tmp/sc.csv /nofile 2>&1 | wc -l').trim() === '2', '2>&1 | 는 오류까지 파이프로');
+  bad(s, 'cat < /nofile', /-bash: \/nofile: No such file/, '< 없는 파일');
+  check(ok(s, 'sort -t, -k3 -nr /tmp/sc.csv | head -n 1') === 'kim,db,100', 'sort -t -k -nr');
+  check(ok(s, 'sort -t, -k1,1 -u /tmp/sc.csv').split('\n').length === 2, 'sort -k1,1 -u 는 칸 기준 중복 제거');
+  check(ok(s, "awk -F, '{t+=$3} END {print t/NR}' /tmp/sc.csv") === '92.3333', 'awk 평균');
+  ok(s, 'mkdir -p /tmp/deep/in'); ok(s, 'touch /tmp/deep/in/x');
+  check(/^\/tmp\/deep\/in:$/m.test(ok(s, 'ls -R /tmp/deep')), 'ls -R');
   check(ok(s, 'cut -d: -f1 /etc/passwd | head -1') === 'root', 'cut -d -f');
   check(ok(s, 'echo abcdef | cut -c2-4') === 'bcd', 'cut -c 범위');
   ok(s, 'cp /etc/hosts h2'); ok(s, "echo '192.0.2.10 db01' >> h2");

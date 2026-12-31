@@ -5,11 +5,64 @@
 //   steps: [{ cmd, desc, why?, blanks?: [가릴 부분], alt?: [같은 뜻의 다른 명령], input?: true(여러 줄 입력 중인 줄), out?: [셸 없이 보여 줄 결과] }] }
 // blanks 는 cmd 안에 그대로 있어야 한다. 2단계(빈칸)에서 이 부분만 가린다.
 
-export const DRILL_AREAS = ['network', 'package', 'disk', 'service', 'security', 'storage', 'virt', 'windows', 'dev'];
+export const DRILL_AREAS = ['basic', 'network', 'package', 'disk', 'service', 'security', 'storage', 'virt', 'windows', 'dev'];
 
 const REPO_KEY = 'gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9';
 
 export const DRILLS = [
+  {
+    slug: 'linux-first-steps',
+    date: '2026-12-31',
+    title: '리눅스 첫걸음: 폴더 이동하고 파일 만들고 지우기 (실제 셸)',
+    desc: '리눅스를 처음 치는 분을 위한 연습입니다. 지금 있는 곳을 확인하고, 폴더를 만들어 들어가고, 메모를 쓰고, 복사하고 옮기고 지우는 것까지 해 봅니다. 관리자 권한은 필요 없습니다.',
+    area: 'basic',
+    shell: true,
+    related: { learn: ['linux-first-commands', 'chmod-permissions'], tools: ['chmod'] },
+    steps: [
+      { cmd: 'pwd', desc: '지금 있는 폴더 확인', why: 'print working directory 의 줄임말입니다. 로그인하면 내 홈 폴더(/home/사용자)에서 시작합니다.' },
+      { cmd: 'ls -la', desc: '여기 있는 것 모두 보기 (숨김 포함)', why: '-l 은 자세히, -a 는 점(.)으로 시작하는 숨김 파일까지입니다.', blanks: ['-la'], alt: ['ls -al', 'ls -l -a'] },
+      { cmd: 'mkdir -p report/week1', desc: '폴더 안의 폴더까지 한 번에 만들기', why: '-p 가 없으면 report 가 없을 때 week1 을 만들지 못합니다. 이미 있어도 오류를 내지 않습니다.', blanks: ['-p'] },
+      { cmd: 'cd report/week1', desc: '만든 폴더로 들어가기' },
+      { cmd: 'echo "1주차 정리" > memo.txt', desc: '메모 파일을 새로 쓰기', why: '> 는 파일을 새로 씁니다. 같은 이름이 있으면 있던 내용은 사라집니다.', blanks: ['>'] },
+      { cmd: 'echo "ls, cd, pwd" >> memo.txt', desc: '메모 끝에 한 줄 덧붙이기', why: '>> 는 있던 내용을 두고 끝에 붙입니다.', blanks: ['>>'] },
+      { cmd: 'cat memo.txt', desc: '내용 확인: 두 줄이 보여야 함' },
+      { cmd: 'cp memo.txt memo.bak', desc: '고치기 전에 복사본 만들기', why: '실무에서도 설정 파일을 고치기 전에 이렇게 원본을 남깁니다.' },
+      { cmd: 'mv memo.bak ../old.txt', desc: '이름을 바꾸면서 한 단계 위로 옮기기', why: '.. 은 바로 위 폴더입니다. mv 는 옮기기와 이름 바꾸기를 같이 합니다.', blanks: ['../old.txt'] },
+      { cmd: 'cd ..', desc: '한 단계 위로 이동' },
+      { cmd: 'ls -l', desc: 'old.txt 와 week1 확인', why: '맨 앞 글자가 d 면 폴더, - 면 파일입니다.' },
+      { cmd: 'cp -r week1 week1-copy', desc: '폴더째 복사', why: '폴더는 -r(안의 것까지 모두)을 붙여야 복사됩니다.', blanks: ['-r'] },
+      { cmd: 'rmdir week1-copy', expectFail: true, desc: '빈 폴더만 지우는 명령으로 지워 보기 (실패)', why: 'Directory not empty. 안에 파일이 있으면 rmdir 은 지우지 않습니다. 실수를 막아 주는 셈입니다.' },
+      { cmd: 'rm -r week1-copy', desc: '안의 파일까지 폴더째 지우기', why: 'rm 에는 휴지통이 없습니다. 치기 전에 이름을 한 번 더 봅니다.', blanks: ['-r'] },
+      { cmd: 'find ~ -name "*.txt"', desc: '홈 폴더에서 txt 파일 모두 찾기', why: '~ 는 내 홈 폴더입니다. 어디 뒀는지 잊은 파일을 찾을 때 씁니다.', blanks: ['-name'] },
+      { cmd: 'cd', desc: '홈 폴더로 돌아가기', why: '뒤에 아무것도 안 쓰면 어디서든 홈으로 갑니다.', alt: ['cd ~'] },
+    ],
+  },
+  {
+    slug: 'linux-text-pipeline',
+    date: '2026-12-31',
+    title: '텍스트 다루기 첫걸음: 성적 파일로 grep·cut·sort·파이프 익히기 (실제 셸)',
+    desc: '다섯 줄짜리 성적 파일을 만들어 조건에 맞는 줄 고르기, 개수 세기, 점수순 정렬, 평균 내기를 해 봅니다. 결과와 오류를 파일로 나눠 저장하는 방법까지 익힙니다.',
+    area: 'basic',
+    shell: true,
+    related: { learn: ['linux-pipe-redirection', 'log-analysis-grep-awk'], tools: [] },
+    steps: [
+      { cmd: "printf 'kim,linux,85\\nlee,linux,92\\npark,network,78\\nkim,network,90\\nlee,db,70\\n' > score.csv", desc: '이름,과목,점수 다섯 줄짜리 파일 만들기', why: '\\n 은 줄바꿈입니다. > 로 화면 대신 파일에 씁니다.' },
+      { cmd: 'cat score.csv', desc: '내용 확인' },
+      { cmd: 'wc -l score.csv', desc: '몇 줄인지 세기', blanks: ['-l'] },
+      { cmd: 'grep linux score.csv', desc: 'linux 가 들어간 줄만 고르기' },
+      { cmd: 'grep -v linux score.csv', desc: '반대로 linux 가 없는 줄만', why: '-v 는 조건을 뒤집습니다. 로그에서 필요 없는 줄을 걷어 낼 때 자주 씁니다.', blanks: ['-v'] },
+      { cmd: 'cut -d, -f1 score.csv', desc: '쉼표로 나눠 첫 칸(이름)만', why: '-d 는 나누는 글자, -f 는 몇째 칸인지입니다.', blanks: ['-d,', '-f1'] },
+      { cmd: 'cut -d, -f1 score.csv | sort | uniq -c', desc: '이름마다 몇 번 나오는지 세기', why: 'uniq 는 붙어 있는 같은 줄만 합치므로 앞에서 sort 로 모아 줍니다.', blanks: ['sort', 'uniq -c'] },
+      { cmd: 'sort -t, -k3 -nr score.csv', desc: '점수(셋째 칸)가 높은 순으로 세우기', why: '-t, 는 쉼표로 나누기, -k3 은 셋째 칸 기준, -n 은 숫자로 비교, -r 은 큰 것부터입니다.', blanks: ['-t,', '-k3', '-nr'] },
+      { cmd: 'sort -t, -k3 -nr score.csv | head -n 1', desc: '1등 한 줄만', blanks: ['head -n 1'] },
+      { cmd: "awk -F, '{sum += $3} END {print sum/NR}' score.csv", desc: '평균 점수 내기: 83', why: '줄마다 셋째 칸을 더하고, 끝에서 줄 수(NR)로 나눕니다.', blanks: ['$3', 'NR'] },
+      { cmd: 'grep linux score.csv > linux.csv', desc: '고른 결과를 새 파일로 저장' },
+      { cmd: 'ls linux.csv nofile > out.txt 2> err.txt', expectFail: true, desc: '결과와 오류를 다른 파일로 나누기', why: 'nofile 이 없어서 명령은 실패로 끝나지만 화면은 조용합니다. 정상 결과(1번)와 오류(2번)가 각각 파일로 갔기 때문입니다.', blanks: ['2>'] },
+      { cmd: 'cat err.txt', desc: '오류 파일 확인' },
+      { cmd: 'grep network score.csv | tee net.csv', desc: '화면에도 보여 주고 파일에도 저장', blanks: ['tee'] },
+      { cmd: 'rm out.txt err.txt', desc: '연습 파일 정리', why: '이름을 여러 개 이어 쓰면 한 번에 지웁니다.' },
+    ],
+  },
   {
     slug: 'network-bonding',
     date: '2026-12-22',

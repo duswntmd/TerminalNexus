@@ -3,6 +3,25 @@
 // content-test 가 slug 가 모두 있는지 확인한다
 export const PATHS = [
   {
+    slug: 'linux-beginner',
+    title: '리눅스가 처음이라면 (대학생·비전공자)',
+    desc: '설치 없이 브라우저에서 명령을 쳐 보며 시작합니다. 파일과 폴더, 파이프, 권한, 사용자, 편집기까지 수업과 실습에 필요한 만큼만 순서대로 묶었습니다.',
+    level: '왕초보',
+    steps: [
+      ['learn', 'linux-first-commands', '프롬프트 읽기와 파일·폴더 명령'],
+      ['drill', 'linux-first-steps', '배운 명령을 안내에 따라 끝까지 쳐 보기'],
+      ['learn', 'linux-pipe-redirection', '명령을 이어 쓰고 결과를 저장하기'],
+      ['drill', 'linux-text-pipeline', '성적 파일로 고르고 세고 정렬하기'],
+      ['learn', 'chmod-permissions', '755 와 644 가 무슨 뜻인지'],
+      ['learn', 'linux-user-group-sudo', '사용자·그룹과 관리자 권한'],
+      ['learn', 'vim-survival-guide', '터미널에서 파일 고치고 빠져나오기'],
+      ['learn', 'linux-find-command', '이름·크기·날짜로 파일 찾기'],
+      ['learn', 'linux-process-ps-top-kill', '실행 중인 프로그램 보고 멈추기'],
+      ['drill', 'git-first-push', '과제 코드를 GitHub 에 처음 올리기'],
+      ['drill', 'server-first-check', '이제 서버에 들어가 상태 살펴보기'],
+    ],
+  },
+  {
     slug: 'first-server',
     title: '처음 리눅스 서버를 맡았을 때',
     desc: '인수인계 받은 서버에 처음 들어가서 상태를 보고, 계정·프로세스·포트·서비스·디스크를 손에 익히는 순서입니다.',

@@ -4302,6 +4302,7 @@
     "area_label": "분야",
     "areas": {
       "all": "전체",
+      "basic": "입문",
       "network": "네트워크",
       "package": "패키지·저장소",
       "disk": "디스크",

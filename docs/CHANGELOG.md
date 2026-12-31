@@ -4,6 +4,7 @@
 
 | 날짜 | 커밋 | 내용 |
 |---|---|---|
+| 2026-12-31 | `76d1caf` | 홈 소식 칸에 로또 다시 보이기(세 칸, 메뉴·검색에서는 계속 숨김). 배포 뒤 확인: `/api/health` UP, 홈 세 칸 |
 | 2026-12-30 | `9a24fe4` | 제휴 광고 목록(`content/partners.js`)과 자리 6곳, 광고·제휴 문의 `/partner`, 홈 소식 칸 두 칸 정리와 글쓰기 안내. 배포 뒤 확인: `/api/health` UP, `/partner`, 홈 화면 |
 | 2026-12-30 | `2fa9656` | 학습 글 아래 제휴 광고 한 줄(성적 계산기, 2027-03-31 까지), gradecal 주인 확인 태그. 배포 뒤 확인: `/api/health` UP, 태그와 링크 반영 |
 | 2026-12-27 | `979ff1f` | 실무 명령 연습 5개(디스크 100%·지운 파일, 웹 폴더 이동 뒤 403 과 SELinux, 폐쇄망 chrony 시간 맞추기, HPE ssacli 디스크 교체, 다른 PC 에서 접속 안 됨, 연습 30개), 도구 2종(logrotate 점검기, SELinux 거부 로그 풀이 `/tools/avc`), 학습 글 "접속 오류 문구로 원인 가르기"(44편), 실습 셸 확장(du·gzip·logrotate·ls -Z·chcon·restorecon·httpd 설정·chrony·timedatectl·net-demo), 보안(일반 API 본문 2MB·업로드만 1GB, 업로드 횟수·남은 디스크 확인, 방문 통계 부풀리기 제한) |
