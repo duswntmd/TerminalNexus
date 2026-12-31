@@ -4,13 +4,12 @@ import kr.pe.tn.domain.jwt.service.JwtService;
 import kr.pe.tn.domain.user.dto.CustomOAuth2User;
 import kr.pe.tn.domain.user.dto.UserRequestDTO;
 import kr.pe.tn.domain.user.dto.UserResponseDTO;
-import kr.pe.tn.domain.user.entity.SocialProviderType;
 import kr.pe.tn.domain.user.entity.UserEntity;
 import kr.pe.tn.domain.user.entity.UserRoleType;
+import kr.pe.tn.domain.user.oauth2.SocialProfile;
 import kr.pe.tn.domain.user.repository.UserRepository;
 import kr.pe.tn.domain.learn.LearnProgressRepository;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,13 +21,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class UserService extends DefaultOAuth2UserService implements UserDetailsService {
@@ -115,8 +115,10 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
         }
 
         // 조회
-        UserEntity entity = userRepository.findByUsernameAndIsLockAndIsSocial(dto.getUsername(), false, false)
+        UserEntity entity = userRepository.findByUsernameAndIsLock(dto.getUsername(), false)
                 .orElseThrow(() -> new UsernameNotFoundException(dto.getUsername()));
+        // 소셜 계정은 닉네임·이메일만 바꾼다 (비밀번호가 없다)
+        if (Boolean.TRUE.equals(entity.getIsSocial())) dto.setPassword(null);
 
         // 닉네임을 바꿀 때만 규칙 확인 (예전 규칙으로 만든 닉네임은 그대로 둠)
         if (!entity.getNickname().equals(dto.getNickname())) dto.setNickname(AccountRules.cleanNickname(dto.getNickname()));
@@ -196,78 +198,49 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
     @Override
     public OAuth2User loadUser(OAuth2UserRequest userRequest) throws OAuth2AuthenticationException {
 
-        // 부모 메소드 호출
         OAuth2User oAuth2User = super.loadUser(userRequest);
+        SocialProfile profile = SocialProfile.from(userRequest.getClientRegistration().getRegistrationId(), oAuth2User.getAttributes());
+        UserEntity user = joinOrFindSocial(profile);
 
-        // 데이터
-        Map<String, Object> attributes;
-        List<GrantedAuthority> authorities;
+        return new CustomOAuth2User(oAuth2User.getAttributes(),
+                List.of(new SimpleGrantedAuthority(user.getRoleType().name())), user.getUsername());
+    }
 
-        String username;
-        String role = UserRoleType.USER.name();
-        String email;
-        String nickname;
-
-        // provider 제공자별 데이터 획득
-        String registrationId = userRequest.getClientRegistration().getRegistrationId().toUpperCase();
-        if (registrationId.equals(SocialProviderType.NAVER.name())) {
-
-            attributes = (Map<String, Object>) oAuth2User.getAttributes().get("response");
-            username = registrationId + "_" + attributes.get("id");
-            email = attributes.get("email").toString();
-            nickname = attributes.get("nickname").toString();
-
-        } else if (registrationId.equals(SocialProviderType.GOOGLE.name())) {
-
-            attributes = (Map<String, Object>) oAuth2User.getAttributes();
-            username = registrationId + "_" + attributes.get("sub");
-            email = attributes.get("email").toString();
-            nickname = attributes.get("name").toString();
-
-        } else {
-            throw new OAuth2AuthenticationException("지원하지 않는 소셜 로그인입니다.");
-        }
-
-        // 데이터베이스 조회 -> 존재하면 업데이트, 없으면 신규 가입
-        Optional<UserEntity> entity = userRepository.findByUsernameAndIsSocial(username, true);
-        if (entity.isPresent()) {
-            // role 조회
-            role = entity.get().getRoleType().name();
-
-            // 기존 유저 업데이트
-            UserRequestDTO dto = new UserRequestDTO();
-            dto.setNickname(nickname);
-            dto.setEmail(email);
-            entity.get().updateUser(dto);
-
-            userRepository.save(entity.get());
-        } else {
-            // 신규 유저 추가
-
-            // 닉네임 중복 처리
-            String newNickname = nickname;
-            java.util.Random random = new java.util.Random();
-            while (userRepository.existsByNickname(newNickname)) {
-                newNickname = nickname + "_" + (1000 + random.nextInt(9000));
+    /** 처음이면 가입, 아니면 기존 계정. 다시 로그인해도 사이트에서 바꾼 닉네임·이메일은 덮어쓰지 않는다 */
+    UserEntity joinOrFindSocial(SocialProfile profile) {
+        Optional<UserEntity> found = userRepository.findByUsernameAndIsSocial(profile.username(), true);
+        if (found.isPresent()) {
+            if (Boolean.TRUE.equals(found.get().getIsLock())) {
+                throw new OAuth2AuthenticationException(new OAuth2Error("locked"), "잠긴 계정입니다.");
             }
-
-            UserEntity newUserEntity = UserEntity.builder()
-                    .username(username)
-                    .password("")
-                    .isLock(false)
-                    .isSocial(true)
-                    .socialProviderType(SocialProviderType.valueOf(registrationId))
-                    .roleType(UserRoleType.USER)
-                    .nickname(newNickname)
-                    .email(email)
-                    .build();
-
-            userRepository.save(newUserEntity);
+            return found.get();
         }
+        return userRepository.save(UserEntity.builder()
+                .username(profile.username())
+                .password("")
+                .isLock(false)
+                .isSocial(true)
+                .socialProviderType(profile.provider())
+                .roleType(UserRoleType.USER)
+                .nickname(freeNickname(profile.nickname()))
+                .email(profile.email())
+                .build());
+    }
 
-        authorities = List.of(new SimpleGrantedAuthority(role));
-
-        return new CustomOAuth2User(attributes, authorities, username);
+    /** 소셜 별명도 가입 규칙(운영자 사칭·특수문자 금지)을 지킨다. 못 쓰는 이름이면 "회원1234567" */
+    private String freeNickname(String wanted) {
+        String base;
+        try {
+            base = AccountRules.cleanNickname(wanted);
+        } catch (IllegalArgumentException e) {
+            base = null;
+        }
+        String nickname = base;
+        while (nickname == null || userRepository.existsByNickname(nickname)) {
+            int n = ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000);
+            nickname = base == null || base.length() > 12 ? "회원" + n : base + "_" + n;
+        }
+        return nickname;
     }
 
     // 자체/소셜 유저 정보 조회

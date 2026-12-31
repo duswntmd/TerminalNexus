@@ -86,11 +86,13 @@
 
 ### 소셜 로그인 켜기
 
-2026-12-25 전까지 로그인 버튼과 복귀 주소가 `localhost` 로 고정돼 운영에서 소셜 로그인이 되지 않았습니다. 코드는 고쳤고, 아래는 사용자가 할 일입니다.
+설정은 `application.properties` 와 환경 변수에서만 읽습니다. 비밀값을 코드에 적지 않습니다. 요청 정보는 구글 이메일, 네이버 별명·이메일뿐입니다.
+
+0. 구글·네이버 콘솔에서 Client Secret 을 다시 발급하고 Jenkins 의 `GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_SECRET` 를 새 값으로 바꾼 뒤 배포. 예전 비밀값은 삭제
 
 1. Google Cloud 콘솔 > OAuth 클라이언트 > 승인된 리디렉션 URI 에 `https://tnhub.kr/login/oauth2/code/google` 추가
 2. 네이버 개발자센터 > 내 애플리케이션 > API 설정 > Callback URL 에 `https://tnhub.kr/login/oauth2/code/naver` 추가, 서비스 URL `https://tnhub.kr`
-3. Jenkins 에 `GOOGLE_CLIENT_SECRET`, `NAVER_CLIENT_SECRET` 가 있는지 확인
+3. 구글: 앱을 외부·프로덕션으로 게시(이메일만 요청하므로 민감 범위 심사 대상 아님, 이름·로고 표시는 브랜드 확인). 네이버: 제공 정보에서 별명·이메일만 고르고, 동작을 확인한 뒤 검수 요청
 4. 서버 `/home/ubuntu/.tn_front.env` 에 `VITE_SOCIAL_LOGIN=1` 추가 후 배포
 5. 로그인 화면에서 Google 로 계속하기 → 홈으로 돌아와 로그인돼 있으면 성공
 

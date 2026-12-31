@@ -4,6 +4,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import kr.pe.tn.domain.jwt.service.JwtService;
 import kr.pe.tn.util.JWTUtil;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -46,6 +47,10 @@ public class SocialSuccessHandler implements AuthenticationSuccessHandler {
         refreshCookie.setSecure(request.isSecure());
         refreshCookie.setPath("/");
         refreshCookie.setMaxAge(10); // 10초 (프론트에서 발급 후 바로 헤더 전환 로직 진행 예정)
+
+        // 이후 인증은 JWT 로만 한다. 로그인 과정에 쓴 세션을 남기면 로그아웃해도 세션으로 로그인된 상태가 이어진다
+        HttpSession session = request.getSession(false);
+        if (session != null) session.invalidate();
 
         response.addCookie(refreshCookie);
         response.sendRedirect(redirectUrl);
