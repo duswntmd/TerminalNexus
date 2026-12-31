@@ -12,6 +12,7 @@ import { installSelCtx } from './selctx.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
 import { installSec } from './sec.js';
+import { installScript } from './script.js';
 
 const DEFAULT_TIME = 'Oct 28 09:00';
 const BOOT_EPOCH = Date.UTC(2026, 9, 28, 0, 0, 1); // 09:00:01 KST
@@ -51,6 +52,7 @@ export const HELP = [
   ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon chcon matchpathcon sshd useradd userdel usermod groupadd passwd chage su sudo'],
   ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
+  ['스크립트', 'bash 파일  ./파일  if for while [ ] [[ ]] $(( )) read seq test basename dirname tr'],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
 
@@ -110,6 +112,8 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   S.stack = [{ user: base, cwd: `/home/${base}` }]; // 새 접속은 항상 일반 계정으로 로그인
   let pending = null; // 대화형 질문 콜백
   let piping = false; // 출력이 파이프/파일로 가는지 (ls 한 줄에 하나씩)
+  let pipedOuter = false; // 바깥(스크립트·$( ))의 출력이 파이프/파일로 가는지
+  let script; // 스크립트 해석기 (script.js)
 
   const cur = () => S.stack[S.stack.length - 1];
   const isRoot = () => cur().user === 'root';
@@ -222,35 +226,68 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   }
 
   // ---------- 파서 ----------
-  function tokenize(line) {
+  // line[i] 의 $… 를 값으로: [값, 읽은 글자 수]. $ 로 시작하는 식이 아니면 [null, 0]
+  function expandAt(line, i) {
+    if (line.startsWith('$((', i)) {
+      let depth = 0;
+      for (let k = i + 1; k < line.length; k++) {
+        if (line[k] === '(') depth++;
+        if (line[k] === ')' && --depth === 0) return [String(script.arith(expandText(line.slice(i + 3, k - 1)))), k - i + 1];
+      }
+      return [null, 0];
+    }
+    if (line[i + 1] === '(') {
+      // $(명령): 안쪽을 실행해 출력으로 바꾼다 (괄호 짝·따옴표 고려, 3단계까지)
+      let depth = 0; let qq = null; let end = -1;
+      for (let k = i + 1; k < line.length; k++) {
+        const ch = line[k];
+        if (qq) { if (ch === qq) qq = null; continue; }
+        if (ch === "'" || ch === '"') { qq = ch; continue; }
+        if (ch === '(') depth++;
+        if (ch === ')' && --depth === 0) { end = k; break; }
+      }
+      if (end < 0) return [null, 0];
+      return [substitute(line.slice(i + 2, end)), end - i + 1];
+    }
+    const m = line.slice(i).match(/^\$(?:([?#@*]|\d)|([A-Za-z_]\w*)|\{(#?)(\w+|[?#@*])(?:(:?-)([^}]*))?\})/);
+    if (!m) return [null, 0];
+    let v = envGet(m[1] || m[2] || m[4]);
+    if (m[3]) v = String([...v].length);
+    if (m[5] && v === '') v = expandText(m[6]);
+    return [v, m[0].length];
+  }
+  // 큰따옴표 안처럼 $ 만 펼친다 (heredoc 본문·$(( )) 안)
+  function expandText(s) {
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '\\' && s[i + 1] === '$') { out += '$'; i++; continue; }
+      if (s[i] === '$') { const [v, n] = expandAt(s, i); if (n) { out += v; i += n - 1; continue; } }
+      out += s[i];
+    }
+    return out;
+  }
+  // {a,b} · {1..5} 펼치기
+  function braces(w) {
+    const m = w.match(/^([^{]*)\{([^{}]*)\}(.*)$/s); if (!m) return [w];
+    const r = m[2].match(/^(-?\d+)\.\.(-?\d+)$/); let list;
+    if (r) { const [a, b] = [+r[1], +r[2]]; const wd = /^-?0\d/.test(r[1]) ? r[1].length : 0; list = Array.from({ length: Math.min(Math.abs(b - a) + 1, 1000) }, (_, k) => String(a + (b >= a ? k : -k)).padStart(wd, '0')); }
+    else if (m[2].includes(',')) list = m[2].split(',');
+    else return [w];
+    return list.flatMap((x) => braces(m[1] + x + m[3]));
+  }
+  const expandWords = (toks) => toks.flatMap((t) => (t.g ? braces(t.v).flatMap((w) => glob(w)) : [t.v]));
+  function tokenize(line, noSplit = false) {
     const toks = [];
     let cur = '', q = null, has = false, globOk = true;
     const push = () => { if (has) toks.push({ t: 'w', v: cur, g: globOk }); cur = ''; has = false; globOk = true; };
-    const expand = (i) => {
-      if (line[i + 1] === '(' && line[i + 2] !== '(') {
-        // $(명령): 안쪽을 실행해 출력으로 바꾼다 (괄호 짝·따옴표 고려, 3단계까지)
-        let depth = 0; let qq = null; let end = -1;
-        for (let k = i + 1; k < line.length; k++) {
-          const ch = line[k];
-          if (qq) { if (ch === qq) qq = null; continue; }
-          if (ch === "'" || ch === '"') { qq = ch; continue; }
-          if (ch === '(') depth++;
-          if (ch === ')' && --depth === 0) { end = k; break; }
-        }
-        if (end < 0) return [null, 0];
-        return [substitute(line.slice(i + 2, end)), end - i + 1];
-      }
-      const m = line.slice(i).match(/^\$(\?|\{(\w+)\}|(\w+))/);
-      if (!m) return [null, 0];
-      const name = m[1] === '?' ? '?' : (m[2] || m[3]);
-      return [envGet(name), m[0].length];
-    };
+    const expand = (i) => expandAt(line, i);
     for (let i = 0; i < line.length; i++) {
       const c = line[i];
       if (q === "'") { if (c === "'") q = null; else cur += c; continue; }
       if (q === '"') {
         if (c === '"') q = null;
         else if (c === '\\' && i + 1 < line.length) cur += line[++i];
+        else if (line.startsWith('$@', i)) { script.args().forEach((v, k) => { if (k) { push(); has = true; globOk = false; } cur += v; }); if (!script.args().length && !cur) has = false; i++; }
         else if (c === '$') { const [v, n] = expand(i); if (n) { cur += v; i += n - 1; } else cur += c; }
         else cur += c;
         continue;
@@ -258,7 +295,13 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       if (c === "'" || c === '"') { q = c; has = true; globOk = false; continue; }
       if (c === '\\' && i + 1 < line.length) { cur += line[++i]; has = true; continue; }
       if (c === ' ' || c === '\t') { push(); continue; }
-      if (c === '$') { const [v, n] = expand(i); if (n) { cur += v; has = true; i += n - 1; continue; } }
+      if (c === '$') { const [v, n] = expand(i); if (n) {
+        i += n - 1;
+        // 따옴표 없는 값은 빈칸·줄바꿈에서 여러 낱말로 나뉜다. 대입(a=$b)과 [[ ]] 안은 나누지 않는다
+        if (noSplit || /^\w+=/.test(cur)) { cur += v; has = true; continue; }
+        v.split(/\s+/).forEach((w, k) => { if (k) push(); if (w) { cur += w; has = true; } });
+        continue;
+      } }
       if (c === '#' && !has) break;
       const two = line.slice(i, i + 2);
       const redirOp = !has && line.slice(i).match(/^(2>>|2>|1>>|1>|&>>|&>)/);
@@ -277,12 +320,16 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (substDepth >= 3) return '';
     substDepth++;
     try {
-      const r = run(inner, true, 1);
+      const keep = pipedOuter; pipedOuter = true; let r;
+      try { r = script.runText(inner, 1); } finally { pipedOuter = keep; }
+      if (r.error) return '';
       return r.lines.filter((l) => !(l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err'))
         .map((l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((x) => x.t).join('') : l.t)).join('\n').replace(/\n+$/, '');
     } finally { substDepth--; }
   }
   function envGet(n) {
+    if (n === 'RANDOM') return String(Math.floor(Math.random() * 32768));
+    if (/^(\d+|[#@*])$/.test(n)) return script.param(n);
     const u = cur();
     const map = { HOME: homeOf(u.user), USER: u.user, LOGNAME: u.user, PWD: u.cwd, SHELL: '/bin/bash', HOSTNAME: S.hostname, '?': String(S.last), PATH: '/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin', LANG: 'ko_KR.UTF-8', OLDPWD: S.oldpwd || '' };
     return S.env[n] ?? map[n] ?? '';
@@ -517,6 +564,23 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (fl.has('u')) l = l.filter((x, i) => !i || by(pick(l[i - 1]), pick(x)) !== 0);
     return R(l);
   };
+  C.tr = (a, stdin) => {
+    const [fl, sets] = flagsOf(a);
+    const CLS = { upper: 'A-Z', lower: 'a-z', digit: '0-9', space: ' \t\n', alpha: 'A-Za-z', alnum: 'A-Za-z0-9' };
+    const list = (s) => [...s.replace(/\[:(\w+):\]/g, (m0, k) => CLS[k] ?? m0).replace(/\\n/g, '\n').replace(/\\t/g, '\t')
+      .replace(/([^\n])-([^\n])/g, (m0, x, y) => (x <= y ? Array.from({ length: y.charCodeAt(0) - x.charCodeAt(0) + 1 }, (_, k) => String.fromCharCode(x.charCodeAt(0) + k)).join('') : m0))];
+    if (!sets.length) return E('tr: missing operand');
+    if (sets.length < 2 && !fl.has('d') && !fl.has('s')) return E(`tr: missing operand after '${sets[0]}'\nTwo strings must be given when translating.`);
+    const from = list(sets[0]); const to = sets[1] !== undefined ? list(sets[1]) : null;
+    const has = (c) => from.includes(c) !== fl.has('c');
+    let s = (stdin || []).map((l) => l + '\n').join('');
+    if (fl.has('d')) s = [...s].filter((c) => !has(c)).join('');
+    else if (to) s = [...s].map((c) => (has(c) ? (fl.has('c') ? to[to.length - 1] : to[Math.min(from.indexOf(c), to.length - 1)]) : c)).join('');
+    if (fl.has('s')) { const sq = to || from; s = [...s].filter((c, i, arr) => !(i && arr[i - 1] === c && sq.includes(c))).join(''); }
+    if (!s) return R();
+    const open = !s.endsWith('\n');
+    return R(s.replace(/\n$/, '').split('\n'), 0, { noNl: open });
+  };
   C.uniq = (a, stdin) => { const [fl, f] = flagsOf(a); const r = readInput(f, stdin, 'uniq'); if (r.e) return E(r.e); const o = []; r.lines.forEach((x) => { if (o.length && o[o.length - 1][0] === x) o[o.length - 1][1]++; else o.push([x, 1]); }); return R(o.map(([x, c]) => (fl.has('c') ? `${lpad(c, 7)} ${x}` : x))); };
   C.grep = (a, stdin) => {
     const [fl, rest] = flagsOf(a.map((x) => (x === '--color=auto' ? '' : x)).filter(Boolean));
@@ -665,6 +729,18 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     return { out: [], err, code: err.length ? 1 : 0 };
   };
   C.stat = (a) => {
+    const fi = a.findIndex((x) => x === '-c' || x.startsWith('--format='));
+    if (fi >= 0) { // stat -c "%a %U %n" 파일…
+      const long = a[fi] !== '-c'; const fmt = long ? a[fi].slice(9) : a[fi + 1]; const files = a.filter((_, i) => i !== fi && (long || i !== fi + 1));
+      if (fmt === undefined || !files.length) return E('stat: missing operand');
+      const out = []; const err = [];
+      files.forEach((p) => {
+        const n = getNode(resolve(p)); if (!n) { err.push(`stat: cannot statx '${p}': No such file or directory`); return; }
+        const v = { a: String(+n.mode), A: modeStr(n).slice(0, 10), U: n.owner, G: n.group || n.owner, n: p, s: String(sizeOf(n)), F: n.type === 'dir' ? 'directory' : n.type === 'link' ? 'symbolic link' : 'regular file', '%': '%' };
+        out.push(fmt.replace(/%([aAUGnsF%])/g, (m0, k) => v[k]));
+      });
+      return { out, err, code: err.length ? 1 : 0 };
+    }
     const p = a[0]; if (!p) return E('stat: missing operand');
     const n = getNode(resolve(p)); if (!n) return E(`stat: cannot statx '${p}': No such file or directory`);
     const u = userInfo(n.owner) || { uid: 0 };
@@ -1240,21 +1316,25 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   };
   C['tn-reset'] = () => ({ out: [], err: [], code: 0, ask: { prompt: '모든 파일·설정을 처음 상태로 되돌릴까요? [y/N]: ', handle: (x) => { if (!/^y/i.test(x)) return E('취소했어요.'); S = fresh(); syncPasswd(); return R(['초기화했어요.'], 0, { clear: true, reboot: true }); } } });
 
-  function runScript(path, depth) {
+  function runScript(path, depth, args = [], sourced = false) {
     const parts = resolve(path); const n = getNode(parts);
     if (!n) return E(`-bash: ${path}: No such file or directory`, 127);
     if (n.type === 'dir') return E(`-bash: ${path}: Is a directory`, 126);
     if (!canRead(n)) return E(`-bash: ${path}: Permission denied`, 126);
     if (depth > 3) return E('-bash: 재귀 실행은 3단계까지만 돼요');
-    const out = []; let code = 0;
-    for (const line of n.content.split('\n')) {
-      if (!line.trim() || line.trim().startsWith('#')) continue;
-      const r = run(line, true, depth + 1);
-      r.lines.forEach((l) => out.push(l)); code = S.last;
-      if (r.exit) break;
-    }
-    return { out, err: [], code };
+    const catching = piping; const keep = pipedOuter; pipedOuter = pipedOuter || piping;
+    let r; try { r = script.runFile(path, n.content, args, depth, sourced); } finally { pipedOuter = keep; }
+    const isErr = (l) => l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err';
+    const extra = { clear: r.clear, reboot: r.reboot, noNl: r.noNl };
+    // 화면으로 나갈 때는 결과와 오류의 순서를 지키고, 파일·파이프로 나갈 때는 두 갈래로 나눈다
+    if (!catching && !splitErr) return { out: r.lines, err: [], code: S.last, ...extra };
+    return { out: r.lines.filter((l) => !isErr(l)), err: r.lines.filter(isErr), code: S.last, ...extra };
   }
+
+  const canWrite = (n) => isRoot() || !!(+n.mode.slice(-3)[n.owner === cur().user ? 0 : 2] & 2);
+  script = installScript({ S, C, R, E, run, tokenize, expandWords, expandText, envGet, getNode, resolve, canRead, canWrite, modeStr,
+    plain: (l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((s) => s.t).join('') : l.t) });
+  let splitErr = false;
 
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
@@ -1273,15 +1353,16 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     if (toks[0] && S.aliases[toks[0].v]) toks = [...tokenize(S.aliases[toks[0].v]).toks.filter((t) => t.t === 'w'), ...toks.slice(1)];
     if (!toks.length) return R();
     const cmd = toks[0].v;
-    const args = toks.slice(1).flatMap((t) => (t.g ? glob(t.v) : [t.v]));
-    if (/^\w+=/.test(cmd) && !args.length) { const m = cmd.match(/^(\w+)=(.*)$/); S.env[m[1]] = m[2]; return R(); }
+    const args = expandWords(toks.slice(1));
+    if (/^\w+=/.test(cmd) && !args.length) { const m = cmd.match(/^(\w+)=([\s\S]*)$/); S.env[m[1]] = m[2]; return R(); }
     if (cmd.includes('/')) {
       const n = getNode(resolve(cmd));
       if (n && n.type === 'file' && !/x/.test(modeStr(n).slice(1, 10))) return E(`-bash: ${cmd}: Permission denied`, 126);
-      return runScript(cmd, depth);
+      return runScript(cmd, depth, args);
     }
-    if ((cmd === 'bash' || cmd === 'sh') && args[0] === '-c') { const r = run(args[1] || '', true, depth + 1); return { out: r.lines, err: [], code: S.last }; }
-    if ((cmd === 'bash' || cmd === 'sh' || cmd === 'source' || cmd === '.') && args[0]) return runScript(args[0], depth);
+    if ((cmd === 'bash' || cmd === 'sh') && args[0] === '-c') { const r = script.runFile('bash', args[1] || '', args.slice(3), depth, false); return { out: r.lines, err: [], code: S.last }; }
+    if ((cmd === 'bash' || cmd === 'sh') && args[0] === '-n' && args[1]) { const n = getNode(resolve(args[1])); if (!n) return E(`bash: ${args[1]}: No such file or directory`, 127); const e = script.check(n.content || ''); return e ? E(`${args[1]}: line ${e.line}: ${e.error}`, 2) : R(); }
+    if ((cmd === 'bash' || cmd === 'sh' || cmd === 'source' || cmd === '.') && args[0]) return runScript(args[0], depth, args.slice(1), cmd === 'source' || cmd === '.');
     if (cmd === 'bash' || cmd === 'sh') return R([{ t: '(새 셸 대신 현재 셸을 계속 사용해요)', c: 'dim' }]);
     if (CMD_PKG[cmd] && !installed(CMD_PKG[cmd])) return E(`-bash: ${cmd}: command not found`, 127);
     const fn = Object.prototype.hasOwnProperty.call(C, cmd) ? C[cmd] : null;
@@ -1292,7 +1373,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   function run(line, nested = false, depth = 0, here = null) {
     const tk = tokenize(line);
     if (tk.error) { S.last = 2; return { lines: [{ t: `-bash: ${tk.error}`, c: 'err' }] }; }
-    const lines = []; const flags = {};
+    const lines = []; const flags = {}; let noNl = false;
     // && || ; 로 분리
     const chain = []; let curList = []; let op = ';';
     tk.toks.forEach((t) => { if (t.t === 'o' && ['&&', '||', ';'].includes(t.v)) { chain.push([op, curList]); curList = []; op = t.v; } else curList.push(t); });
@@ -1328,9 +1409,9 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
         if (bad) { lines.push({ t: `-bash: ${bad}`, c: 'err' }); S.last = 1; res = R([], 1); stdin = []; continue; }
         const errNull = Array.isArray(errTo) && errTo[1] === '/dev/null';
         if (!words.length && !redir) { S.last = 2; lines.push({ t: "-bash: syntax error near unexpected token `|'", c: 'err' }); return { lines }; }
-        piping = i < segs.length - 1 || !!redir;
+        piping = i < segs.length - 1 || !!redir || pipedOuter; splitErr = !!errTo;
         res = words.length ? runSimple(words, stdin, depth) : R();
-        piping = false;
+        piping = false; splitErr = false;
         Object.assign(flags, { clear: res.clear || flags.clear, exit: res.exit || flags.exit, reboot: res.reboot || flags.reboot, ask: res.ask || flags.ask });
         if (res.clear) lines.length = 0;
         const plain = (l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((s) => s.t).join('') : l.t);
@@ -1349,13 +1430,25 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
           stdin = [];
         } else if (i < segs.length - 1) {
           stdin = res.out.map((l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((s) => s.t).join('') : l.t));
-        } else { res.out.forEach((l) => lines.push(l)); pushErr(); }
+        } else { res.out.forEach((l) => lines.push(l)); pushErr(); noNl = !!res.noNl; }
       }
       S.last = res.code;
       if (flags.exit || flags.ask) break;
     }
     void nested;
-    return { lines, ...flags };
+    return { lines, noNl, ...flags };
+  }
+
+  // 입력 한 줄. if·for 처럼 아직 끝나지 않은 문장이면 > 로 다음 줄을 더 받는다
+  function runInput(text) {
+    const r = script.runText(text);
+    if (r.error && r.incomplete) {
+      const ask = { prompt: '> ', handle: (l) => { const n = runInput(`${text}\n${l}`); return { out: n.lines, err: [], code: S.last, ask: n.ask, clear: n.clear, exit: n.exit, reboot: n.reboot }; } };
+      pending = ask; return { lines: [], ask };
+    }
+    if (r.error) { S.last = 2; return { lines: [{ t: `-bash: ${r.error}${/matching .["']/.test(r.error) ? ' (따옴표가 닫히지 않았어요)' : ''}`, c: 'err' }] }; }
+    if (r.ask) pending = r.ask;
+    return r;
   }
 
   // ---------- 공개 API ----------
@@ -1366,6 +1459,8 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
       const dir = c.cwd === h ? '~' : c.cwd === '/' ? '/' : c.cwd.split('/').pop();
       return `[${c.user}@${S.hostname} ${dir}]${c.user === 'root' ? '#' : '$'} `;
     },
+    isPending() { return !!pending; },
+    cancel() { pending = null; S.last = 130; }, // Ctrl+C
     isMasked() { return !!(pending && pending.mask); },
     isRoot,
     exec(input) {
@@ -1386,15 +1481,13 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
         const body = []; const quoted = !!hd[2]; const cmd = (hd[1] + ' ' + hd[4]).trim();
         const ask = { prompt: '> ', handle: (l) => {
           if (l.replace(/^\t+/, '') === hd[3]) { const r = run(cmd, false, 0, body); return { out: r.lines, err: [], code: S.last, ask: r.ask, clear: r.clear }; }
-          body.push(quoted ? l : l.replace(/\$(\{(\w+)\}|(\w+))/g, (m0, m1, a1, b1) => envGet(a1 || b1)));
+          body.push(quoted ? l : expandText(l));
           return { out: [], err: [], code: 0, ask };
         } };
         pending = ask;
         return { lines: [] };
       }
-      const r = run(line);
-      if (r.ask) pending = r.ask;
-      return r;
+      return runInput(line);
     },
     complete(input) {
       const m = input.match(/^(.*?)([^\s]*)$/); const before = m[1]; const word = m[2];
