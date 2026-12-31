@@ -392,6 +392,7 @@ public class StockService {
         List<StockDTO.CandleResponse> out = rows.stream().map(c -> StockDTO.CandleResponse.builder()
                 .time(c.getStartTime()).open(c.getOpen()).high(c.getHigh()).low(c.getLow()).close(c.getClose()).volume(c.getVolume())
                 .build()).collect(Collectors.toCollection(ArrayList::new));
+        mergeSameTime(out); // 서버가 같은 분 안에 다시 켜지면 같은 시각의 봉이 둘 생긴다
 
         // 진행 중인 봉
         if (daily) {
@@ -404,7 +405,19 @@ public class StockService {
                         .open(cb.open).high(cb.high).low(cb.low).close(cb.close).volume(cb.volume).build());
             }
         }
+        mergeSameTime(out);
         return out;
+    }
+
+    /** 시각이 같은 이웃 봉을 하나로 합친다 (차트는 같은 시각이 두 번 오면 오류로 멈춘다) */
+    static void mergeSameTime(List<StockDTO.CandleResponse> list) {
+        for (int i = list.size() - 1; i > 0; i--) {
+            StockDTO.CandleResponse a = list.get(i - 1), b = list.get(i);
+            if (a.getTime() != b.getTime()) continue;
+            list.set(i - 1, StockDTO.CandleResponse.builder().time(a.getTime()).open(a.getOpen()).high(Math.max(a.getHigh(), b.getHigh()))
+                    .low(Math.min(a.getLow(), b.getLow())).close(b.getClose()).volume(a.getVolume() + b.getVolume()).build());
+            list.remove(i);
+        }
     }
 
     public List<StockDTO.TickResponse> getRecentTicks(String ticker) {

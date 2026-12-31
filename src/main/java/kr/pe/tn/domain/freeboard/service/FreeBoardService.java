@@ -24,7 +24,6 @@ import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
@@ -43,6 +42,7 @@ public class FreeBoardService {
     private final FreeBoardLikeRepository freeBoardLikeRepository;
     private final FreeBoardDislikeRepository freeBoardDislikeRepository;
     private final kr.pe.tn.domain.freeboard.repository.FreeBoardCommentRepository commentRepository;
+    private final jakarta.persistence.EntityManager em;
 
     static final int TITLE_MAX = 200;      // free_board.title 길이
     static final int CONTENT_MAX = 20000;  // 본문 (TEXT 열 64KB 안, 한글 기준 여유)
@@ -56,6 +56,42 @@ public class FreeBoardService {
         if (content.isBlank()) throw new IllegalArgumentException("내용을 입력해 주세요.");
         if (content.length() > CONTENT_MAX) throw new IllegalArgumentException("내용은 " + CONTENT_MAX + "자까지 쓸 수 있어요.");
         return title;
+    }
+
+    /**
+     * 첨부 정보는 브라우저가 보내므로 믿지 않는다. 업로드 API 가 만든 모양이고 실제로 있으며 아직 아무 글에도 붙지 않은 파일만 받는다.
+     * (남의 파일을 내 글에 붙인 뒤 글을 지우면 그 파일이 지워지고, 폴더 이름에 ../ 를 넣으면 업로드 폴더 밖을 건드린다)
+     */
+    private void checkFile(kr.pe.tn.domain.freeboard.dto.UploadResultDTO f) {
+        boolean shape = attachmentShapeOk(f.getFolderPath(), f.getUuid(), f.getFileName());
+        if (!shape || !storedPath(f.getFolderPath(), f.getUuid(), f.getFileName()).toFile().isFile()) {
+            throw new IllegalArgumentException("첨부 파일을 찾을 수 없어요. 다시 올려 주세요.");
+        }
+        long used = em.createQuery("select count(x) from FreeBoardFile x where x.uuid = :u", Long.class).setParameter("u", f.getUuid()).getSingleResult();
+        if (used > 0) throw new IllegalArgumentException("이미 다른 글에 붙은 파일이에요.");
+    }
+
+    static boolean attachmentShapeOk(String folder, String uuid, String name) {
+        return folder != null && folder.matches("\\d{4}/\\d{2}/\\d{2}")
+                && uuid != null && uuid.matches("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+                && name != null && !name.isBlank() && name.length() <= 255 && !name.contains("/") && !name.contains("\\") && name.indexOf('\0') < 0;
+    }
+
+    private Path storedPath(String folder, String uuid, String name) {
+        return Paths.get(uploadPath, folder, uuid + "_" + name);
+    }
+
+    /** 글에서 떨어진 첨부의 실제 파일 지우기 (예전에 잘못 저장된 정보는 건너뜀) */
+    public void deleteStoredFiles(java.util.Collection<kr.pe.tn.domain.freeboard.entity.FreeBoardFile> files) {
+        for (var f : files) {
+            if (!attachmentShapeOk(f.getPath(), f.getUuid(), f.getOriginalName())) continue;
+            try {
+                java.nio.file.Files.deleteIfExists(storedPath(f.getPath(), f.getUuid(), f.getOriginalName()));
+                java.nio.file.Files.deleteIfExists(storedPath(f.getPath(), "s_" + f.getUuid(), f.getOriginalName())); // 썸네일
+            } catch (Exception e) {
+                log.error("Failed to delete file: {}", f.getOriginalName(), e);
+            }
+        }
     }
 
     // 등록
@@ -73,20 +109,7 @@ public class FreeBoardService {
                 .user(user)
                 .build();
 
-        if (requestDTO.getFileDTOs() != null) {
-            requestDTO.getFileDTOs().forEach(fileDTO -> {
-                kr.pe.tn.domain.freeboard.entity.FreeBoardFile boardFile = kr.pe.tn.domain.freeboard.entity.FreeBoardFile
-                        .builder()
-                        .uuid(fileDTO.getUuid())
-                        .originalName(fileDTO.getFileName())
-                        .path(fileDTO.getFolderPath())
-                        .type(fileDTO.getType())
-                        .youtubeUrl(fileDTO.getYoutubeUrl())
-                        .freeBoard(freeBoard)
-                        .build();
-                freeBoard.addFile(boardFile);
-            });
-        }
+        attach(freeBoard, requestDTO);
 
         return freeBoardRepository.save(freeBoard).getId();
     }
@@ -131,6 +154,16 @@ public class FreeBoardService {
         return response;
     }
 
+    private void attach(FreeBoard freeBoard, FreeBoardDTO.Request req) {
+        if (req.getFileDTOs() == null) return;
+        if (req.getFileDTOs().size() > 30) throw new IllegalArgumentException("파일은 30개까지 붙일 수 있어요.");
+        for (var f : req.getFileDTOs()) {
+            checkFile(f);
+            freeBoard.addFile(kr.pe.tn.domain.freeboard.entity.FreeBoardFile.builder().uuid(f.getUuid()).originalName(f.getFileName())
+                    .path(f.getFolderPath()).type(f.getType()).youtubeUrl(null).freeBoard(freeBoard).build());
+        }
+    }
+
     // 수정
     @Transactional
     public Long modify(Long id, FreeBoardDTO.Request requestDTO) {
@@ -152,24 +185,13 @@ public class FreeBoardService {
 
         // 삭제할 파일 처리
         if (requestDTO.getDeletedFileIds() != null && !requestDTO.getDeletedFileIds().isEmpty()) {
-            freeBoard.getFiles().removeIf(file -> requestDTO.getDeletedFileIds().contains(file.getUuid()));
+            var gone = freeBoard.getFiles().stream().filter(file -> requestDTO.getDeletedFileIds().contains(file.getUuid())).toList();
+            freeBoard.getFiles().removeAll(gone);
+            deleteStoredFiles(gone);
         }
 
         // 새로운 파일 추가
-        if (requestDTO.getFileDTOs() != null) {
-            requestDTO.getFileDTOs().forEach(fileDTO -> {
-                kr.pe.tn.domain.freeboard.entity.FreeBoardFile boardFile = kr.pe.tn.domain.freeboard.entity.FreeBoardFile
-                        .builder()
-                        .uuid(fileDTO.getUuid())
-                        .originalName(fileDTO.getFileName())
-                        .path(fileDTO.getFolderPath())
-                        .type(fileDTO.getType())
-                        .youtubeUrl(fileDTO.getYoutubeUrl())
-                        .freeBoard(freeBoard)
-                        .build();
-                freeBoard.addFile(boardFile);
-            });
-        }
+        attach(freeBoard, requestDTO);
 
         // modDate 수동 업데이트
         freeBoard.updateModifiedDate();
@@ -198,33 +220,7 @@ public class FreeBoardService {
 
         // Hard Delete: cascade로 인해 댓글, 파일, 좋아요, 싫어요 모두 자동 삭제
         // 파일의 경우 물리적 파일도 삭제 필요
-        if (freeBoard.getFiles() != null && !freeBoard.getFiles().isEmpty()) {
-            freeBoard.getFiles().forEach(file -> {
-                try {
-                    String folderPath = file.getPath();
-                    String uuid = file.getUuid();
-                    String fileName = file.getOriginalName();
-
-                    Path filePath = Paths.get(uploadPath, folderPath, uuid + "_" + fileName);
-                    File targetFile = filePath.toFile();
-
-                    if (targetFile.exists()) {
-                        targetFile.delete();
-                        log.info("Deleted file: {}", targetFile.getAbsolutePath());
-                    }
-
-                    // 썸네일이 있다면 삭제 (Optional)
-                    Path thumbnailPath = Paths.get(uploadPath, folderPath, "s_" + uuid + "_" + fileName);
-                    File thumbnailFile = thumbnailPath.toFile();
-                    if (thumbnailFile.exists()) {
-                        thumbnailFile.delete();
-                    }
-
-                } catch (Exception e) {
-                    log.error("Failed to delete file: {}", file.getOriginalName(), e);
-                }
-            });
-        }
+        deleteStoredFiles(freeBoard.getFiles());
 
         freeBoardRepository.delete(freeBoard);
     }

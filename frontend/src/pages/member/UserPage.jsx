@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { fetchWithAccess } from "../../util/fetchUtil";
+import { fetchWithAccess, fetchWithAccessRaw } from "../../util/fetchUtil";
+import { clearLearnLocal } from "../../lib/learnSync";
 import { useAuth } from "../../context/AuthContext";
 import { useTranslation } from 'react-i18next';
 import { Helmet } from 'react-helmet-async';
@@ -36,7 +37,7 @@ function UserPage() {
   const [userInfo, setUserInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const { logout } = useAuth();
+  const { logout, refreshUser } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -64,6 +65,7 @@ function UserPage() {
 
   const toggleEdit = () => {
     setIsEditing(!isEditing);
+    setError('');
     if (!isEditing && userInfo) {
       setEditForm({ nickname: userInfo.nickname || '', email: userInfo.email || '', currentPassword: '', password: '', confirmPassword: '' });
     }
@@ -71,6 +73,7 @@ function UserPage() {
 
   const handleUpdate = async () => {
     if (!userInfo) return;
+    setError('');
     const hasPasswordInput = editForm.currentPassword || editForm.password || editForm.confirmPassword;
     if (hasPasswordInput) {
       if (!editForm.currentPassword || !editForm.password || !editForm.confirmPassword) {
@@ -81,7 +84,6 @@ function UserPage() {
       }
     }
     try {
-      const token = localStorage.getItem("accessToken");
       const body = {
         username: userInfo.username,
         nickname: editForm.nickname,
@@ -89,15 +91,16 @@ function UserPage() {
         password: editForm.password,
         currentPassword: editForm.currentPassword
       };
-      const res = await fetch(`${BACKEND_API_BASE_URL}/api/user`, {
+      const res = await fetchWithAccessRaw(`${BACKEND_API_BASE_URL}/api/user`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       if (res.ok) {
         if (body.password) { alert(t('user.pw_changed_relogin')); logout(); navigate('/login'); return; }
         alert("회원 정보가 수정되었습니다.");
-        setUserInfo({ ...userInfo, nickname: editForm.nickname, email: editForm.email });
+        setUserInfo({ ...userInfo, nickname: editForm.nickname.trim(), email: editForm.email });
+        refreshUser(); // 채팅·메뉴에도 바뀐 닉네임이 바로 보이게
         setIsEditing(false);
         setError("");
       } else {
@@ -113,14 +116,14 @@ function UserPage() {
     if (!userInfo) return;
     if (!userInfo.social && !withdrawPw) { setError(t('user.withdraw_pw_need')); return; }
     if (!confirm(t('user.withdraw_confirm'))) return;
+    setError('');
     try {
-      const token = localStorage.getItem("accessToken");
-      const res = await fetch(`${BACKEND_API_BASE_URL}/api/user`, {
+      const res = await fetchWithAccessRaw(`${BACKEND_API_BASE_URL}/api/user`, {
         method: 'DELETE',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: userInfo.username, currentPassword: withdrawPw }),
       });
-      if (res.ok) { alert(t('user.withdraw_success')); logout(); navigate('/'); }
+      if (res.ok) { clearLearnLocal(); alert(t('user.withdraw_success')); logout(); window.location.replace('/'); } // 화면을 새로 열어, 로그인이 필요한 이 화면이 로그인 창으로 보내지 않게
       else {
         const errData = await res.json().catch(() => ({}));
         setError(errData.message || `${t('user.withdraw_fail')} (${res.status})`);
@@ -153,7 +156,7 @@ function UserPage() {
           {/* 헤더 */}
           <Box mb={6}>
             <Typography
-              variant="h3" fontWeight={800}
+              component="h1" variant="h3" fontWeight={800}
               sx={{ color: 'var(--tn-text)', letterSpacing: '-1.5px', fontSize: { xs: '2rem', md: '2.6rem' } }}
             >
               {t('user.title')}
@@ -170,7 +173,7 @@ function UserPage() {
             </Box>
           )}
 
-          {!error && userInfo && (
+          {userInfo && (
             <Box
               sx={{
                 p: { xs: 3, md: 4 }, borderRadius: '20px',

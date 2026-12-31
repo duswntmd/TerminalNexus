@@ -28,6 +28,11 @@ public class ForgeRecordService {
     @Transactional
     public ForgeRecordResponseDTO saveRecord(String username, String nickname,
                                               ForgeRecordRequestDTO dto) {
+        if (dto.getMaxLevel() < 0 || dto.getMaxLevel() > 1000 || dto.getTotalTries() < 0 || dto.getTotalSuccess() < 0 || dto.getTotalSuccess() > dto.getTotalTries()
+                || tooLong(dto.getWeaponName(), 100) || tooLong(dto.getGrade(), 20) || tooLong(dto.getPotentialGrade(), 20)
+                || dto.getPotentialOptions() != null && tooLong(String.join("|", dto.getPotentialOptions()), 500)) {
+            throw new IllegalArgumentException("강화 기록이 올바르지 않습니다.");
+        }
         Optional<ForgeRecordEntity> existing = forgeRecordRepository.findByUsername(username);
 
         String optsStr = dto.getPotentialOptions() != null ? String.join("|", dto.getPotentialOptions()) : null;
@@ -64,6 +69,10 @@ public class ForgeRecordService {
             log.info("[FORGE] 기록 최초 저장: {} → +{}", username, dto.getMaxLevel());
             return ForgeRecordResponseDTO.from(entity);
         }
+    }
+
+    private static boolean tooLong(String s, int max) {
+        return s != null && s.length() > max;
     }
 
     /** 상위 20명 랭킹 조회 */

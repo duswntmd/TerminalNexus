@@ -8,6 +8,9 @@ import kr.pe.tn.domain.jwt.dto.RefreshRequestDTO;
 import kr.pe.tn.domain.jwt.entity.RefreshEntity;
 import kr.pe.tn.domain.jwt.repository.RefreshRepository;
 import kr.pe.tn.util.JWTUtil;
+import kr.pe.tn.domain.user.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,9 +18,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class JwtService {
 
     private final RefreshRepository refreshRepository;
+    private final UserRepository userRepository;
 
-    public JwtService(RefreshRepository refreshRepository) {
+    public JwtService(RefreshRepository refreshRepository, UserRepository userRepository) {
         this.refreshRepository = refreshRepository;
+        this.userRepository = userRepository;
+    }
+
+    private static ResponseStatusException unauthorized(String message) {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, message);
+    }
+
+    /** 토큰에 적힌 권한은 최대 7일 전 것이라 믿지 않고 지금 회원 정보로 정한다. 잠겼거나 탈퇴한 회원은 갱신하지 않는다 */
+    private String currentRole(String username) {
+        return userRepository.findByUsernameAndIsLock(username, false)
+                .map((u) -> "ROLE_" + u.getRoleType().name())
+                .orElseThrow(() -> unauthorized("로그인할 수 없는 계정입니다."));
     }
 
     // 소셜 로그인 성공 후 쿠키(Refresh) -> 헤더 방식으로 응답
@@ -52,9 +68,12 @@ public class JwtService {
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNAUTHORIZED, "유효하지 않은 refreshToken입니다.");
         }
 
+        // 이미 바꿔 쓴 쿠키는 다시 받지 않는다
+        if (!existsRefresh(refreshToken)) throw unauthorized("유효하지 않은 refreshToken입니다.");
+
         // 정보 추출
         String username = JWTUtil.getUsername(refreshToken);
-        String role = JWTUtil.getRole(refreshToken);
+        String role = currentRole(username);
 
         // 토큰 생성
         String newAccessToken = JWTUtil.createJWT(username, role, true);
@@ -73,9 +92,9 @@ public class JwtService {
         // 기존 쿠키 제거
         Cookie refreshCookie = new Cookie("refreshToken", null);
         refreshCookie.setHttpOnly(true);
-        refreshCookie.setSecure(false);
+        refreshCookie.setSecure(request.isSecure());
         refreshCookie.setPath("/");
-        refreshCookie.setMaxAge(10);
+        refreshCookie.setMaxAge(0);
         response.addCookie(refreshCookie);
 
         return new JWTResponseDTO(newAccessToken, newRefreshToken);
@@ -100,7 +119,7 @@ public class JwtService {
 
         // 정보 추출
         String username = JWTUtil.getUsername(refreshToken);
-        String role = JWTUtil.getRole(refreshToken);
+        String role = currentRole(username);
 
         // 토큰 생성
         String newAccessToken = JWTUtil.createJWT(username, role, true);
@@ -140,8 +159,9 @@ public class JwtService {
         refreshRepository.deleteByRefresh(refreshToken);
     }
 
-    // 특정 유저 Refresh 토큰 모두 삭제 (탈퇴)
+    // 특정 유저의 로그인을 모든 기기에서 끊는다 (탈퇴·비밀번호 변경·잠금·권한 변경)
     public void removeRefreshUser(String username) {
+        JWTUtil.revokeAll(username);
         refreshRepository.deleteByUsername(username);
     }
 

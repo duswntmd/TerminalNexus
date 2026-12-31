@@ -1,5 +1,5 @@
 // 학습 기록 합치기 시험: node scripts/learnsync-test.mjs
-import { LEARN_KEY, mergeAll, mergeValue } from '../src/lib/learnSync.js';
+import { LEARN_KEY, clearLearnLocal, mergeAll, mergeValue, notifyLearnChange, pullAndMerge } from '../src/lib/learnSync.js';
 
 let pass = 0; let fail = 0;
 const ok = (cond, name) => { if (cond) pass++; else { fail++; console.error('실패:', name); } };
@@ -36,6 +36,33 @@ ok(mergeValue('tn.bookmarks', newer, older) === newer, '저장 목록 순서 무
 // 전체 합치기: 모르는 키는 버림
 const all = mergeAll({ 'tn.playbook.a': '[0]', 'accessToken': 'x' }, { 'tn.drill.b': J({ l2: { ms: 1, miss: 0 } }) });
 ok(Object.keys(all).sort().join(',') === 'tn.drill.b,tn.playbook.a', '전체 합치기 키');
+
+// 같은 브라우저에서 계정을 바꿔도 기록이 섞이지 않는다
+{
+  const store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => { store.delete(k); }, key: (n) => [...store.keys()][n] ?? null, get length() { return store.size; } };
+  globalThis.window = { dispatchEvent() {} };
+  const server = {}; let who = null;
+  globalThis.fetch = async (_u, opt = {}) => {
+    if (opt.method === 'PUT') { server[who] = JSON.parse(opt.body).data; return new Response('{}', { status: 200 }); }
+    return server[who] ? new Response(JSON.stringify({ data: server[who] }), { status: 200 }) : new Response(null, { status: 204 });
+  };
+  const loginAs = async (u) => { who = u; store.set('accessToken', u); await pullAndMerge(u); };
+  store.set('tn.read', '["로그인 전"]');
+  await loginAs('a');
+  ok(server.a.includes('로그인 전'), '로그인 전 기록은 처음 로그인한 계정에 합침');
+  store.set('tn.playbook.plan.x', '{"host":"a의 서버"}'); await loginAs('a');
+  store.delete('accessToken');
+  await loginAs('b');
+  ok(!server.b.includes('a의 서버') && !server.b.includes('로그인 전') && !store.has('tn.playbook.plan.x'), '다른 계정으로 로그인하면 앞사람 기록이 섞이지 않음');
+  await loginAs('a');
+  ok(store.get('tn.playbook.plan.x')?.includes('a의 서버'), '다시 앞 계정으로 로그인하면 기록이 돌아옴');
+  notifyLearnChange(); store.delete('accessToken'); const before = J(server);
+  await new Promise((r) => { setTimeout(r, 2100); });
+  ok(J(server) === before, '바꾼 직후 로그아웃하면 보내지 않음');
+  clearLearnLocal();
+  ok(!store.has('tn.read'), '탈퇴하면 이 기기 기록도 지움');
+}
 
 console.log(`learnsync-test: 통과 ${pass}, 실패 ${fail}`);
 if (fail) process.exit(1);

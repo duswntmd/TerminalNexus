@@ -7,7 +7,7 @@ import { Settlement } from './parts.jsx';
 import { bannerFromEvents } from './helpers.js';
 import { playSound } from '../janggi/sound.js';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 
@@ -128,10 +128,7 @@ const Room = ({ roomId, onExit }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/gostop/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);
@@ -276,7 +273,7 @@ const OnlineGostop = () => {
     return (
       <div className="gs-panel" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
         <p>{t('gostop.login_needed')}</p>
-        <Link className="gs-btn primary" to={`/login?redirect=${encodeURIComponent('/play/gostop?mode=online')}`} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{t('gostop.actions.login')}</Link>
+        <Link className="gs-btn primary" to={`/login?redirect=${encodeURIComponent(`/play/gostop?mode=online${roomId ? `&room=${roomId}` : ''}`)}`} style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }}>{t('gostop.actions.login')}</Link>
       </div>
     );
   }

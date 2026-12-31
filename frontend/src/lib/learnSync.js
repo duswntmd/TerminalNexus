@@ -7,6 +7,19 @@ export const LEARN_KEY = /^tn\.(playbook|playbook\.plan|drill)\.[a-z0-9-]{1,80}$
 export const CHANGE_EVENT = 'tn-learn-change';
 const SYNCED = 'tn.learn.synced';
 const API = '/api/learn/progress';
+// 이 브라우저의 기록이 누구 것인지. 같은 PC에서 다른 계정으로 로그인하면 앞사람 기록이 섞이지 않게 한다
+const OWNER = 'tn.learn.owner';
+let pulledFor = null; // 이번에 서버 기록과 합치기를 마친 계정
+let current = null;
+
+export const clearLearnLocal = () => {
+  try {
+    Object.keys(collect()).forEach((k) => localStorage.removeItem(k));
+    localStorage.removeItem(OWNER);
+    localStorage.removeItem(SYNCED);
+  } catch { /* 저장소 못 씀 */ }
+  pulledFor = null;
+};
 
 const parse = (v, fallback) => { try { return v == null ? fallback : JSON.parse(v); } catch { return fallback; } };
 
@@ -77,11 +90,19 @@ const push = async (data) => {
 };
 
 /** 로그인 직후·첫 화면: 서버 기록을 받아 합치고, 합친 결과를 양쪽에 쓴다 */
-export const pullAndMerge = async () => {
+export const pullAndMerge = async (username = current) => {
+  if (!username) return false;
+  current = username;
   const res = await fetchWithAccess(API);
   if (res.status !== 200 && res.status !== 204) return false;
   const remote = res.status === 200 ? parse((await res.json()).data, {}) : {};
+  if (current !== username || !localStorage.getItem('accessToken')) return false; // 받는 동안 로그아웃·계정 변경
+  // 로그인하지 않고 쌓은 기록(주인 없음)은 이 계정에 합치고, 다른 계정 기록은 그 계정 서버에 있으므로 비운다
+  const owner = localStorage.getItem(OWNER);
+  if (owner && owner !== username) clearLearnLocal();
   const merged = mergeAll(collect(), remote);
+  try { localStorage.setItem(OWNER, username); } catch { /* 무시 */ }
+  pulledFor = username;
   try { for (const [k, v] of Object.entries(merged)) localStorage.setItem(k, v); } catch { /* 무시 */ }
   window.dispatchEvent(new Event('tn-learn-merged'));
   return push(merged);
@@ -94,5 +115,9 @@ export const notifyLearnChange = () => {
   window.dispatchEvent(new Event(CHANGE_EVENT));
   if (!localStorage.getItem('accessToken')) return;
   clearTimeout(timer);
-  timer = setTimeout(() => { push(collect()).catch(() => {}); }, 2000);
+  timer = setTimeout(() => {
+    if (!localStorage.getItem('accessToken')) return; // 그사이 로그아웃
+    // 아직 합치지 못했으면(처음 불러오기 실패) 서버 기록을 덮어쓰지 않게 먼저 합친다
+    (current && pulledFor === current ? push(collect()) : pullAndMerge()).catch(() => {});
+  }, 2000);
 };

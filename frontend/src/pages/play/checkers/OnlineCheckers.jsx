@@ -7,7 +7,7 @@ import { playSound } from '../omok/sound.js';
 import Board from './Board.jsx';
 import { colorKey, partialView } from './view.js';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 import '../reversi/Reversi.css';
 
 /* 온라인 체커: 리버시 온라인과 같은 방식. 판의 기준은 서버(CheckersRoom)이고, 화면은 수순으로 판을 다시 만든다. */
@@ -188,10 +188,7 @@ const Room = ({ roomId, me, onExit, opts }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/checkers/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);

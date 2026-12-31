@@ -9,7 +9,7 @@ import {
   resultBanner, resolveRevealed, onlineActions, logLine,
 } from './helpers.js';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 
 const wsUrl = () => `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws-chat/websocket`;
 const EMPTY_VIEW = { seats: [], pot: 0, handNo: 0 };
@@ -152,10 +152,7 @@ const Room = ({ topbar, roomId, me, onExit }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/seotda/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);
@@ -354,7 +351,7 @@ const OnlineSeotda = ({ topbar }) => {
         topbar={topbar}
         bar={(
           <div className="sd-bar-actions">
-            <Link className="sd-bigbtn is-primary" to={`/login?redirect=${encodeURIComponent('/play/seotda?mode=online')}`}>{t('seotda.actions.login')}</Link>
+            <Link className="sd-bigbtn is-primary" to={`/login?redirect=${encodeURIComponent(`/play/seotda?mode=online${roomId ? `&room=${roomId}` : ''}`)}`}>{t('seotda.actions.login')}</Link>
           </div>
         )}
       >

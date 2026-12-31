@@ -99,7 +99,9 @@ public class SecurityConfig {
                 // 기본 로그아웃 필터 + 커스텀 Refresh 토큰 삭제 핸들러 추가
                 http
                                 .logout(logout -> logout
-                                                .addLogoutHandler(new RefreshTokenLogoutHandler(jwtService)));
+                                                .addLogoutHandler(new RefreshTokenLogoutHandler(jwtService))
+                                                // 화면이 fetch 로 부르므로 다른 주소로 보내지 않고 200 만 준다
+                                                .logoutSuccessHandler(new org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler()));
 
                 // 커스텀 필터 추가
                 http

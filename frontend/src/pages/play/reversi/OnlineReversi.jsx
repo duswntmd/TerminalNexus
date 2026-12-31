@@ -6,7 +6,7 @@ import { BLACK, WHITE, PASS, countOf, replay } from './engine.js';
 import { playSound } from '../omok/sound.js';
 import Board from './Board.jsx';
 import { useAuth } from '../../../context/AuthContext';
-import { fetchWithAccessRaw } from '../../../util/fetchUtil';
+import { authHeaders, fetchWithAccessRaw } from '../../../util/fetchUtil';
 
 /* 온라인 리버시: 오목 온라인(OnlineOmok)과 같은 방식. 판의 기준은 서버이고 화면은 수순으로 판을 다시 만든다. */
 
@@ -192,10 +192,7 @@ const Room = ({ roomId, me, onExit, opts }) => {
       applyState(await res.json());
 
       const client = new Client({ brokerURL: wsUrl(), reconnectDelay: 3000, debug: () => {} });
-      client.beforeConnect = () => {
-        const token = localStorage.getItem('accessToken');
-        client.connectHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-      };
+      client.beforeConnect = async () => { client.connectHeaders = await authHeaders(); };
       client.onConnect = async () => {
         client.subscribe(`/topic/reversi/room/${roomId}`, (m) => {
           const ev = JSON.parse(m.body);
@@ -419,7 +416,7 @@ const OnlineReversi = ({ opts }) => {
       <div className="rv-setup-wrap">
         <div className="rv-setup">
           <p>{t('reversi.online.login_needed')}</p>
-          <Link className="rv-btn primary big" to={`/login?redirect=${encodeURIComponent('/play/reversi?mode=online')}`}>{t('reversi.online.login')}</Link>
+          <Link className="rv-btn primary big" to={`/login?redirect=${encodeURIComponent(`/play/reversi?mode=online${roomId ? `&room=${roomId}` : ''}`)}`}>{t('reversi.online.login')}</Link>
         </div>
       </div>
     );

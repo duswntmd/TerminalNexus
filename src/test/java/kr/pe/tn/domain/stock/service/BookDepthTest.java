@@ -11,6 +11,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** 호가 따라가며 체결 계산 (스프링 없이) */
 class BookDepthTest {
 
+    /** 서버가 같은 분 안에 다시 켜지면 같은 시각의 봉이 둘 저장된다. 차트에 그대로 보내면 화면이 멈춘다 */
+    @Test
+    void candlesWithSameTimeAreMerged() {
+        var list = new java.util.ArrayList<>(java.util.List.of(
+                candle(60, 10, 12, 9, 11, 5), candle(60, 11, 15, 8, 14, 7), candle(60, 14, 14, 14, 13, 1), candle(120, 1, 1, 1, 1, 1)));
+        StockService.mergeSameTime(list);
+        assertEquals(java.util.List.of(candle(60, 10, 15, 8, 13, 13), candle(120, 1, 1, 1, 1, 1)), list);
+    }
+
+    private static kr.pe.tn.domain.stock.dto.StockDTO.CandleResponse candle(long time, long open, long high, long low, long close, long volume) {
+        return kr.pe.tn.domain.stock.dto.StockDTO.CandleResponse.builder().time(time).open(open).high(high).low(low).close(close).volume(volume).build();
+    }
+
     @Test
     void simQtyIsStableWithinWindow() {
         long a = BookDepth.simQty("NEXUS", true, 0, 50_100, 1000, 42);

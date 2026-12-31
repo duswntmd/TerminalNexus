@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { fetchWithAccess } from "../../util/fetchUtil";
+
+// 서버가 준 안내 문구, 없으면 기본 문구
+const serverMessage = async (err, fallback) => (await err.response?.json?.().catch(() => null))?.message || fallback;
 import "./AdminUserManagePage.css";
 
 const ADMIN_USERS_API = `${import.meta.env.VITE_BACKEND_API_BASE_URL}/admin/users`;
@@ -51,8 +54,8 @@ function AdminUserManagePage() {
     }
 
     try {
-      await fetchWithAccess(`${ADMIN_USERS_API}/${userId}`, { method: "DELETE" }).catch(() => {
-        throw new Error("회원 삭제에 실패했습니다.");
+      await fetchWithAccess(`${ADMIN_USERS_API}/${userId}`, { method: "DELETE" }).catch(async (err) => {
+        throw new Error(await serverMessage(err, "회원 삭제에 실패했습니다."));
       });
 
       alert("회원이 삭제되었습니다.");
@@ -99,8 +102,7 @@ function AdminUserManagePage() {
         },
         body: JSON.stringify(updateData),
       }).catch(async (err) => {
-        const errorText = err.response ? await err.response.text() : "";
-        throw new Error(errorText || "회원 정보 수정에 실패했습니다.");
+        throw new Error(await serverMessage(err, "회원 정보 수정에 실패했습니다."));
       });
 
       alert("회원 정보가 수정되었습니다.");

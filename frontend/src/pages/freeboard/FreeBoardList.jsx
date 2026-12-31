@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { fetchWithAccess } from '../../util/fetchUtil';
+import { fetchOptional } from '../../util/fetchUtil';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import {
@@ -58,7 +58,7 @@ const FreeBoardList = () => {
       if (sType && sKeyword && sKeyword.trim() !== '') {
         url += `&type=${sType}&keyword=${encodeURIComponent(sKeyword)}`;
       }
-      const res = await fetchWithAccess(url, { method: 'GET' });
+      const res = await fetchOptional(url);
       if (!res.ok) throw new Error('Failed to fetch');
       setData(await res.json());
     } catch (e) { console.error(e); }

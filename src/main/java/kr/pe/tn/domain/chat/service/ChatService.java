@@ -39,8 +39,8 @@ public class ChatService {
     /** 채팅방 저장소 */
     private final Map<String, ChatRoom> chatRooms = new ConcurrentHashMap<>();
 
-    /** 사용자별 세션 정보 (username → sessionId) */
-    private final Map<String, String> userSessions = new ConcurrentHashMap<>();
+    /** 사용자별 연결 (닉네임 → 연결 번호 → 채팅방). 탭을 여러 개 열면 연결도 여러 개다 */
+    private final Map<String, Map<String, String>> userSessions = new ConcurrentHashMap<>();
 
     /** 기본 채팅방 초기화 */
     @PostConstruct
@@ -69,24 +69,33 @@ public class ChatService {
 
     // ── 사용자 세션 관리 ──
 
-    public void addUser(String roomId, String username, String sessionId) {
+    public synchronized void addUser(String roomId, String username, String sessionId) {
         ChatRoom room = chatRooms.get(roomId);
         if (room != null) {
             room.addUser(username);
-            userSessions.put(username, sessionId);
+            Map<String, String> mine = userSessions.computeIfAbsent(username, k -> new ConcurrentHashMap<>());
+            String before = mine.put(sessionId, roomId);
+            if (before != null && !mine.containsValue(before) && chatRooms.get(before) != null) chatRooms.get(before).removeUser(username);
             log.info("사용자 입장: {} -> 채팅방: {} (현재 인원: {})",
                     username, room.getRoomName(), room.getUserCount());
         }
     }
 
-    public void removeUser(String roomId, String username) {
+    /** 연결 하나가 끊김. 같은 방에 다른 탭이 남아 있으면 나간 것이 아니므로 false */
+    public synchronized boolean removeUser(String roomId, String username, String sessionId) {
+        Map<String, String> mine = userSessions.get(username);
+        if (mine != null) {
+            mine.remove(sessionId);
+            if (mine.containsValue(roomId)) return false;
+            if (mine.isEmpty()) userSessions.remove(username);
+        }
         ChatRoom room = chatRooms.get(roomId);
         if (room != null) {
             room.removeUser(username);
-            userSessions.remove(username);
             log.info("사용자 퇴장: {} <- 채팅방: {} (현재 인원: {})",
                     username, room.getRoomName(), room.getUserCount());
         }
+        return true;
     }
 
     public boolean isUserOnline(String username) {

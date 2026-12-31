@@ -2,12 +2,18 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2026-12-31)
+## 지금 상태 (2027-01-01)
 
-- 운영: `main` `76d1caf` (2026-12-31 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
+- 운영: `main` `e89bd71` (2026-12-31 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
 - 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
 - 12-31 dev: 오류 문구 사전 `/errors`(59개, prerender 401쪽). 문구를 더할 때는 `content/errors.js` 에 넣고 `node scripts/errors-test.mjs`. 더 좁은 문구가 넓은 문구를 가려야 하면 `over` 에 적음. `<code>` 기본 글꼴을 `--tn-mono` 로(윈도우에서 `\` 가 ₩ 로 보이던 것)
-- 12-31 dev: 소셜 로그인 심사 준비 — 설정을 properties 한 곳으로 모아 localhost 복귀 주소 제거, 이메일·별명이 없어도 가입, 구글 실명은 닉네임에 안 씀, 잠긴 계정 차단, 로그인 뒤 세션 폐기, 실패 시 `/login?error=social`, 버튼·개인정보처리방침 맞춤. 운영에서 1시간마다 로그인이 풀리던 것도 수정(`/api/jwt/refresh` 주소가 서버에 없었음). **남은 것(사용자): 비밀값 재발급, 콘솔 등록, 네이버 검수** — [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
+- 12-31 dev: 소셜 로그인 심사 준비 — 설정을 properties 한 곳으로 모아 localhost 복귀 주소 제거, 이메일·별명이 없어도 가입, 구글 실명은 닉네임에 안 씀, 잠긴 계정 차단, 로그인 뒤 세션 폐기, 실패 시 `/login?error=social`, 버튼·개인정보처리방침 맞춤. 운영에서 1시간마다 로그인이 풀리던 것도 수정(`/api/jwt/refresh` 주소가 서버에 없었음). 구글은 12-31 프로덕션 게시(이름 표시용 브랜딩 확인은 아직). **남은 것(사용자): 실제 계정으로 로그인 확인, 네이버 콘솔 저장·검수(1월 거부 사유: 서비스 소개, 로그인 과정 캡처)** — [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
+- 01-01 dev: 게임·주식·로또·자격증 기록이 있는 회원의 탈퇴가 외래 키 때문에 실패하던 것 수정(`MemberDataCleaner`, 회원을 가리키는 표를 새로 만들면 여기에도 추가). 아이디·구글·네이버 회원이 같은 기능을 쓰는지 보는 `MemberKindsTest`. 네이버는 재검수 요청함, 결과 대기
+- 01-01 dev: 로그인부터 사이트 전체 점검(미배포). 규칙은 [SECURITY.md](SECURITY.md#로그인-유지와-끊기)
+  - 로그인: 탭 여러 개·배포 중에 풀리던 것, 관리자 화면에 관리자도 못 들어가던 것, 계정을 바꾸면 학습 기록이 섞이던 것, 로그인 뒤 보던 방·화면으로 못 돌아가던 것, 잠긴 회원의 토큰이 살아 있던 것
+  - 화면: 주식 차트에 같은 시각의 봉이 오면 사이트 전체가 하얗게 되던 것(`ErrorBoundary` 추가), 익명 채팅이 다시 이어지면 전체 방을 구독하던 것, 마이페이지에서 오류가 나면 입력 칸이 사라지던 것
+  - 서버: 첨부 정보를 조작해 남의 파일을 지울 수 있던 것, 웹소켓 주소 제한, 결제 확인 중 통신 오류를 실패로 적던 것
+  - API 를 로그인 없이 열거나 새로 만들면 `EndpointFuzzTest` 의 목록도 확인. 화면에서 로그인이 선택인 요청은 `fetchOptional`, 서버 문구를 보여 줄 요청은 `fetchWithAccessRaw`
 - 다음 후보(12-31 사용자에게 제안): 장애 대응 실전 모드, 셸 함수·case, 신입 면접 질문집, 학습 경로 완주 기록
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):

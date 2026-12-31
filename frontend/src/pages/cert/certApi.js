@@ -1,17 +1,7 @@
-import { fetchWithAccessRaw } from '../../util/fetchUtil';
+import { fetchOptional, fetchWithAccessRaw } from '../../util/fetchUtil';
 
-/** 비로그인 허용 API: 토큰이 있으면 붙이고, 만료됐으면 토큰 없이 다시 요청 (로그인 페이지로 보내지 않음) */
-export const publicFetch = async (url, options = {}) => {
-  const token = localStorage.getItem('accessToken');
-  const headers = { ...(options.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(url, { ...options, headers });
-  if (res.status === 401 && token) {
-    delete headers.Authorization;
-    return fetch(url, { ...options, headers });
-  }
-  return res;
-};
+/** 비로그인 허용 API (로그인했으면 오답노트에 남도록 토큰을 붙인다) */
+export const publicFetch = fetchOptional;
 
 const readError = async (res) => (await res.json().catch(() => ({}))).message || `HTTP ${res.status}`;
 
