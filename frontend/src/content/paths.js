@@ -134,4 +134,9 @@ export const PATHS = [
 ];
 
 export const findPath = (slug) => PATHS.find((p) => p.slug === slug);
+/** 이 글·절차서·연습이 든 경로와 그 다음 단계 */
+export const pathsWith = (kind, slug) => PATHS.flatMap((path) => {
+  const index = path.steps.findIndex((s) => s[0] === kind && s[1] === slug);
+  return index < 0 ? [] : [{ path, index, next: path.steps[index + 1] || null }];
+});
 export const stepPath = ([kind, slug]) => `/${kind}/${slug}`;

@@ -4389,9 +4389,11 @@
   },
   "paths": {
     "title": "Learning paths",
-    "meta_desc": "Ordered paths through articles, runbooks and drills: your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
+    "meta_desc": "Ordered paths through articles, runbooks and drills: Linux basics, your first Linux server, security audit fixes, closed networks, storage failures, web deployment and virtualization.",
     "desc": "Pick a path when you are not sure where to start. Read to understand, follow a runbook to learn the workflow, then drill the commands. Finished items are marked automatically (articles when read to the end, runbooks when every step is checked, drills when any level is cleared).",
-    "tip": "No path started yet. If you are new, start with your first Linux server.",
+    "tip": "No path started yet. If you are new to Linux, start with the first one.",
+    "next_step": "Next step in this path",
+    "last_step": "This is the last step of the path.",
     "progress": "{{n}} of {{total}} done",
     "done": "Done",
     "todo": "Not yet",
