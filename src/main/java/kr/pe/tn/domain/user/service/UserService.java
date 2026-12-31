@@ -8,7 +8,6 @@ import kr.pe.tn.domain.user.entity.UserEntity;
 import kr.pe.tn.domain.user.entity.UserRoleType;
 import kr.pe.tn.domain.user.oauth2.SocialProfile;
 import kr.pe.tn.domain.user.repository.UserRepository;
-import kr.pe.tn.domain.learn.LearnProgressRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
@@ -36,14 +35,14 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
     private final PasswordEncoder passwordEncoder;
     private final UserRepository userRepository;
     private final JwtService jwtService;
-    private final LearnProgressRepository learnProgressRepository;
+    private final MemberDataCleaner memberDataCleaner;
 
     public UserService(PasswordEncoder passwordEncoder, UserRepository userRepository, JwtService jwtService,
-                       LearnProgressRepository learnProgressRepository) {
+                       MemberDataCleaner memberDataCleaner) {
         this.passwordEncoder = passwordEncoder;
         this.userRepository = userRepository;
         this.jwtService = jwtService;
-        this.learnProgressRepository = learnProgressRepository;
+        this.memberDataCleaner = memberDataCleaner;
     }
 
     // 닉네임 존재 여부
@@ -184,8 +183,8 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
             }
         }
 
-        // 학습 기록은 FK 없이 user_id 만 두므로 직접 지운다
-        learnProgressRepository.deleteByUserId(user.getId());
+        // 게임·주식·로또·자격증·학습 기록 등
+        memberDataCleaner.clean(user);
 
         // 유저 제거 (cascade로 연관 데이터 모두 삭제)
         userRepository.delete(user);
@@ -361,7 +360,7 @@ public class UserService extends DefaultOAuth2UserService implements UserDetails
         // Refresh 토큰 제거
         jwtService.removeRefreshUser(entity.getUsername());
 
-        learnProgressRepository.deleteByUserId(entity.getId());
+        memberDataCleaner.clean(entity);
 
         // 회원 삭제 (cascade로 연관 데이터 모두 삭제)
         userRepository.delete(entity);

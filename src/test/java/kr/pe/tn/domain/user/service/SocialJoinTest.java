@@ -1,6 +1,5 @@
 package kr.pe.tn.domain.user.service;
 
-import kr.pe.tn.domain.learn.LearnProgressRepository;
 import kr.pe.tn.domain.jwt.service.JwtService;
 import kr.pe.tn.domain.user.entity.SocialProviderType;
 import kr.pe.tn.domain.user.entity.UserEntity;
@@ -25,7 +24,7 @@ import static org.mockito.Mockito.when;
 class SocialJoinTest {
 
     private final UserRepository repo = mock(UserRepository.class);
-    private final UserService service = new UserService(mock(PasswordEncoder.class), repo, mock(JwtService.class), mock(LearnProgressRepository.class));
+    private final UserService service = new UserService(mock(PasswordEncoder.class), repo, mock(JwtService.class), mock(MemberDataCleaner.class));
 
     @BeforeEach
     void setUp() {
