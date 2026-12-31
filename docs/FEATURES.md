@@ -85,7 +85,7 @@
 - 학습 글 끝 "이 내용을 쓰는 실무 절차서·연습": 절차서·연습의 related.learn 을 거꾸로 모아 보여 줌(최대 6개, 미리 만든 HTML 에도 링크). `pages/learn/relatedPracticeList.js`
 - 오프라인 보기: 한 번 연 화면은 인터넷이 끊겨도 열림. 내 학습의 "전체 저장"으로 절차서·학습 글·연습 전부 저장, 저장 안 된 주소는 저장된 화면 목록을 보여 줌. 홈 화면에 앱으로 설치 가능 (`public/sw.js`, `src/lib/offline.js`)
 - 밝은·어두운 화면: 머리글 ☀/☾ 버튼. 홈·학습·게시판·회원·소개·후원 등 모든 일반 화면에 적용, 처음 오면 기기 설정(prefers-color-scheme)을 따름 (`themeMode.js`, `theme-light.css`, MUI 는 `MuiTheme.jsx` 가 `lightTheme` 로 바꿔 끼움). 게임판·채팅·관리자(`DARK_ONLY_RE`)는 어두운 화면 고정. 반투명 흰색은 `rgba(var(--tn-fg-rgb), a)` 로 써야 밝은 화면에서 뒤집힘
-- 숨긴 페이지: 섯다·고스톱·로또·롤·ARC Raiders 와 화투·섯다·고스톱 규칙 글은 메뉴·푸터·홈·기능 안내·사이트 검색·sitemap 에서 빠지고 noindex (`nav.js` HIDDEN_PATHS). 주소로는 열림
+- 숨긴 페이지: 섯다·고스톱·로또·롤·ARC Raiders 와 화투·섯다·고스톱 규칙 글은 메뉴·푸터·홈·기능 안내·사이트 검색·sitemap 에서 빠지고 noindex (`nav.js` HIDDEN_PATHS). 주소로는 열림. 로또 칸만 홈에 다시 보임(2026-12-30)
 - 사이트 검색 (`/search`): 머리글의 돋보기 또는 `/` 키(게임 화면 제외), `Ctrl+K`. 학습 글 본문, 실무 절차서, 규칙 글, 도구, 메뉴를 화면에서만 찾음 (서버 요청 없음, `content/searchIndex.js`). 검색 결과 페이지는 검색엔진 색인 제외
 - 상태 확인 (`/api/health`): 외부 감시용, 로그인 불필요 ([OPERATIONS.md](OPERATIONS.md))
 - 회원가입과 로그인: JWT(액세스·리프레시 토큰), Google·Naver 로그인

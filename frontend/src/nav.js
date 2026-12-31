@@ -3,6 +3,7 @@
 // 사이트 중심은 리눅스·서버 학습(2026-12-23 결정). 순서: 학습·도구 → 게임·체험(쉬어 가기) → 커뮤니티
 // 숨김(2026-12-25 결정): 도박 성격(섯다·고스톱·로또)과 학습과 무관한 게임 정보(롤·ARC Raiders)는
 // 메뉴·푸터·홈·사이트 검색·sitemap 에서 빼고 noindex. 주소로는 그대로 들어갈 수 있다.
+// 로또는 홈 '지금 올라온 소식' 칸에만 다시 보인다(2026-12-30 결정). 메뉴·검색·sitemap 숨김은 그대로.
 export const HIDDEN_PATHS = ['/play/gostop', '/play/seotda', '/lotto', '/games/arc-raiders', '/games/lol', '/rules/hwatu-cards', '/rules/seotda-jokbo', '/rules/gostop-score'];
 export const isHiddenPath = (p) => HIDDEN_PATHS.some((h) => p === h || p.startsWith(`${h}/`) || p.startsWith(`${h}?`));
 
