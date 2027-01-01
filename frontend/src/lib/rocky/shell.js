@@ -11,6 +11,7 @@ import { installLogrotate } from './logrot.js';
 import { installSelCtx } from './selctx.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
+import { installIncident } from './incident.js';
 import { installSec } from './sec.js';
 import { installScript } from './script.js';
 
@@ -44,6 +45,7 @@ export const HELP = [
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl chronyc whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
+  ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident giveup 풀이)'],
   ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
@@ -98,7 +100,7 @@ const MAN = {
   journalctl: 'journalctl - 로그 조회 (journalctl -u sshd, journalctl -n 20)',
 };
 
-export function createRockyShell({ user = 'guest', saved = null } = {}) {
+export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = {}) {
   const base = user.replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'guest';
   let S;
   const fresh = () => ({
@@ -317,7 +319,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   }
   let substDepth = 0;
   function substitute(inner) {
-    if (substDepth >= 3) return '';
+    if (substDepth >= 25) throw new Error("명령 치환 $( ) 은 25단계까지만 겹칠 수 있어요");
     substDepth++;
     try {
       const keep = pipedOuter; pipedOuter = true; let r;
@@ -1346,6 +1348,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
@@ -1355,6 +1358,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     const cmd = toks[0].v;
     const args = expandWords(toks.slice(1));
     if (/^\w+=/.test(cmd) && !args.length) { const m = cmd.match(/^(\w+)=([\s\S]*)$/); S.env[m[1]] = m[2]; return R(); }
+    if (script.hasFunc(cmd)) return script.callFunc(cmd, args, stdin, depth);
     if (cmd.includes('/')) {
       const n = getNode(resolve(cmd));
       if (n && n.type === 'file' && !/x/.test(modeStr(n).slice(1, 10))) return E(`-bash: ${cmd}: Permission denied`, 126);

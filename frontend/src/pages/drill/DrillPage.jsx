@@ -62,6 +62,10 @@ const DrillIndex = () => {
         <ol className="dr-levels-intro">
           {LEVELS.map((l) => <li key={l}><b>{t(`drill.level_${l}`)}</b> {t(`drill.level_${l}_desc`)}</li>)}
         </ol>
+        <div className="dr-incident">
+          <div><b>{t('drill.incident_title')}</b><span>{t('drill.incident_desc')}</span></div>
+          <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
+        </div>
       </header>
       <div className="dr-areas" role="tablist" aria-label={t('drill.area_label')}>
         {['all', ...DRILL_AREAS].map((a) => {

@@ -64,5 +64,11 @@ ok(Object.keys(all).sort().join(',') === 'tn.drill.b,tn.playbook.a', '전체 합
   ok(!store.has('tn.read'), '탈퇴하면 이 기기 기록도 지움');
 }
 
+ok(LEARN_KEY.test('tn.pathdone'), '경로 완주 키');
+ok(LEARN_KEY.test('tn.incident'), '실전 기록 키');
+{ const m = JSON.parse(mergeValue('tn.incident', JSON.stringify({ disk: { n: 2, ms: 90000, hints: 1, at: '2027-01-01' } }), JSON.stringify({ disk: { n: 3, ms: 120000, hints: 0, at: '2026-12-31' }, net: { n: 1, ms: 50000, hints: 2, at: '2026-12-30' } })));
+  ok(m.disk.n === 3 && m.disk.ms === 90000 && m.disk.hints === 0 && m.disk.at === '2027-01-01' && m.net.n === 1, '실전 기록은 좋은 쪽을 남김'); }
+{ const m = JSON.parse(mergeValue('tn.pathdone', JSON.stringify({ a: '2027-01-05', b: '2026-12-30' }), JSON.stringify({ a: '2026-12-31', c: '2027-01-01', d: 'x' })));
+  ok(m.a === '2026-12-31' && m.b === '2026-12-30' && m.c === '2027-01-01' && !('d' in m), '완주 날짜는 이른 날을 남기고 이상한 값은 버림'); }
 console.log(`learnsync-test: 통과 ${pass}, 실패 ${fail}`);
 if (fail) process.exit(1);

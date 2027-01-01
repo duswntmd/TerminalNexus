@@ -83,9 +83,9 @@ const RockyTerminal = forwardRef(function RockyTerminal({ user = 'guest', onExit
   useEffect(() => {
     let alive = true;
     setBusy(true);
-    import('../../lib/rocky/shell').then(({ createRockyShell }) => {
+    Promise.all([import('../../lib/rocky/shell'), import('../../lib/incidentRecord')]).then(([{ createRockyShell }, rec]) => {
       if (!alive) return;
-      shellRef.current = createRockyShell({ user: safeUser, saved: loadSaved(safeUser) });
+      shellRef.current = createRockyShell({ user: safeUser, saved: loadSaved(safeUser), hooks: { onSolved: rec.recordIncident, records: rec.readIncidentRecords } });
       setLines([]);
       boot(false);
     }).catch(() => {

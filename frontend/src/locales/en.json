@@ -1,5 +1,10 @@
 {
-  "crash": {"title":"Something went wrong on this page","desc":"Reloading usually fixes it. The rest of the site still works.","reload":"Reload","home":"Go home"},
+  "crash": {
+    "title": "Something went wrong on this page",
+    "desc": "Reloading usually fixes it. The rest of the site still works.",
+    "reload": "Reload",
+    "home": "Go home"
+  },
   "header": {
     "signup": "Sign Up",
     "login": "Log In",
@@ -4370,7 +4375,10 @@
     "search_ph": "Search drills: nmcli, semanage, fstab, qm …",
     "search_label": "Search drills",
     "search_count": "{{n}} found",
-    "search_none": "No drills match. Try fewer words or the \"All\" area."
+    "search_none": "No drills match. Try fewer words or the \"All\" area.",
+    "incident_title": "Incident mode",
+    "incident_desc": "Get one random incident with no step guide and find the cause yourself: full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, or a broken fstab before a reboot. Up to 3 hints; the shell checks the real state to confirm the fix.",
+    "incident_go": "Start incident mode"
   },
   "toc": {
     "title": "Contents"
@@ -4397,7 +4405,10 @@
     "kind_playbook": "Runbook",
     "kind_drill": "Drill",
     "kind_command": "Command",
-    "kind_error": "Error"
+    "kind_error": "Error",
+    "paths_done": "Finished learning paths",
+    "incidents": "Incident mode records",
+    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}"
   },
   "paths": {
     "title": "Learning paths",
@@ -4418,7 +4429,9 @@
     "steps": "{{n}} steps",
     "next": "Next",
     "start": "Start",
-    "complete": "All done"
+    "complete": "All done",
+    "done_at": "Finished {{date}}",
+    "done_more": "Finished {{date}} · {{n}} new step(s)"
   },
   "offline": {
     "title": "Read offline",

@@ -3,7 +3,7 @@
 // 처음 불러올 때만 서버 것과 합친다: 완료 단계는 합집합, 연습은 더 좋은 기록, 계획서는 이 기기 값 우선, 저장한 글은 나중에 바뀐 쪽.
 import { fetchWithAccess } from '../util/fetchUtil.js';
 
-export const LEARN_KEY = /^tn\.(playbook|playbook\.plan|drill)\.[a-z0-9-]{1,80}$|^tn\.(bookmarks|read)$/;
+export const LEARN_KEY = /^tn\.(playbook|playbook\.plan|drill)\.[a-z0-9-]{1,80}$|^tn\.(bookmarks|read|pathdone|incident)$/;
 export const CHANGE_EVENT = 'tn-learn-change';
 const SYNCED = 'tn.learn.synced';
 const API = '/api/learn/progress';
@@ -47,6 +47,20 @@ export const mergeValue = (key, a, b) => {
   if (key === 'tn.bookmarks') {
     const x = parse(a, { at: 0 }); const y = parse(b, { at: 0 });
     return (x.at || 0) >= (y.at || 0) ? a : b;
+  }
+  if (key === 'tn.incident') { // 장애 대응 실전 기록: 좋은 기록을 남긴다
+    const x = parse(a, {}); const y = parse(b, {}); const out = { ...y };
+    for (const [k, v] of Object.entries(x)) {
+      if (!v || typeof v !== 'object') continue;
+      const w = out[k];
+      out[k] = !w ? v : { n: Math.max(v.n || 0, w.n || 0), ms: Math.min(v.ms ?? Infinity, w.ms ?? Infinity), hints: Math.min(v.hints ?? 3, w.hints ?? 3), at: (v.at || '') > (w.at || '') ? v.at : w.at };
+    }
+    return JSON.stringify(out);
+  }
+  if (key === 'tn.pathdone') { // 경로별 처음 완주한 날: 이른 날짜를 남긴다
+    const x = parse(a, {}); const y = parse(b, {}); const out = {};
+    for (const [k, v] of [...Object.entries(y), ...Object.entries(x)]) if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && (!out[k] || v < out[k])) out[k] = v;
+    return JSON.stringify(out);
   }
   if (key === 'tn.read') {
     return JSON.stringify([...new Set([...parse(a, []), ...parse(b, [])].filter((x) => typeof x === 'string'))]);

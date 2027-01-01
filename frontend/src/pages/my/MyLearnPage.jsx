@@ -4,6 +4,10 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { PLAYBOOKS } from '../../content/playbooks';
 import { DRILLS } from '../../content/drills';
+import { PATHS } from '../../content/paths';
+import { pathDoneMap } from '../../lib/pathProgress';
+import { readIncidentRecords } from '../../lib/incidentRecord';
+import { INCIDENT_TITLES } from '../../lib/rocky/incident';
 import { readBookmarks, toggleBookmark } from '../../lib/bookmarks';
 import { lastSynced, pullAndMerge } from '../../lib/learnSync';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +20,8 @@ const snapshot = () => ({
   bookmarks: readBookmarks(),
   playbooks: PLAYBOOKS.map((p) => ({ p, done: read(`tn.playbook.${p.slug}`, []).length, plan: !!localStorage.getItem(`tn.playbook.plan.${p.slug}`) }))
     .filter((x) => x.done > 0 || x.plan),
+  incidents: Object.entries(readIncidentRecords()).filter(([k]) => INCIDENT_TITLES[k]).map(([k, r]) => ({ k, r })),
+  paths: PATHS.filter((p) => pathDoneMap()[p.slug]).map((p) => ({ p, at: pathDoneMap()[p.slug] })),
   drills: DRILLS.map((d) => ({ d, prog: read(`tn.drill.${d.slug}`, {}) })).filter((x) => Object.keys(x.prog).length > 0),
 });
 
@@ -38,7 +44,7 @@ const MyLearnPage = () => {
     try { setSyncState((await pullAndMerge(user?.username)) ? 'ok' : 'fail'); } catch { setSyncState('fail'); }
   };
   const synced = lastSynced();
-  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length;
+  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length && !snap.paths.length && !snap.incidents.length;
 
   return (
     <div className="my-page">
@@ -72,6 +78,25 @@ const MyLearnPage = () => {
           <p>{t('my.empty')}</p>
           <div><Link to="/playbook">{t('nav.playbook.name')}</Link><Link to="/drill">{t('nav.drill.name')}</Link><Link to="/learn">{t('nav.learn.name')}</Link></div>
         </div>
+      )}
+
+      {snap.incidents.length > 0 && (
+        <section className="my-sec">
+          <h2>{t('my.incidents')} <span>{snap.incidents.length}/{Object.keys(INCIDENT_TITLES).length}</span></h2>
+          <ul className="my-paths">
+            {snap.incidents.map(({ k, r }) => <li key={k}><b>{INCIDENT_TITLES[k]}</b><span>{t('my.incident_rec', { n: r.n, time: fmt(r.ms), hints: r.hints, date: r.at })}</span></li>)}
+          </ul>
+          <p className="my-more"><Link to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')} →</Link></p>
+        </section>
+      )}
+
+      {snap.paths.length > 0 && (
+        <section className="my-sec">
+          <h2>{t('my.paths_done')} <span>{snap.paths.length}</span></h2>
+          <ul className="my-paths">
+            {snap.paths.map(({ p, at }) => <li key={p.slug}><Link to={`/paths#${p.slug}`}>{p.title}</Link><span>{t('paths.done_at', { date: at })}</span></li>)}
+          </ul>
+        </section>
       )}
 
       {snap.bookmarks.length > 0 && (

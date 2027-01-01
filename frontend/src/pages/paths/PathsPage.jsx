@@ -6,7 +6,7 @@ import { PATHS, stepPath } from '../../content/paths';
 import { ARTICLES } from '../../content/articles';
 import { PLAYBOOKS } from '../../content/playbooks';
 import { DRILLS } from '../../content/drills';
-import { pathProgress } from '../../lib/pathProgress';
+import { pathProgress, recordPathDone } from '../../lib/pathProgress';
 import './Paths.css';
 
 const TITLES = {};
@@ -25,6 +25,7 @@ const PathsPage = () => {
     window.addEventListener('tn-learn-merged', re);
     return () => window.removeEventListener('tn-learn-merged', re);
   }, []);
+  useEffect(() => { if (recordPathDone(progress)) setProgress(allProgress()); }, [progress]);
   const started = useMemo(() => PATHS.filter((p) => progress[p.slug].n > 0).length, [progress]);
 
   return (
@@ -38,7 +39,7 @@ const PathsPage = () => {
         <h1>{t('paths.title')}</h1>
         <p>{t('paths.desc')}</p>
         <nav className="pt-jump" aria-label={t('paths.title')}>
-          {PATHS.map((p) => <a key={p.slug} href={`#${p.slug}`}>{p.title}{progress[p.slug].n > 0 && <span> {progress[p.slug].n}/{progress[p.slug].total}</span>}</a>)}
+          {PATHS.map((p) => { const pr = progress[p.slug]; return <a key={p.slug} href={`#${p.slug}`}>{p.title}{pr.n === pr.total ? <span className="pt-jump-done"> ✓</span> : pr.n > 0 && <span> {pr.n}/{pr.total}</span>}</a>; })}
         </nav>
         {started === 0 && <p className="pt-tip">{t('paths.tip')}</p>}
       </header>
@@ -46,10 +47,11 @@ const PathsPage = () => {
       {PATHS.map((p) => {
         const pr = progress[p.slug];
         return (
-          <section key={p.slug} id={p.slug} className="pt-path">
+          <section key={p.slug} id={p.slug} className={`pt-path${pr.n === pr.total ? ' finished' : ''}`}>
             <header>
               <h2>{p.title}</h2>
               <span className="pt-level">{p.level}</span>
+              {pr.doneAt && <span className={`pt-badge${pr.n < pr.total ? ' more' : ''}`}>{pr.n < pr.total ? t('paths.done_more', { date: pr.doneAt, n: pr.total - pr.n }) : t('paths.done_at', { date: pr.doneAt })}</span>}
             </header>
             <p className="pt-desc">{p.desc}</p>
             <div className="pt-prog">
