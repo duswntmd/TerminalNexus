@@ -25,3 +25,4 @@
 .my-paths { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
 .my-paths li { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .my-paths span { color: var(--tn-text-3); font-size: 0.85rem; }
+.my-more { margin: 0.8rem 0 0; font-size: 0.9rem; }

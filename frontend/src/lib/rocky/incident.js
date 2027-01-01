@@ -110,7 +110,9 @@ const SCENARIOS = {
 const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
 const WEB_CONF = '/etc/httpd/conf.d/data.conf';
 
-export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine }) {
+export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
+
+export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {} }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const cur = () => S.incident || null;
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${s % 60}초`; };
@@ -217,7 +219,10 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
   C.incident = (a) => {
     const sub = a[0] || 'status';
     const i = cur();
-    if (sub === 'list') return R(Object.entries(SCENARIOS).map(([k, v]) => `${k.padEnd(5)} ${v.title}`));
+    if (sub === 'list') {
+      const rec = (hooks.records && hooks.records()) || {};
+      return R(Object.entries(SCENARIOS).map(([k, v]) => { const r = rec[k]; return `${k.padEnd(5)} ${v.title}${r ? `  ✓ ${r.n}번, 최고 ${fmt(r.ms)}·힌트 ${r.hints}` : ''}`; }));
+    }
     if (sub === 'start') {
       if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');
       if (i && !i.done) return E(`이미 받은 장애가 있어요: ${SCENARIOS[i.name].title}. 포기하려면 incident giveup`);
@@ -250,9 +255,11 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const j = judge(i.name);
       if (!j.ok) return E(`아직 해결되지 않았어요. ${j.why}`);
       i.done = true; i.took = Date.now() - i.start;
+      let best = false;
+      try { best = !!(hooks.onSolved && hooks.onSolved({ name: i.name, ms: i.took, hints: i.hints })); } catch { /* 기록 실패는 무시 */ }
       return R([
         { t: `해결했습니다: ${SCENARIOS[i.name].title}`, c: 'ok' },
-        `걸린 시간 ${fmt(i.took)} · 힌트 ${i.hints}개`,
+        `걸린 시간 ${fmt(i.took)} · 힌트 ${i.hints}개${best ? '  (최고 기록)' : ''}`,
         j.note,
         { t: `같은 장애를 단계별로 다시 보려면 /drill/${SCENARIOS[i.name].drill} · 다른 장애는 incident start`, c: 'dim' },
       ]);

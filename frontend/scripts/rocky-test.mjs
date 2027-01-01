@@ -681,6 +681,16 @@ for (const d of DRILLS) {
   ok(s, 'incident start fstab'); ok(s, 'cp -p /etc/fstab /etc/fstab.bak'); ok(s, "sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab");
   check(/백업을 남겼어요/.test(ok(s, 'incident check')), 'fstab 해결과 백업 확인');
 }
+// ---------- 실전 기록 연결 ----------
+{
+  const got = []; const recs = {};
+  const s = createRockyShell({ user: 'tester', hooks: { onSolved: (e) => { got.push(e); recs[e.name] = { n: 1, ms: e.ms, hints: e.hints }; return true; }, records: () => recs } });
+  ok(s, 'sudo -i'); ok(s, 'incident start slow'); ok(s, 'incident hint'); ok(s, 'kill 4821');
+  const r = ok(s, 'incident check');
+  check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
+  check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
+  ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
+}
 // ---------- 계정 잠금 명령 ----------
 {
   const s = sh();

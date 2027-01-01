@@ -4406,7 +4406,9 @@
     "kind_drill": "Drill",
     "kind_command": "Command",
     "kind_error": "Error",
-    "paths_done": "Finished learning paths"
+    "paths_done": "Finished learning paths",
+    "incidents": "Incident mode records",
+    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}"
   },
   "paths": {
     "title": "Learning paths",

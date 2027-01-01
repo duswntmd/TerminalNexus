@@ -100,7 +100,7 @@ const MAN = {
   journalctl: 'journalctl - 로그 조회 (journalctl -u sshd, journalctl -n 20)',
 };
 
-export function createRockyShell({ user = 'guest', saved = null } = {}) {
+export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = {}) {
   const base = user.replace(/[^a-z0-9_-]/gi, '').toLowerCase() || 'guest';
   let S;
   const fresh = () => ({
@@ -1348,7 +1348,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
-  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1) });
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

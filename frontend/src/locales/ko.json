@@ -4400,7 +4400,9 @@
     "kind_drill": "명령 연습",
     "kind_command": "명령어",
     "kind_error": "오류 문구",
-    "paths_done": "완주한 학습 경로"
+    "paths_done": "완주한 학습 경로",
+    "incidents": "장애 대응 실전 기록",
+    "incident_rec": "{{n}}번 해결 · 최고 {{time}} · 최소 힌트 {{hints}}개 · {{date}}"
   },
   "paths": {
     "title": "학습 경로",
