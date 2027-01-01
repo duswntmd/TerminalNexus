@@ -22,6 +22,7 @@ export const PATHS = [
       ['learn', 'linux-process-ps-top-kill', '실행 중인 프로그램 보고 멈추기'],
       ['drill', 'git-first-push', '과제 코드를 GitHub 에 처음 올리기'],
       ['drill', 'server-first-check', '이제 서버에 들어가 상태 살펴보기'],
+      ['learn', 'server-interview-questions', '면접 질문 30개로 배운 것 점검하기'],
     ],
   },
   {

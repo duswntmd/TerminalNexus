@@ -45,3 +45,10 @@
 .ln-practice a { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.7rem 0.9rem; border: 1px solid var(--tn-line); border-left: 3px solid var(--tn-led); border-radius: var(--tn-radius); background: var(--tn-panel); color: var(--tn-text); text-decoration: none; font-weight: 600; line-height: 1.45; }
 .ln-practice a:hover { border-color: var(--tn-led); }
 .ln-practice em { flex: none; font-style: normal; font-size: 0.72rem; font-weight: 700; color: var(--tn-led); }
+
+/* 면접 질문처럼 답을 가려 두는 블록 */
+.ln-qa { border: 1px solid var(--tn-line-soft); border-radius: var(--tn-radius-lg); background: var(--tn-panel); margin: 0.6rem 0; padding: 0 1rem; }
+.ln-qa summary { cursor: pointer; padding: 0.8rem 0; font-weight: 600; line-height: 1.5; }
+.ln-qa summary:hover { color: var(--tn-tape); }
+.ln-qa[open] summary { border-bottom: 1px dashed var(--tn-line-soft); }
+.ln-qa p { margin: 0.8rem 0 1rem; color: var(--tn-text-2); line-height: 1.75; }

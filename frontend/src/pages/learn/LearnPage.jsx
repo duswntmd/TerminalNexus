@@ -19,6 +19,7 @@ const Block = ({ block, i }) => {
   if (block.h) return <h2 id={`s${i}`}>{block.h}</h2>;
   if (block.code) return <CodeBlock code={block.code} />;
   if (block.list) return <ul>{block.list.map((item) => <li key={item}>{item}</li>)}</ul>;
+  if (block.q) return <details className="ln-qa"><summary>{block.q}</summary><p>{block.a}</p></details>;
   return <p>{block.p}</p>;
 };
 

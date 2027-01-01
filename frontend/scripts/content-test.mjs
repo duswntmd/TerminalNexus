@@ -25,8 +25,8 @@ for (const a of ARTICLES) {
   check(a.title && a.desc && /^\d{4}-\d{2}-\d{2}$/.test(a.date), `제목·설명·날짜: ${a.slug}`);
   check(ARTICLE_CATS.includes(a.cat), `분류: ${a.slug}`);
   check(!a.tool || TOOL_IDS.includes(a.tool), `도구 이름: ${a.slug} → ${a.tool}`);
-  check(a.body.every((b) => ['h', 'p', 'code', 'list'].some((k) => k in b)), `본문 블록 형식: ${a.slug}`);
-  const text = a.body.map((b) => b.h || b.p || b.code || (b.list || []).join(' ')).join('');
+  check(a.body.every((b) => ['h', 'p', 'code', 'list'].some((k) => k in b) || (typeof b.q === 'string' && typeof b.a === 'string' && b.a.length > 20)), `본문 블록 형식: ${a.slug}`);
+  const text = a.body.map((b) => b.h || b.p || b.code || (b.q ? b.q + b.a : '') || (b.list || []).join(' ')).join('');
   if (a.updated) check(/^\d{4}-\d{2}-\d{2}$/.test(a.updated) && a.updated >= a.date, `수정일 형식·순서: ${a.slug}`);
   if (a.cat === 'ops' || a.date >= '2026-12-13') check(text.length >= 1500, `긴 글 분량 1500자 이상: ${a.slug} (${text.length}자)`);
   // 공개 글에 내부 주소를 쓰지 않는다 (127.0.0.1, 예시 도메인은 허용)

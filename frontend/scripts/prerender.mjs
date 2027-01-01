@@ -37,6 +37,7 @@ const blockHtml = (b) => {
   if (b.h) return `<h2>${esc(b.h)}</h2>`;
   if (b.code) return `<pre><code>${esc(b.code)}</code></pre>`;
   if (b.list) return `<ul>${b.list.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+  if (b.q) return `<details><summary>${esc(b.q)}</summary><p>${esc(b.a)}</p></details>`;
   return `<p>${esc(b.p)}</p>`;
 };
 
