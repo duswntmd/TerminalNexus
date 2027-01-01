@@ -44,6 +44,7 @@ export const PATHS = [
       ['drill', 'disk-full-deleted-file', '디스크 100%, 지웠는데 안 줄어드는 파일까지'],
       ['learn', 'connection-error-messages', '접속 오류 문구로 원인 가르기'],
       ['drill', 'port-not-reachable', '"접속이 안 돼요" 방화벽과 듣는 주소 가르기'],
+      ['drill', 'shell-script-case-function', 'start·stop·status 제어 스크립트를 case 와 함수로'],
       ['drill', 'backup-script-cron', '설정 백업을 자동으로, 복원까지 시험'],
     ],
   },

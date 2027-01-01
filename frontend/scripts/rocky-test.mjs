@@ -277,7 +277,43 @@ const bad = (s, c, re, label = c) => { const r = s.exec(c); check(s.serialize().
   s.exec('if true'); s.cancel(); check(s.prompt() !== '> ', 'Ctrl+C 로 입력 취소');
   s.exec('while true; do true; done'); check(s.serialize().last === 130, '끝나지 않는 반복은 멈춤');
   bad(s, 'fi', /unexpected token/, '짝 없는 fi');
-  bad(s, 'case a in a) echo;; esac', /case 문을 지원하지/, 'case 는 안내');
+  // case
+  check(ok(s, 'case abc in a*) echo A;; *) echo B;; esac') === 'A', 'case 글롭 패턴');
+  check(ok(s, 'v=stop; case $v in start) echo 1 ;; stop|halt) echo 2 ;; esac') === '2', 'case | 로 여러 패턴');
+  check(ok(s, 'case 7x in [0-9]*) echo num ;; esac') === 'num', 'case [ ] 패턴');
+  check(ok(s, 'case "*" in "*") echo star ;; *) echo any ;; esac') === 'star', '따옴표 패턴은 글자 그대로');
+  check(ok(s, 'case zz in a) echo a ;; esac; echo "rc=$?"') === 'rc=0', '맞는 패턴이 없으면 0');
+  check(ok(s, 'case q in q) ;; esac; echo empty-ok') === 'empty-ok', '빈 본문 허용');
+  s.exec('case 1 in'); check(s.prompt() === '> ', '끝나지 않은 case 는 > 로 이어 받음'); s.exec('1) echo one ;;'); check(text(s.exec('esac').lines) === 'one', '여러 줄로 친 case');
+  s.exec('case x in a) echo a ;;'); check(s.prompt() === '> ', 'esac 가 없으면 더 받음');
+  s.cancel();
+  // 함수
+  s.exec('greet() { echo "hi $1 ($#)"; }');
+  check(ok(s, 'greet kim lee') === 'hi kim (2)', '함수와 인자');
+  check(ok(s, 'greet a | tr a-z A-Z') === 'HI A (1)', '함수 출력 파이프');
+  check(/greet is a function/.test(ok(s, 'type greet')), 'type 이 함수를 앎');
+  check(ok(s, 'declare -F') === 'declare -f greet', 'declare -F');
+  s.exec('add() { local s=$(( $1 + $2 )); echo $s; return 3; }');
+  check(ok(s, 'add 2 5; echo "rc=$? s=[$s]"') === '7\nrc=3 s=[]', 'local 은 함수 밖에 안 남고 return 값이 $?');
+  s.exec('x=out; sh1() { local x=in; echo $x; }');
+  check(ok(s, 'sh1; echo $x') === 'in\nout', 'local 은 바깥 값을 되돌림');
+  s.exec('fact() { local n=$1; if [ $n -le 1 ]; then echo 1; return; fi; local p=$(fact $(( n - 1 ))); echo $(( n * p )); }');
+  check(ok(s, 'fact 10') === '3628800', '재귀 함수');
+  bad(s, 'inf() { inf; }; inf', /maximum function nesting level exceeded/, '끝없는 재귀는 멈춤');
+  bad(s, 'local z=1', /can only be used in a function/, '함수 밖 local');
+  bad(s, 'return 1', /can only .return' from a function/, '함수 밖 return');
+  check(ok(s, 'unset -f greet; type greet 2>&1; echo done') !== '' && !/is a function/.test(text(s.exec('type greet').lines)), 'unset -f');
+  s.exec('ls() { echo mine; }'); check(ok(s, 'ls') === 'mine', '함수가 명령보다 먼저'); s.exec('unset -f ls');
+  bad(s, 'hello() echo x', /\{ \} 로 감싼 함수/, '{ } 없는 함수는 안내');
+  s.exec("cat > svc.sh <<'X'");
+  ['die() { echo "오류: $1"; exit 2; }', 'usage() {', '  echo "usage: $0 {start|stop}"', '}', 'case "$1" in', '  start)', '    echo starting', '    ;;', "  '') die 인자없음; echo never ;;", '  *)', '    usage', '    exit 1', '    ;;', 'esac', 'echo "end $1"', 'X'].forEach((l) => s.exec(l));
+  check(ok(s, 'bash svc.sh start') === 'starting\nend start', '스크립트의 case');
+  check(text(s.exec('bash svc.sh').lines) === '오류: 인자없음' && s.serialize().last === 2, '함수 안 exit 는 스크립트를 끝냄');
+  check(text(s.exec('bash svc.sh zz').lines) === 'usage: svc.sh {start|stop}' && s.serialize().last === 1, '함수 안의 $0 은 스크립트 이름');
+  check(!/is a function/.test(text(s.exec('type die').lines)), '스크립트 안 함수는 밖에 안 남음');
+  check(ok(s, 'bash -n svc.sh && echo ok') === 'ok', 'bash -n 이 case·함수를 읽음');
+  s.exec("printf 'case x in\\n a)\\n  echo 1\\n b)\\n  echo 2\\n  ;;\\nesac\\n' > nosemi.sh");
+  bad(s, 'bash -n nosemi.sh', /line 4: syntax error near unexpected token .\)'/, ';; 빠뜨리면 문법 오류');
   bad(s, '[ a -gt 1 ]', /integer expression expected/, '정수가 아닌 비교는 오류');
 }
 

@@ -317,7 +317,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   }
   let substDepth = 0;
   function substitute(inner) {
-    if (substDepth >= 3) return '';
+    if (substDepth >= 25) throw new Error("명령 치환 $( ) 은 25단계까지만 겹칠 수 있어요");
     substDepth++;
     try {
       const keep = pipedOuter; pipedOuter = true; let r;
@@ -1355,6 +1355,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
     const cmd = toks[0].v;
     const args = expandWords(toks.slice(1));
     if (/^\w+=/.test(cmd) && !args.length) { const m = cmd.match(/^(\w+)=([\s\S]*)$/); S.env[m[1]] = m[2]; return R(); }
+    if (script.hasFunc(cmd)) return script.callFunc(cmd, args, stdin, depth);
     if (cmd.includes('/')) {
       const n = getNode(resolve(cmd));
       if (n && n.type === 'file' && !/x/.test(modeStr(n).slice(1, 10))) return E(`-bash: ${cmd}: Permission denied`, 126);

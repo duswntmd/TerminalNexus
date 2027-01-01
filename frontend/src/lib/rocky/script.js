@@ -1,6 +1,6 @@
-// 체험 셸의 셸 스크립트 해석기: if/elif/else, for, while/until, $1·$#·"$@", $(( )), [ ]·[[ ]], read(반복문 입력), set -e, exit, break/continue.
+// 체험 셸의 셸 스크립트 해석기: if/elif/else, case, for, while/until, 함수(local·return), $1·$#·"$@", $(( )), [ ]·[[ ]], read(반복문 입력), set -e, exit, break/continue.
 // 사용자가 친 글을 자바스크립트로 실행(eval)하지 않고 문장 단위로 나눠 shell.js 의 run() 에 넘긴다.
-// 함수 정의와 case 는 지원하지 않으며, 만나면 그렇다고 알려 준다.
+// { } 묶음은 함수 정의에서만 쓸 수 있다.
 
 const MAX_STEPS = 2000;
 class SyntaxErr extends Error { constructor(msg, line, incomplete = false) { super(msg); this.line = line; this.incomplete = incomplete; } }
@@ -73,29 +73,56 @@ export function splitAndOr(s) {
 export function parseScript(text) {
   const toks = []; let cutErr = null; let stmts;
   try { stmts = splitStatements(text); } catch (e) { if (!e.before) throw e; cutErr = e; stmts = e.before; }
+  let expectPat = false; let needBrace = false; let caseDepth = 0;
+  const NAME = '[A-Za-z_][\\w-]*';
+  const FUNC = new RegExp(`^(?:function\\s+(${NAME})\\s*(?:\\(\\s*\\))?|(${NAME})\\s*\\(\\s*\\))\\s*(\\{(?=\\s|$))?\\s*([\\s\\S]*)$`);
   stmts.forEach(({ s: raw, line, here }) => {
     let s = raw;
     for (;;) {
+      if (needBrace) {
+        const b = s.match(/^\{(?=\s|$)\s*([\s\S]*)$/);
+        if (!b) throw new SyntaxErr(`syntax error near unexpected token \`${s.split(/\s/)[0]}'`, line);
+        needBrace = false; s = b[1]; if (!s) return; continue;
+      }
+      if (expectPat) {
+        let m = s.match(/^esac(?=[\s<>|;]|$)\s*([\s\S]*)$/);
+        if (m) { expectPat = false; caseDepth--; toks.push({ kw: 'esac', line, rest: m[1] }); return; }
+        m = s.match(/^\(?\s*([^()]*?)\s*\)\s*([\s\S]*)$/);
+        if (!m || !m[1]) throw new SyntaxErr(`syntax error near unexpected token \`${s.split(/\s/)[0]}'`, line);
+        expectPat = false; toks.push({ kw: 'pat', line, pats: m[1], text: `${m[1]})` }); s = m[2]; if (!s) return; continue;
+      }
+      if (s === ';;') { toks.push({ kw: ';;', line }); expectPat = true; return; }
+      let c = s.match(/^case\s+([\s\S]+?)\s+in(?:\s+([\s\S]*))?$/);
+      if (c) { toks.push({ kw: 'case', line, word: c[1] }); expectPat = true; caseDepth++; s = c[2] || ''; if (!s) return; continue; }
+      if (/^case(\s|$)/.test(s)) throw new SyntaxErr(`syntax error near \`${s}' (case 낱말 in 형태로 써요)`, line);
+      c = s.match(/^esac(?=[\s<>|]|$)\s*([\s\S]*)$/);
+      if (c) { caseDepth--; toks.push({ kw: 'esac', line, rest: c[1] }); return; }
+      // case 안에서 ;; 없이 다음 패턴이 오면 bash 처럼 문법 오류
+      if (caseDepth > 0 && /^\(?\s*[^\s()"'|;]+(?:\s*\|\s*[^\s()"'|;]+)*\s*\)(?=\s|$)/.test(s)) throw new SyntaxErr("syntax error near unexpected token `)' (앞 갈래의 ;; 를 빠뜨렸어요)", line);
+      c = s.match(FUNC);
+      if (c && (c[3] || !c[4])) { toks.push({ kw: 'func', line, name: c[1] || c[2] }); if (!c[3]) { needBrace = true; return; } s = c[4]; if (!s) return; continue; }
+      if (c) throw new SyntaxErr('체험 셸은 { } 로 감싼 함수 정의만 지원해요. 예: hello() { echo hi; }', line);
+      c = s.match(/^\}(?=[\s<>|]|$)\s*([\s\S]*)$/);
+      if (c) { toks.push({ kw: '}', line, rest: c[1] }); return; }
+      if (s === '{' || /^\{\s/.test(s)) throw new SyntaxErr('체험 셸은 { } 묶음을 함수 정의에서만 지원해요', line);
       let m = s.match(/^(then|do|else|if|elif|while|until)(?=\s|$)\s*([\s\S]*)$/);
       if (m) { toks.push({ kw: m[1], line }); s = m[2]; if (!s) return; continue; }
       m = s.match(/^(fi|done)(?=[\s<>|]|$)\s*([\s\S]*)$/);
       if (m) { toks.push({ kw: m[1], line, rest: m[2] }); return; }
       if (/^for(\s|\(\()/.test(s)) { toks.push({ kw: 'for', line, s }); return; }
-      if (/^case\s/.test(s) || s === ';;' || s === 'esac') throw new SyntaxErr('체험 셸은 case 문을 지원하지 않아요. if/elif 로 써 보세요', line);
-      if (/^(function\s+\w+|[\w-]+\s*\(\s*\))/.test(s) || s === '{' || s === '}') throw new SyntaxErr('체험 셸은 함수 정의를 지원하지 않아요', line);
       m = s.match(/^([\s\S]*[^|])\|\s*(while|until)\s+([\s\S]+)$/);
       if (m) { toks.push({ kw: m[2], line, input: m[1].trim() }); s = m[3]; continue; }
       toks.push({ s, line, here }); return;
     }
   });
   let i = 0;
-  const near = (t) => new SyntaxErr(`syntax error near unexpected token \`${t.kw}'`, t.line);
+  const near = (t) => new SyntaxErr(`syntax error near unexpected token \`${t.text || t.kw}'`, t.line);
   const eof = () => new SyntaxErr('syntax error: unexpected end of file', text.split('\n').length, true);
-  const block = (ends, list = []) => {
+  const block = (ends, list = [], allowEmpty = false) => {
     for (;;) {
       const t = toks[i];
       if (!t) { if (ends.length) throw eof(); return { list }; }
-      if (t.kw && ends.includes(t.kw)) { if (!list.length) throw near(t); i++; return { list, end: t }; }
+      if (t.kw && ends.includes(t.kw)) { if (!list.length && !allowEmpty) throw near(t); i++; return { list, end: t }; }
       i++;
       if (!t.kw) { list.push({ type: 'cmd', ...t }); continue; }
       if (t.kw === 'if') {
@@ -120,6 +147,20 @@ export function parseScript(text) {
         i++;
         const b = block(['done']);
         list.push({ type: 'for', line: t.line, c: c && c.slice(1, 4), name: w?.[1], words: w && / in(\s|$)/.test(t.s) ? w[2] || '' : null, body: b.list, rest: b.end.rest });
+      } else if (t.kw === 'case') {
+        const node = { type: 'case', line: t.line, word: t.word, items: [] };
+        for (;;) {
+          const p = toks[i]; if (!p) throw eof();
+          if (p.kw === 'esac') { i++; node.rest = p.rest; break; }
+          if (p.kw !== 'pat') throw near(p);
+          i++; const b = block([';;', 'esac'], [], true);
+          node.items.push({ pats: p.pats, body: b.list });
+          if (b.end.kw === 'esac') { node.rest = b.end.rest; break; }
+        }
+        list.push(node);
+      } else if (t.kw === 'func') {
+        const b = block(['}']);
+        list.push({ type: 'func', line: t.line, name: t.name, body: b.list, rest: b.end.rest });
       } else throw near(t);
     }
   };
@@ -175,7 +216,8 @@ export function arith(src, get, set) {
 export function installScript(x) {
   const { S, C, R, E, run, tokenize, expandWords, expandText, envGet, getNode, resolve, canRead, modeStr, plain } = x;
   const frames = []; // 실행 중인 스크립트: { name, args, e(set -e) }
-  let steps = 0; let loopDepth = 0; let stdin = null;
+  let steps = 0; let loopDepth = 0; let stdin = null; let pendingExit = false;
+  const funcs = () => (S.funcs ||= {});
   const top = () => frames[frames.length - 1];
   const setVar = (n, v) => { S.env[n] = String(v); };
 
@@ -253,7 +295,7 @@ export function installScript(x) {
   // ---------- 실행 ----------
   const err = (ctx, msg) => ctx.out.push({ t: msg, c: 'err' });
   const tag = (line) => (frames.length ? `${top().name}: line ${line}: ` : '-bash: ');
-  const relabel = (l, line) => (frames.length && l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err' && /^-bash: /.test(l.t) ? { ...l, t: l.t.replace(/^-bash: /, tag(line)) } : l);
+  const relabel = (l, line) => (frames.length && l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err' && /^-bash: (?!line \d+: )/.test(l.t) ? { ...l, t: l.t.replace(/^-bash: /, tag(line)) } : l);
 
   // echo -n 다음 출력은 같은 줄에 이어 붙인다
   const emit = (ctx, lines, noNl) => {
@@ -277,7 +319,12 @@ export function installScript(x) {
         if (/^\(\([\s\S]*\)\)$/.test(p)) S.last = arith(expandText(p.slice(2, -2)), envGet, setVar) ? 0 : 1;
         else if (/^\[\[\s[\s\S]*\s\]\]$/.test(p)) S.last = evalDouble(p.slice(2, -2).trim()) ? 0 : 1;
         else {
-          const w = p.match(/^(break|continue|exit)(?:\s+(\S+))?$/);
+          const w = p.match(/^(break|continue|exit|return)(?:\s+(\S+))?$/);
+          if (w && w[1] === 'return') {
+            if (!frames.length) { err(ctx, "-bash: return: can only `return' from a function or sourced script"); S.last = 1; continue; }
+            if (w[2]) S.last = (parseInt(expandText(w[2].replace(/"/g, '')), 10) || 0) & 255;
+            return 'return';
+          }
           if (w && w[1] !== 'exit' && loopDepth) { S.last = 0; return w[1]; }
           if (w && w[1] === 'exit' && frames.length) { if (w[2]) S.last = (parseInt(expandText(w[2].replace(/"/g, '')), 10) || 0) & 255; return 'exit'; }
           if (/^set\s+[-+]/.test(p) && frames.length) { p.split(/\s+/).slice(1).forEach((o) => { if (/^[-+]\w*e/.test(o)) top().e = o[0] === '-'; }); S.last = 0; continue; }
@@ -287,6 +334,7 @@ export function installScript(x) {
           emit(ctx, r.lines.map((l) => relabel(l, node.line)), r.noNl);
           ['clear', 'exit', 'reboot', 'ask'].forEach((f) => { if (r[f]) ctx.flags[f] = r[f]; });
           if (r.exit || r.ask || r.reboot) return 'stop';
+          if (pendingExit) { pendingExit = false; return frames.length ? 'exit' : 'stop'; }
         }
       } catch (e) { err(ctx, `${tag(node.line)}${e.message}`); S.last = 1; }
       if (neg) S.last = S.last ? 0 : 1;
@@ -303,7 +351,29 @@ export function installScript(x) {
     const sig = execList(body, ctx);
     return sig === 'break' ? 'end' : sig === 'continue' ? null : sig;
   };
+  const caseRe = (p) => {
+    let re = '';
+    for (let k = 0; k < p.length; k++) {
+      const ch = p[k];
+      if (ch === '*') re += '.*';
+      else if (ch === '?') re += '.';
+      else if (ch === '[' && p.indexOf(']', k + 2) > 0) { const e = p.indexOf(']', k + 2); let body = p.slice(k + 1, e); if (body[0] === '!') body = '^' + body.slice(1); re += `[${body.replace(/\\/g, '\\\\')}]`; k = e; }
+      else re += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+    return new RegExp(`^${re}$`);
+  };
+  const splitPats = (src) => { const out = []; let cur = ''; let q = null; for (const ch of src) { if (q) { cur += ch; if (ch === q) q = null; } else if (ch === '"' || ch === "'") { q = ch; cur += ch; } else if (ch === '|') { out.push(cur.trim()); cur = ''; } else cur += ch; } out.push(cur.trim()); return out; };
   const execBody = (n, ctx) => {
+    if (n.type === 'func') { funcs()[n.name] = n.body; S.last = 0; return null; }
+    if (n.type === 'case') {
+      const tw = tokenize(n.word, true); if (tw.error) throw new Error(tw.error);
+      const word = tw.toks.map((y) => y.v).join(' ');
+      for (const it of n.items) {
+        const hit = splitPats(it.pats).some((pt) => { const tk = tokenize(pt, true); if (tk.error || !tk.toks.length) return false; const t0 = tk.toks[0]; return t0.g ? caseRe(t0.v).test(word) : t0.v === word; });
+        if (hit) { S.last = 0; return execList(it.body, ctx); }
+      }
+      S.last = 0; return null;
+    }
     if (n.type === 'if') {
       for (const b of n.branches) { const s = execList(b.cond, ctx, true); if (s) return s; if (S.last === 0) return execList(b.body, ctx); }
       if (n.other) return execList(n.other, ctx);
@@ -331,6 +401,7 @@ export function installScript(x) {
     S.last = last; return null;
   };
   const execCompound = (n, ctx) => {
+    if (n.type === 'func') return execBody(n, ctx);
     let rest = n.rest || ''; const saved = stdin;
     const inp = rest.match(/^<\s*("[^"]*"|\S+)\s*([\s\S]*)$/);
     if (n.input) stdin = capture(n.input, ctx);
@@ -362,8 +433,8 @@ export function installScript(x) {
     return { lines: ctx.out, noNl: ctx.open, ...ctx.flags };
   };
   const runFile = (name, text, args, depth, sourced) => {
-    const env = S.env; const cwd = S.stack[S.stack.length - 1].cwd; const old = S.oldpwd; const ld = loopDepth; const height = S.stack.length;
-    if (!sourced) { S.env = { ...env }; loopDepth = 0; }
+    const env = S.env; const fns = funcs(); const cwd = S.stack[S.stack.length - 1].cwd; const old = S.oldpwd; const ld = loopDepth; const height = S.stack.length;
+    if (!sourced) { S.env = { ...env }; S.funcs = { ...fns }; loopDepth = 0; }
     if (!frames.length && !depth) steps = 0;
     frames.push({ name, args: [...args], e: false });
     try {
@@ -373,9 +444,58 @@ export function installScript(x) {
       return r;
     } finally {
       frames.pop(); loopDepth = ld;
-      if (!sourced) { S.env = env; S.stack.length = Math.min(S.stack.length, height); S.stack[S.stack.length - 1].cwd = cwd; S.oldpwd = old; }
+      if (!sourced) { S.env = env; S.funcs = fns; S.stack.length = Math.min(S.stack.length, height); S.stack[S.stack.length - 1].cwd = cwd; S.oldpwd = old; }
     }
   };
+  // ---------- 함수 ----------
+  const isErrLine = (l) => l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err';
+  const callFunc = (name, args, input, depth) => {
+    if (frames.filter((f) => f.func).length >= 100) return E(`-bash: ${name}: maximum function nesting level exceeded (100)`);
+    const parent = top(); const body = funcs()[name];
+    const frame = { name: parent ? parent.name : '-bash', args: [...args], e: parent?.e || false, func: name, locals: {} };
+    frames.push(frame);
+    const savedIn = stdin; const ld = loopDepth;
+    if (input && input.length) stdin = [...input];
+    loopDepth = 0;
+    const ctx = { out: [], flags: {}, depth: depth + 1 };
+    let sig;
+    try { S.last = 0; sig = execList(body, ctx); } finally {
+      frames.pop(); stdin = savedIn; loopDepth = ld;
+      Object.entries(frame.locals).forEach(([k, v]) => { if (v === undefined) delete S.env[k]; else S.env[k] = v; });
+    }
+    if (sig === 'exit' || ctx.flags.exit) pendingExit = true;
+    return { out: ctx.out.filter((l) => !isErrLine(l)), err: ctx.out.filter(isErrLine), code: S.last, noNl: ctx.open };
+  };
+  C.local = (a) => {
+    const f = [...frames].reverse().find((fr) => fr.func);
+    if (!f) return E('-bash: local: can only be used in a function');
+    for (const v of a) {
+      const m = v.match(/^([A-Za-z_]\w*)(?:=([\s\S]*))?$/);
+      if (!m) return E(`-bash: local: \`${v}': not a valid identifier`);
+      if (!(m[1] in f.locals)) f.locals[m[1]] = Object.prototype.hasOwnProperty.call(S.env, m[1]) ? S.env[m[1]] : undefined;
+      S.env[m[1]] = m[2] ?? '';
+    }
+    return R();
+  };
+  C.unset = (a) => {
+    let fn = false; let names = a;
+    if (a[0] === '-f') { fn = true; names = a.slice(1); } else if (a[0] === '-v') names = a.slice(1);
+    names.forEach((n) => { if (fn) delete funcs()[n]; else if (Object.prototype.hasOwnProperty.call(S.env, n)) delete S.env[n]; else delete funcs()[n]; });
+    return R();
+  };
+  const origType = C.type;
+  C.type = (a) => {
+    const r = origType(a.filter((n) => !funcs()[n]));
+    const fl = a.filter((n) => funcs()[n]).flatMap((n) => [`${n} is a function`, `${n} ()`, '{', '    (본문 생략)', '}']);
+    return { ...r, out: [...fl, ...r.out] };
+  };
+  C.declare = (a) => {
+    if (a[0] === '-F') return R(Object.keys(funcs()).map((n) => `declare -f ${n}`));
+    if (a[0] === '-f') return R(Object.keys(funcs()).filter((n) => !a[1] || a.slice(1).includes(n)).flatMap((n) => [`${n} ()`, '{', '    (본문 생략)', '}']));
+    a.filter((v) => !/^-/.test(v)).forEach((v) => { const m = v.match(/^([A-Za-z_]\w*)(?:=([\s\S]*))?$/); if (m) S.env[m[1]] = m[2] ?? S.env[m[1]] ?? ""; });
+    return R();
+  };
+
   /** $1, $#, $@, $0 */
   const param = (n) => {
     const f = top();
@@ -385,5 +505,6 @@ export function installScript(x) {
     return f?.args[n - 1] ?? '';
   };
   const check = (text) => { try { parseScript(text); return null; } catch (e) { if (!(e instanceof SyntaxErr)) throw e; return { error: e.message, line: e.line }; } };
-  return { runText, runFile, check, param, args: () => top()?.args || [], arith: (s) => arith(s, envGet, setVar) };
+  const hasFunc = (n) => Object.prototype.hasOwnProperty.call(funcs(), n);
+  return { runText, runFile, check, param, hasFunc, callFunc, args: () => top()?.args || [], arith: (s) => arith(s, envGet, setVar) };
 }
