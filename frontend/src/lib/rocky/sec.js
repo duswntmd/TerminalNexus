@@ -316,12 +316,37 @@ export function installSec(ctx) {
     return R();
   };
   // passwd 로 비밀번호를 바꾸면 마지막 변경일을 오늘로
+  // 계정 잠금: passwd -l/-u/-S, usermod -L/-U (잠기면 비밀번호 로그인 불가, shadow 해시 앞에 !)
+  S.locked ||= {};
   const origPasswd = C.passwd;
   C.passwd = (a) => {
     const target = a.filter((x) => !x.startsWith('-'))[0] || ctx.curUser();
+    if (a.some((x) => ['-l', '-u', '-S', '--lock', '--unlock', '--status'].includes(x))) {
+      if (!userInfo(target)) return E(`passwd: Unknown user name '${target}'.`);
+      if (a.includes('-S') || a.includes('--status')) {
+        if (!isRoot() && target !== ctx.curUser()) return E('passwd: Only root can specify a user name.');
+        const g = S.aging[target] || {};
+        return R([`${target} ${S.locked[target] ? 'LK' : 'PS'} 2026-10-28 ${g.min || 0} ${g.max || 99999} ${g.warn || 7} ${g.inactive || -1} (${S.locked[target] ? 'Password locked.' : 'Password set, SHA512 crypt.'})`]);
+      }
+      if (!isRoot()) return E('passwd: Only root can specify a user name.');
+      const lock = a.includes('-l') || a.includes('--lock');
+      if (lock) S.locked[target] = true; else delete S.locked[target];
+      return R([`${lock ? 'Locking' : 'Unlocking'} password for user ${target}.`, 'passwd: Success']);
+    }
     const r = origPasswd(a);
     if (r.code === 0 && S.aging[target]) S.aging[target].last = today();
     return r;
+  };
+
+  const origUsermod = C.usermod;
+  C.usermod = (a) => {
+    const L = a.includes('-L'); const U = a.includes('-U');
+    if (!L && !U) return origUsermod(a);
+    if (!isRoot()) return E(['usermod: Permission denied.', 'usermod: cannot lock /etc/passwd; try again later.']);
+    const name = a[a.length - 1]; if (!userInfo(name)) return E(`usermod: user '${name}' does not exist`, 6);
+    if (L) S.locked[name] = true; else delete S.locked[name];
+    const rest = a.filter((x) => x !== '-L' && x !== '-U');
+    return rest.length > 1 ? origUsermod(rest) : R();
   };
 
   C.lastlog = (a) => {

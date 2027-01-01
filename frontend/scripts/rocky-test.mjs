@@ -622,7 +622,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 4, '상황 4개');
+  check(ok(s, 'incident list').split('\n').length === 7, '상황 7개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -636,7 +636,9 @@ for (const d of DRILLS) {
   check(!/webapp/.test(ok(s, 'systemctl list-units --type=service')), '다른 연습 상황은 치움');
   bad(s, 'incident check', /100%/, '디스크 꽉 참');
   ok(s, 'truncate -s 0 /var/log/orderapi/order-api.log');
-  check(/logrotate/.test(ok(s, 'incident check')), '디스크 해결과 재발 방지 안내');
+  check(/만들어 두면/.test(ok(s, 'incident check')), '디스크 해결과 재발 방지 안내');
+  ok(s, 'incident start disk'); ok(s, 'truncate -s 0 /var/log/orderapi/order-api.log'); ok(s, "printf '/var/log/orderapi/*.log {\\n daily\\n}\\n' > /etc/logrotate.d/orderapi");
+  check(/설정까지 만들었어요/.test(ok(s, 'incident check')), 'logrotate 설정을 만들면 알아봄');
   ok(s, "sed -i 's/^pool /#server-example /' /etc/chrony.conf");
   ok(s, 'incident start ntp');
   check(/^pool /m.test(ok(s, 'cat /etc/chrony.conf')), '시간 장애는 기본 설정에서 시작');
@@ -647,6 +649,49 @@ for (const d of DRILLS) {
   ok(s, 'incident start slow');
   check(/풀이/.test(ok(s, 'incident giveup')) && /받은 장애가 없어요/.test(ok(s, 'incident')), '포기하면 풀이와 정리');
   check(ok(s, 'uptime').indexOf('3.84') < 0, '포기하면 부하도 멈춤');
+  // SELinux 403
+  ok(s, 'incident start web');
+  check(/403 Forbidden/.test(ok(s, 'curl -I localhost')), '웹 상황은 403');
+  ok(s, 'setenforce 0');
+  bad(s, 'incident check', /해결로 치지 않아요/, 'SELinux 를 끄면 해결 아님');
+  ok(s, 'setenforce 1'); ok(s, 'chcon -R -t httpd_sys_content_t /data/www');
+  check(/chcon 으로만/.test(ok(s, 'incident check')), 'chcon 만 쓰면 주의');
+  ok(s, 'incident start web');
+  check(/403/.test(ok(s, 'curl -I localhost')), '다시 받으면 처음 상태(규칙·표시 초기화)');
+  ok(s, 'semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"'); ok(s, 'restorecon -Rv /data/www');
+  check(/규칙까지 남겨서/.test(ok(s, 'incident check')), 'semanage 로 고치면 칭찬');
+  // 계정 잠금
+  ok(s, 'incident start lock');
+  check(/account is locked/.test(ok(s, 'journalctl -u sshd -n 3')), '잠금 로그');
+  check(/ LK /.test(ok(s, 'passwd -S deploy')), 'passwd -S 잠김');
+  ok(s, 'faillock --user deploy --reset');
+  bad(s, 'incident check', /계정 자체가 잠겨/, '원인이 둘');
+  ok(s, 'usermod -U deploy');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '계정 잠금 해결');
+  // fstab
+  ok(s, 'incident start fstab');
+  check(!/deploy/.test(ok(s, 'cut -d: -f1 /etc/passwd')), '앞 상황에서 만든 계정은 치움');
+  bad(s, 'findmnt --verify', /unknown filesystem type 'xsf'/, 'fstab 오타');
+  ok(s, "sed -i '/0a1b2c3d/d' /etc/fstab");
+  bad(s, 'incident check', /오류\(E\)/, '한 줄 남음');
+  ok(s, "sed -i '/boot/d' /etc/fstab");
+  bad(s, 'incident check', /원래 있던 줄까지/, '멀쩡한 줄을 지우면 실패');
+  ok(s, 'incident giveup');
+  check(/\/boot/.test(ok(s, 'cat /etc/fstab')) && !/sdc1/.test(ok(s, 'cat /etc/fstab')), '포기하면 fstab 을 처음대로');
+  ok(s, 'incident start fstab'); ok(s, 'cp -p /etc/fstab /etc/fstab.bak'); ok(s, "sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab");
+  check(/백업을 남겼어요/.test(ok(s, 'incident check')), 'fstab 해결과 백업 확인');
+}
+// ---------- 계정 잠금 명령 ----------
+{
+  const s = sh();
+  check(/ PS /.test(ok(s, 'passwd -S tester')), '자기 계정 상태');
+  bad(s, 'passwd -l tester', /Only root/, '잠금은 root');
+  ok(s, 'sudo -i'); ok(s, 'useradd app1');
+  check(/Locking password for user app1/.test(ok(s, 'passwd -l app1')), 'passwd -l');
+  check(/Password locked/.test(ok(s, 'passwd -S app1')), '잠김 상태');
+  ok(s, 'usermod -U app1');
+  check(/ PS /.test(ok(s, 'passwd -S app1')), 'usermod -U 로 풀림');
+  bad(s, 'passwd -l nobody2', /Unknown user/, '없는 계정');
 }
 
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);

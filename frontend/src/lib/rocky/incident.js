@@ -1,7 +1,7 @@
 // 장애 대응 실전 모드: incident start 로 연습 상황 하나를 안내 없이 받는다.
 // - 고객 말투의 접수 내용만 보여 주고, incident hint 로 힌트를 하나씩 연다.
 // - incident check 는 실제 상태(df, 원격 curl, chrony, 부하)를 보고 해결됐는지 판단한다.
-// - 상황은 기존 연습 상황 명령(disk-demo, net-demo, ntp-demo, slow-demo)을 그대로 쓴다.
+// - 상황은 기존 연습 상황 명령(disk-demo, net-demo, ntp-demo, slow-demo)을 쓰거나, 셸 명령으로 직접 꾸민다(web, lock, fstab).
 
 const SCENARIOS = {
   disk: {
@@ -64,9 +64,54 @@ const SCENARIOS = {
     ],
     drill: 'slow-server-triage',
   },
+  web: {
+    title: '웹 폴더 이동 뒤 403',
+    ticket: [
+      '[장애 접수] 홈페이지 담당',
+      '"디스크를 늘리면서 웹 문서를 /data/www 로 옮겼는데, 그 뒤로 사이트가 403 Forbidden 이에요. 권한은 755 로 맞췄어요."',
+      '확인: curl -I localhost',
+    ],
+    hints: [
+      '아파치 오류 로그의 마지막 줄을 봅니다: tail -n 3 /var/log/httpd/error_log (AH00035 는 파일 시스템 쪽 거부)',
+      '일반 권한이 맞는데 거부되면 SELinux 표시를 봅니다: ls -ldZ /var/www/html /data/www, ausearch -m avc -ts recent',
+      '규칙을 남기고 다시 표시합니다: semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?" 그리고 restorecon -Rv /data/www',
+    ],
+    drill: 'selinux-web-403',
+  },
+  lock: {
+    title: '계정으로 로그인 불가',
+    ticket: [
+      '[장애 접수] 배포 담당',
+      '"배포 계정 deploy 로 SSH 가 안 돼요. 비밀번호는 분명히 맞아요. 어제 누가 여러 번 틀렸고, 보안팀이 뭔가 잠갔다는 얘기도 들었어요."',
+      '확인: journalctl -u sshd -n 5',
+    ],
+    hints: [
+      '로그에 나온 잠금 원인을 봅니다. 실패 횟수 잠금은 faillock --user deploy 로 기록을 봅니다',
+      '관리자가 계정 자체를 잠갔는지도 봅니다: passwd -S deploy (LK 면 잠김)',
+      '누가 어디서 틀렸는지(RHOST) 기록해 두고 풉니다: faillock --user deploy --reset 그리고 passwd -u deploy (또는 usermod -U deploy)',
+    ],
+    drill: 'account-lock-policy',
+  },
+  fstab: {
+    title: '재부팅 전 fstab 점검',
+    ticket: [
+      '[작업 요청] 인프라팀',
+      '"오늘 밤 정기 점검으로 재부팅합니다. 어제 협력사가 /etc/fstab 을 고쳤다는데, 이대로 재부팅해도 되는지 보고 문제가 있으면 고쳐 주세요."',
+      '주의: fstab 이 틀리면 재부팅 때 응급 모드로 떨어져 원격 접속이 안 됩니다',
+    ],
+    hints: [
+      '재부팅하지 않고 검사합니다: findmnt --verify (E 는 오류, W 는 경고)',
+      '먼저 백업(cp -p /etc/fstab /etc/fstab.bak)하고 줄마다 봅니다. xsf 는 xfs 오타, 없는 UUID·장치는 blkid 로 실제 값을 확인합니다. 지금 없는 디스크라면 그 줄은 지우거나 주석 처리합니다',
+      '고친 뒤 다시 findmnt --verify, 그리고 mount -a 가 오류 없이 끝나면 재부팅해도 됩니다',
+    ],
+    drill: 'fstab-check',
+  },
 };
+const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
+const WEB_CONF = '/etc/httpd/conf.d/data.conf';
 
-export function installIncident({ S, C, R, E, isRoot, getNode }) {
+export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine }) {
+  const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const cur = () => S.incident || null;
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${s % 60}초`; };
   const plain = (l) => (typeof l === 'string' ? l : Array.isArray(l) ? l.map((x) => x.t).join('') : l?.t ?? '');
@@ -76,9 +121,42 @@ export function installIncident({ S, C, R, E, isRoot, getNode }) {
     const m = line && line.match(/(\d+)%/);
     return m ? +m[1] : 100;
   };
+  const sh = (...lines) => lines.forEach((l) => runLine(l));
+  const fstabNode = () => getNode('/etc/fstab');
+  // 셸 명령으로 꾸미는 상황: 만들기와 치우기
+  const SETUP = {
+    web: {
+      up: () => {
+        S.selinux = 'Enforcing';
+        S.sel.fcontext = S.sel.fcontext.filter((f) => !f.spec.startsWith('/data/www'));
+        sh('dnf install -y httpd', 'rm -rf /data/www', 'mkdir -p /data/www', 'echo "order notice page" > /data/www/index.html',
+          `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
+      },
+      down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    lock: {
+      up: () => {
+        if (!S.users.some((u) => u.name === 'deploy')) { sh('useradd deploy'); S.incidentMadeUser = true; }
+        S.fail.deploy = [0, 1, 2, 3, 4, 5].map((k) => [`2027-01-01 02:1${k}:0${k}`, '192.0.2.77']);
+        S.locked.deploy = true;
+        log('sshd[2210]', 'pam_faillock(sshd:auth): Consecutive login failures for user deploy account temporarily locked');
+        log('sshd[2210]', 'Failed password for deploy from 192.0.2.77 port 51022 ssh2');
+        log('sshd[2214]', 'User deploy not allowed because account is locked');
+      },
+      down: () => { delete S.fail.deploy; delete S.locked.deploy; if (S.incidentMadeUser) { sh('userdel -r deploy'); delete S.incidentMadeUser; } },
+    },
+    fstab: {
+      up: () => { const n = fstabNode(); S.incidentFstab = n.content; n.content = `${n.content.replace(/\n*$/, '\n')}${FSTAB_BAD.join('\n')}\n`; },
+      down: () => { const n = fstabNode(); if (S.incidentFstab != null) n.content = S.incidentFstab; delete S.incidentFstab; },
+    },
+  };
   const ACTIVE = { disk: () => !!S.diskDemo, net: () => !!S.netDemo, ntp: () => !!S.ntp?.demo, slow: () => !!S.perfDemo };
   // 켜져 있는 연습만 멈춘다 (ntp-demo stop 은 chrony.conf 를 기본값으로 되돌리므로)
-  const stopDemo = (name) => { if (!ACTIVE[name]()) return; try { C[SCENARIOS[name].demo](['stop']); } catch { /* 이미 멈춤 */ } };
+  const stopDemo = (name) => {
+    if (SETUP[name]) { if (S.incident?.name === name) { try { SETUP[name].down(); } catch { /* 이미 치움 */ } } return; }
+    if (!ACTIVE[name]()) return;
+    try { C[SCENARIOS[name].demo](['stop']); } catch { /* 이미 멈춤 */ }
+  };
 
   /** 해결 여부와 덧붙일 말 */
   const judge = (name) => {
@@ -100,6 +178,28 @@ export function installIncident({ S, C, R, E, isRoot, getNode }) {
       if (!ok) return { ok: false, why: S.services.chronyd?.active ? '아직 시간 서버와 맞지 않았어요 (chronyc sources 에 ^* 가 없거나 시계 차이가 남아 있음).' : 'chronyd 가 멈춰 있어요.' };
       const conf = getNode('/etc/chrony.conf')?.content || '';
       return { ok: true, note: /^pool\s/m.test(conf) ? '닿지 않는 외부 pool 줄은 주석 처리해 두면 로그가 깨끗해요.' : '설정 파일에 내부 서버만 남겨 두었어요.' };
+    }
+    if (name === 'web') {
+      if (S.selinux !== 'Enforcing') return { ok: false, why: `SELinux 가 ${S.selinux} 입니다. 끄거나 Permissive 로 두는 것은 해결로 치지 않아요 (setenforce 1 로 되돌리고 원인을 고치세요).` };
+      const first = plain(runLine('curl -I localhost').lines[0] || '');
+      if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
+      const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
+      return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'lock') {
+      if ((S.fail.deploy || []).length) return { ok: false, why: '아직 로그인 실패 기록(faillock) 때문에 잠겨 있어요.' };
+      if (S.locked.deploy) return { ok: false, why: '실패 기록은 지웠지만 계정 자체가 잠겨 있어요 (passwd -S deploy 가 LK).' };
+      return { ok: true, note: '실무에서는 풀기 전에 실패한 곳(192.0.2.77)이 정상 사용자인지 확인하고, 모르는 곳이면 보안팀에 알립니다.' };
+    }
+    if (name === 'fstab') {
+      const v = runLine('findmnt --verify'); const m = runLine('mount -a');
+      const cur = fstabNode()?.content || '';
+      const lost = (S.incidentFstab || '').split('\n').filter((l) => /^\S/.test(l) && !l.startsWith('#')).filter((l) => !cur.split('\n').includes(l));
+      if (lost.length) return { ok: false, why: `원래 있던 줄까지 지워졌어요: ${lost[0]}` };
+      if (v.lines.some((l) => /\[E\]/.test(plain(l)))) return { ok: false, why: 'findmnt --verify 에 아직 오류(E)가 있어요.' };
+      if (m.lines.some((l) => /mount:/.test(plain(l)))) return { ok: false, why: 'mount -a 가 아직 오류를 냅니다.' };
+      const bak = Object.keys(getNode('/etc')?.children || {}).some((k) => /^fstab[.-]/.test(k));
+      return { ok: true, note: bak ? '고치기 전에 백업을 남겼어요. 좋은 습관입니다.' : '다음에는 고치기 전에 cp -p /etc/fstab /etc/fstab.bak 으로 백업을 남기세요.' };
     }
     if (name === 'slow') {
       if (S.perfDemo) return { ok: false, why: '아직 디스크를 막는 작업이 돌고 있어요 (vmstat 의 wa 가 높음).' };
@@ -124,9 +224,9 @@ export function installIncident({ S, C, R, E, isRoot, getNode }) {
       const keys = Object.keys(SCENARIOS);
       const name = a[1] ? a[1] : keys[Math.floor(Math.random() * keys.length)];
       if (!SCENARIOS[name]) return E(`incident: 모르는 상황 '${name}'. incident list 로 보세요`);
-      keys.forEach((k) => { if (k !== name) stopDemo(k); });
-      const r = C[SCENARIOS[name].demo](['start']);
-      if (r.code) return r;
+      keys.forEach((k) => stopDemo(k));
+      if (SETUP[name]) SETUP[name].up();
+      else { const r = C[SCENARIOS[name].demo](['start']); if (r.code) return r; }
       S.incident = { name, start: Date.now(), hints: 0, done: false };
       return R([
         { t: '장애 대응 실전 모드입니다. 단계 안내 없이 원인을 찾아 고쳐 보세요.', c: 'dim' },
@@ -167,6 +267,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode }) {
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [disk|net|ntp|slow] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [disk|net|ntp|slow|web|lock|fstab] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

@@ -1348,7 +1348,7 @@ export function createRockyShell({ user = 'guest', saved = null } = {}) {
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
-  installIncident({ S, C, R, E, isRoot, getNode });
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1) });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
