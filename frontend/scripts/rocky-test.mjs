@@ -617,5 +617,37 @@ for (const d of DRILLS) {
   bad(s, "ssh client01 'curl http://192.0.2.50:8080'", /Could not resolve hostname/, 'net-demo stop 뒤에는 client01 없음');
 }
 
+// ---------- 장애 대응 실전 모드 ----------
+{
+  const s = sh();
+  bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
+  ok(s, 'sudo -i');
+  check(ok(s, 'incident list').split('\n').length === 4, '상황 4개');
+  check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
+  bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
+  bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
+  check(/힌트 1\/3/.test(ok(s, 'incident hint')), '힌트');
+  ok(s, 'firewall-cmd --permanent --add-port=8080/tcp'); ok(s, 'firewall-cmd --reload');
+  bad(s, 'incident check', /Connection refused/, '원인이 하나 더 남음');
+  ok(s, "sed -i 's/^listen.address=127.0.0.1/listen.address=0.0.0.0/' /etc/webapp/app.conf"); ok(s, 'systemctl restart webapp');
+  const r = ok(s, 'incident check');
+  check(/해결했습니다/.test(r) && /힌트 1개/.test(r) && /재부팅해도 유지/.test(r), '접속 장애 해결 판정', r);
+  ok(s, 'incident start disk');
+  check(!/webapp/.test(ok(s, 'systemctl list-units --type=service')), '다른 연습 상황은 치움');
+  bad(s, 'incident check', /100%/, '디스크 꽉 참');
+  ok(s, 'truncate -s 0 /var/log/orderapi/order-api.log');
+  check(/logrotate/.test(ok(s, 'incident check')), '디스크 해결과 재발 방지 안내');
+  ok(s, "sed -i 's/^pool /#server-example /' /etc/chrony.conf");
+  ok(s, 'incident start ntp');
+  check(/^pool /m.test(ok(s, 'cat /etc/chrony.conf')), '시간 장애는 기본 설정에서 시작');
+  ok(s, "sed -i 's/^pool /#pool /' /etc/chrony.conf"); ok(s, "echo 'server 192.0.2.10 iburst' >> /etc/chrony.conf"); ok(s, 'systemctl restart chronyd');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '시간 장애 해결');
+  ok(s, 'incident start slow'); ok(s, 'kill 4821');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '느림 해결');
+  ok(s, 'incident start slow');
+  check(/풀이/.test(ok(s, 'incident giveup')) && /받은 장애가 없어요/.test(ok(s, 'incident')), '포기하면 풀이와 정리');
+  check(ok(s, 'uptime').indexOf('3.84') < 0, '포기하면 부하도 멈춤');
+}
+
 console.log(`\n체험 셸·실무 명령 연습: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

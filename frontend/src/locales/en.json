@@ -4375,7 +4375,10 @@
     "search_ph": "Search drills: nmcli, semanage, fstab, qm …",
     "search_label": "Search drills",
     "search_count": "{{n}} found",
-    "search_none": "No drills match. Try fewer words or the \"All\" area."
+    "search_none": "No drills match. Try fewer words or the \"All\" area.",
+    "incident_title": "Incident mode",
+    "incident_desc": "Get one random incident with no step guide and find the cause yourself: full disk, service unreachable from another PC, clock drift on a closed network, or a slow server. Up to 3 hints; the shell checks the real state to confirm the fix.",
+    "incident_go": "Start incident mode"
   },
   "toc": {
     "title": "Contents"
