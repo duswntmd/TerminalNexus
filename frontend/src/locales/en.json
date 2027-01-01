@@ -1,5 +1,10 @@
 {
-  "crash": {"title":"Something went wrong on this page","desc":"Reloading usually fixes it. The rest of the site still works.","reload":"Reload","home":"Go home"},
+  "crash": {
+    "title": "Something went wrong on this page",
+    "desc": "Reloading usually fixes it. The rest of the site still works.",
+    "reload": "Reload",
+    "home": "Go home"
+  },
   "header": {
     "signup": "Sign Up",
     "login": "Log In",
@@ -4397,7 +4402,8 @@
     "kind_playbook": "Runbook",
     "kind_drill": "Drill",
     "kind_command": "Command",
-    "kind_error": "Error"
+    "kind_error": "Error",
+    "paths_done": "Finished learning paths"
   },
   "paths": {
     "title": "Learning paths",
@@ -4418,7 +4424,9 @@
     "steps": "{{n}} steps",
     "next": "Next",
     "start": "Start",
-    "complete": "All done"
+    "complete": "All done",
+    "done_at": "Finished {{date}}",
+    "done_more": "Finished {{date}} · {{n}} new step(s)"
   },
   "offline": {
     "title": "Read offline",

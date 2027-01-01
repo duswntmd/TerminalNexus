@@ -27,3 +27,9 @@
 .pt-kind.playbook { color: var(--tn-tape); } .pt-kind.drill { color: var(--tn-led); } .pt-kind.learn { color: var(--tn-blue); }
 .pt-foot { margin-top: 2rem; color: var(--tn-text-3); font-size: 0.88rem; }
 .pt-foot a { color: var(--tn-blue); }
+
+/* 완주 표시 */
+.pt-badge { margin-left: auto; font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, var(--tn-led) 18%, transparent); color: var(--tn-led); white-space: nowrap; }
+.pt-badge.more { background: color-mix(in srgb, var(--tn-tape) 16%, transparent); color: var(--tn-tape); }
+.pt-path.finished { border-color: color-mix(in srgb, var(--tn-led) 45%, var(--tn-line-soft)); }
+.pt-jump-done { color: var(--tn-led); }

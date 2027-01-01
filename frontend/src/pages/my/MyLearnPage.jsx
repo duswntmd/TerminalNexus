@@ -4,6 +4,8 @@ import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { PLAYBOOKS } from '../../content/playbooks';
 import { DRILLS } from '../../content/drills';
+import { PATHS } from '../../content/paths';
+import { pathDoneMap } from '../../lib/pathProgress';
 import { readBookmarks, toggleBookmark } from '../../lib/bookmarks';
 import { lastSynced, pullAndMerge } from '../../lib/learnSync';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +18,7 @@ const snapshot = () => ({
   bookmarks: readBookmarks(),
   playbooks: PLAYBOOKS.map((p) => ({ p, done: read(`tn.playbook.${p.slug}`, []).length, plan: !!localStorage.getItem(`tn.playbook.plan.${p.slug}`) }))
     .filter((x) => x.done > 0 || x.plan),
+  paths: PATHS.filter((p) => pathDoneMap()[p.slug]).map((p) => ({ p, at: pathDoneMap()[p.slug] })),
   drills: DRILLS.map((d) => ({ d, prog: read(`tn.drill.${d.slug}`, {}) })).filter((x) => Object.keys(x.prog).length > 0),
 });
 
@@ -38,7 +41,7 @@ const MyLearnPage = () => {
     try { setSyncState((await pullAndMerge(user?.username)) ? 'ok' : 'fail'); } catch { setSyncState('fail'); }
   };
   const synced = lastSynced();
-  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length;
+  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length && !snap.paths.length;
 
   return (
     <div className="my-page">
@@ -72,6 +75,15 @@ const MyLearnPage = () => {
           <p>{t('my.empty')}</p>
           <div><Link to="/playbook">{t('nav.playbook.name')}</Link><Link to="/drill">{t('nav.drill.name')}</Link><Link to="/learn">{t('nav.learn.name')}</Link></div>
         </div>
+      )}
+
+      {snap.paths.length > 0 && (
+        <section className="my-sec">
+          <h2>{t('my.paths_done')} <span>{snap.paths.length}</span></h2>
+          <ul className="my-paths">
+            {snap.paths.map(({ p, at }) => <li key={p.slug}><Link to={`/paths#${p.slug}`}>{p.title}</Link><span>{t('paths.done_at', { date: at })}</span></li>)}
+          </ul>
+        </section>
       )}
 
       {snap.bookmarks.length > 0 && (
