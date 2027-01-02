@@ -1288,4 +1288,97 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "lvm-extend-guide",
+    "title": "리눅스 LVM 용량 늘리기: 새 디스크 추가와 VMware 디스크 키우기 두 가지 경우",
+    "desc": "PV·VG·LV 가 무엇인지부터, 파일시스템이 찼을 때 남은 공간 확인, 새 디스크를 VG 에 넣어 늘리기, VMware 에서 기존 디스크를 키운 뒤 growpart·pvresize 로 늘리기, xfs 와 ext4 차이와 주의점까지.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "\"디스크가 찼어요\" 연락을 받았는데 지울 수 있는 것이 없다면 늘려야 합니다. Rocky·RHEL 은 기본 설치가 LVM 이라, 서비스를 멈추지 않고 온라인으로 늘릴 수 있습니다. 순서만 틀리지 않으면 10분이면 끝납니다."
+      },
+      {
+        "h": "PV, VG, LV 한 줄 정리"
+      },
+      {
+        "list": [
+          "PV(물리 볼륨): LVM 이 쓰도록 표시한 디스크나 파티션. /dev/sdb, /dev/sda2 같은 것",
+          "VG(볼륨 그룹): PV 여러 개를 묶은 큰 통. 여기에 남은 공간(VFree)이 있어야 LV 를 늘릴 수 있습니다",
+          "LV(논리 볼륨): VG 에서 잘라 쓰는 조각. 여기에 파일시스템(xfs, ext4)을 만들어 마운트합니다"
+        ]
+      },
+      {
+        "p": "그래서 늘리는 순서는 항상 \"디스크 → PV → VG → LV → 파일시스템\" 입니다. 마지막 파일시스템을 빠뜨려 LV 는 늘었는데 df 는 그대로인 경우가 가장 흔합니다."
+      },
+      {
+        "h": "1. 지금 상태 보기"
+      },
+      {
+        "code": "df -hT /data              # 어느 장치, 어떤 파일시스템(xfs/ext4)인지\nlsblk                     # 디스크와 LV 의 관계, 빈 디스크\nvgs                       # VG 마다 남은 공간(VFree)\nlvs                       # LV 크기\npvs                       # 어느 디스크가 어느 VG 에 있는지"
+      },
+      {
+        "p": "df 의 장치 이름이 /dev/mapper/datavg-data 라면 VG 이름은 datavg, LV 이름은 data 입니다. vgs 의 VFree 가 충분하면 바로 4번으로 가면 됩니다."
+      },
+      {
+        "h": "2-A. 새 디스크를 붙인 경우"
+      },
+      {
+        "p": "스토리지나 가상화 담당자가 디스크를 새로 붙여 줬다면 먼저 리눅스가 그 디스크를 보는지 확인합니다. 재부팅 없이 붙였다면 SCSI 버스를 다시 훑어야 보일 때가 있습니다."
+      },
+      {
+        "code": "for h in /sys/class/scsi_host/host*/scan; do echo \"- - -\" > $h; done\nlsblk                     # 새 디스크(예: sdc)가 보이고, 파티션·마운트가 없는지\npvcreate /dev/sdc\nvgextend datavg /dev/sdc\nvgs                       # VFree 가 늘었는지"
+      },
+      {
+        "p": "새 디스크인지 꼭 두 번 확인합니다. 이미 다른 용도로 쓰는 디스크에 pvcreate 를 하면 데이터가 사라집니다. lsblk 에서 파티션이나 마운트가 없고, blkid 로 봐도 아무 표시가 없어야 합니다."
+      },
+      {
+        "h": "2-B. VMware 에서 기존 디스크를 키운 경우"
+      },
+      {
+        "p": "VM 설정에서 디스크 크기만 늘렸다면 디스크가 새로 생기지 않습니다. 리눅스에 크기가 바뀐 것을 알리고, 파티션을 늘리고, PV 를 늘리는 세 단계가 더 있습니다."
+      },
+      {
+        "code": "echo 1 > /sys/class/block/sda/device/rescan   # 커진 크기를 다시 읽기\nlsblk /dev/sda                                 # 디스크는 커졌지만 sda2 는 그대로\ndnf install -y cloud-utils-growpart\ngrowpart /dev/sda 2                            # sda2 파티션을 끝까지 늘리기 (띄어쓰기 주의)\npvresize /dev/sda2                             # PV 가 늘어난 파티션을 인식\nvgs                                            # VFree 확인"
+      },
+      {
+        "list": [
+          "스냅샷이 있는 VM 은 디스크 크기를 못 늘립니다. 스냅샷을 먼저 정리하거나, 작업 전 스냅샷을 찍을지 정하세요",
+          "growpart 는 마지막 파티션만 늘릴 수 있습니다. LVM 파티션 뒤에 다른 파티션이 있으면 새 디스크를 붙이는 쪽이 낫습니다",
+          "MBR(msdos) 디스크는 2TB 를 넘길 수 없습니다. 크게 늘릴 계획이면 새 디스크를 GPT 로 붙이세요"
+        ]
+      },
+      {
+        "h": "3. LV 와 파일시스템 늘리기"
+      },
+      {
+        "p": "lvextend 에 -r 을 붙이면 파일시스템까지 한 번에 늘립니다. xfs 든 ext4 든 알아서 맞는 명령(xfs_growfs, resize2fs)을 불러 줍니다."
+      },
+      {
+        "code": "lvextend -r -L +10G /dev/datavg/data        # 10G 늘리기\nlvextend -r -l +100%FREE /dev/datavg/data   # 남은 공간 전부\ndf -h /data                                  # 늘었는지 확인"
+      },
+      {
+        "p": "-r 을 빠뜨렸다면 파일시스템만 따로 늘립니다. xfs 는 마운트 위치를, ext4 는 장치를 줍니다."
+      },
+      {
+        "code": "xfs_growfs /data                   # xfs\nresize2fs /dev/datavg/data         # ext4"
+      },
+      {
+        "h": "4. 주의할 점"
+      },
+      {
+        "list": [
+          "xfs 는 늘릴 수만 있고 줄일 수 없습니다. \"일단 전부\" 보다 필요한 만큼 늘리고 VG 에 여유를 남겨 두면 다음에 다른 LV 에 줄 수 있습니다",
+          "루트(/) 도 같은 방법으로 온라인 확장이 됩니다. 다만 작업 전 백업이나 VM 스냅샷을 확인하세요",
+          "늘리기 전에 du -sh /data/* 로 무엇이 차는지 봅니다. 로그나 임시 파일이 원인이면 늘려도 곧 다시 찹니다",
+          "작업 기록에 늘리기 전후의 df, vgs, lvs 출력을 남겨 두면 보고서와 다음 증설 계획에 그대로 씁니다"
+        ]
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "이 사이트의 브라우저 리눅스 셸에는 빈 디스크 sdb·sdc 가 붙어 있어, 실무 명령 연습 \"LVM 디스크 추가와 확장\" 에서 위 순서를 그대로 칠 수 있습니다. 장애 대응 실전 모드(/incident)의 \"/data 가 꽉 차서 파일이 안 올라감\" 은 안내 없이 직접 늘려 보는 상황입니다."
+      }
+    ]
+  },
 ];

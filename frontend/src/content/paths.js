@@ -61,6 +61,7 @@ export const PATHS = [
       ['drill', 'port-not-reachable', '방화벽과 듣는 주소 가르기 (실전 net)'],
       ['learn', 'disk-full-troubleshooting', '디스크가 찼을 때 찾는 순서'],
       ['drill', 'disk-full-deleted-file', '지웠는데 안 줄어드는 공간 (실전 disk)'],
+      ['learn', 'lvm-extend-guide', 'LVM 늘리는 순서: 새 디스크와 VMware 디스크 키우기'],
       ['drill', 'lvm-add-extend', '새 디스크로 LV 늘리기 (실전 lvm)'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
       ['drill', 'selinux-web-403', '웹 폴더를 옮긴 뒤 403 (실전 web)'],
@@ -124,6 +125,7 @@ export const PATHS = [
     level: '실무',
     steps: [
       ['learn', 'raid-levels-compared', 'RAID 레벨별 차이'],
+      ['learn', 'lvm-extend-guide', 'LVM 구조와 늘리는 순서'],
       ['drill', 'lvm-add-extend', '디스크 붙이고 LVM 늘리기'],
       ['playbook', 'vm-disk-grow-lvm', 'VM 디스크 늘린 뒤 OS 에서 늘리기'],
       ['drill', 'fstab-check', '재부팅 전에 fstab 검사'],

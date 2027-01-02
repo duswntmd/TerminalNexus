@@ -122,7 +122,7 @@ export const ERRORS = [
     checks: [['vgs', 'VFree 가 남은 공간'], ['pvs', 'PV 크기'], ['lsblk', '디스크·파티션 크기와 비교']],
     fix: [['디스크를 키운 경우: 파티션, PV 순서로 늘립니다.', 'growpart /dev/sda 3\npvresize /dev/sda3'], ['새 디스크를 VG 에 넣습니다.', 'pvcreate /dev/sdb\nvgextend rl /dev/sdb'], ['남은 공간을 모두 쓰고 파일시스템까지 함께 늘립니다.', 'lvextend -r -l +100%FREE /dev/rl/root']],
     tip: '다른 LV 를 줄여서 공간을 만들려는 경우, XFS 는 줄일 수 없습니다. 디스크를 더하는 편이 안전합니다.',
-    links: ['drill/lvm-add-extend', 'playbook/vm-disk-grow-lvm'], see: ['no-space-left-on-device'] },
+    links: ['learn/lvm-extend-guide', 'drill/lvm-add-extend', 'playbook/vm-disk-grow-lvm'], see: ['no-space-left-on-device'] },
 
   { slug: 'argument-list-too-long', cat: 'disk', msg: 'Argument list too long', ko: '별표(*)가 너무 많은 파일로 풀려 명령에 다 넣을 수 없습니다.',
     re: [/argument list too long/i, /인수 명단이 너무 깁/, /\bE2BIG\b/], sample: ['bash: /usr/bin/rm: Argument list too long'],

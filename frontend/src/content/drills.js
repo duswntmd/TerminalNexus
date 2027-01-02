@@ -354,7 +354,7 @@ export const DRILLS = [
     desc: '새 디스크를 PV → VG → LV로 만들어 /data에 붙이고, 나중에 디스크를 하나 더 넣어 서비스를 멈추지 않고 용량을 늘립니다. 리눅스마스터 실기와 실무에서 가장 자주 나오는 작업입니다.',
     area: 'disk',
     shell: true,
-    related: { learn: ['disk-full-troubleshooting'], tools: ['fstab'] },
+    related: { learn: ['lvm-extend-guide', 'disk-full-troubleshooting'], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'lsblk', desc: '새 디스크 확인 (sdb 20G, sdc 10G)', why: '디스크 이름을 틀리면 OS 디스크를 지울 수 있습니다. 크기와 마운트 여부로 새 디스크가 맞는지 꼭 봅니다.' },
