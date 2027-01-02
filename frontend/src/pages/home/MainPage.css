@@ -281,3 +281,4 @@ a.hm-guide:hover, a.hm-guide:focus-visible { border-color: var(--tn-tape); trans
 .hm-incident .hm-incident-today { color: var(--tn-text); font-size: 0.9rem; }
 .hm-incident .hm-incident-today b { color: var(--tn-led); }
 .hm-incident-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.hm-incident-all { align-self: center; font-size: 0.9rem; }

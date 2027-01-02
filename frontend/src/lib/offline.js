@@ -26,7 +26,7 @@ export const offlineTargets = async () => {
     import('../content/playbooks.js'), import('../content/articles.js'), import('../content/drills.js'), import('../content/commands.js'), import('../content/errors.js'),
   ]);
   return [
-    '/', '/playbook', '/learn', '/drill', '/commands', '/errors', '/paths', '/my', '/tools', '/cert',
+    '/', '/playbook', '/learn', '/drill', '/incident', '/commands', '/errors', '/paths', '/my', '/tools', '/cert',
     ...PLAYBOOKS.map((p) => `/playbook/${p.slug}`),
     ...ARTICLES.map((a) => `/learn/${a.slug}`),
     ...DRILLS.map((d) => `/drill/${d.slug}`),

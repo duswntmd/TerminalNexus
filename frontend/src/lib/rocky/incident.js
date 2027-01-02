@@ -169,6 +169,8 @@ const WEB_CONF = '/etc/httpd/conf.d/data.conf';
 const SITE_CONF = '/etc/httpd/conf.d/site.conf';
 
 export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
+/** 안내 화면용 공개 정보 */
+export const INCIDENT_LIST = Object.entries(SCENARIOS).map(([key, v]) => ({ key, title: v.title, ticket: v.ticket, hints: v.hints, drill: v.drill }));
 
 export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns, mkdirp }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));

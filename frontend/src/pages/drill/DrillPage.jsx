@@ -70,6 +70,7 @@ const DrillIndex = () => {
           <span className="dr-incident-btns">
             <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
             <Link className="tn-btn tn-btn-ghost" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident exam')}`}>{t('drill.incident_exam')}</Link>
+            <Link className="dr-incident-all" to="/incident">{t('drill.incident_all')} →</Link>
           </span>
         </div>
       </header>

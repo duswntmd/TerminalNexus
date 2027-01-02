@@ -8,6 +8,7 @@ import { ARTICLES, ARTICLE_CATS } from '../src/content/articles.js';
 import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
+import { INCIDENT_LIST } from '../src/lib/rocky/incident.js';
 import { practiceFor } from '../src/pages/learn/relatedPracticeList.js';
 import { PATHS, pathsWith } from '../src/content/paths.js';
 import { COMMANDS, COMMAND_CATS, catLabel } from '../src/content/commands.js';
@@ -201,6 +202,17 @@ for (const x of DRILLS) {
     jsonLd: [crumbs([[D.title, '/drill'], [x.title, `/drill/${x.slug}`]])],
   });
 }
+
+// 장애 대응 실전 모드: 상황별 접수 내용과 힌트, 단계별 연습 링크
+const IC = ko.incident;
+add({
+  url: '/incident',
+  title: IC.meta_title,
+  desc: IC.meta_desc,
+  body: `<article><p>${link('/drill', ko.drill.title)}</p><h1>${esc(IC.title)}</h1><p>${esc(IC.subtitle)}</p><ol><li>${esc(IC.how_1)}</li><li>${esc(IC.how_2)}</li><li>${esc(IC.how_3)}</li></ol>
+${INCIDENT_LIST.map((x) => `<section><h2>${esc(x.title)}</h2><p>${esc(x.ticket.join(' '))}</p><details><summary>${esc(IC.hints)}</summary><ol>${x.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details><p>${link(`/drill/${x.drill}`, IC.drill)}</p></section>`).join('')}</article>`,
+  jsonLd: [crumbs([[ko.drill.title, '/drill'], [IC.title, '/incident']])],
+});
 
 // 리눅스 명령어 사전
 {

@@ -70,6 +70,7 @@ const LatestPractice = () => {
           <span className="hm-incident-btns">
             {today && <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent(`sudo -i; incident start ${today.key}`)}`}>{t('home.incident_today_go')}</Link>}
             <Link className={`tn-btn ${today ? 'tn-btn-ghost' : 'tn-btn-primary'}`} to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('home.incident_random')}</Link>
+            <Link className="hm-incident-all" to="/incident">{t('drill.incident_all')} →</Link>
           </span>
         </div>
       </div>
