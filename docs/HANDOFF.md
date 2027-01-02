@@ -4,7 +4,7 @@
 
 ## 지금 상태 (2027-01-02)
 
-- 운영: `main` `0319e7b` (2027-01-02 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
+- 운영: `main` `80db954` (2027-01-02 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
 - 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
 - 12-31 dev: 오류 문구 사전 `/errors`(59개, prerender 401쪽). 문구를 더할 때는 `content/errors.js` 에 넣고 `node scripts/errors-test.mjs`. 더 좁은 문구가 넓은 문구를 가려야 하면 `over` 에 적음. `<code>` 기본 글꼴을 `--tn-mono` 로(윈도우에서 `\` 가 ₩ 로 보이던 것)
 - 12-31 dev: 소셜 로그인 심사 준비 — 설정을 properties 한 곳으로 모아 localhost 복귀 주소 제거, 이메일·별명이 없어도 가입, 구글 실명은 닉네임에 안 씀, 잠긴 계정 차단, 로그인 뒤 세션 폐기, 실패 시 `/login?error=social`, 버튼·개인정보처리방침 맞춤. 운영에서 1시간마다 로그인이 풀리던 것도 수정(`/api/jwt/refresh` 주소가 서버에 없었음). 구글은 12-31 프로덕션 게시(이름 표시용 브랜딩 확인은 아직). **남은 것(사용자): 실제 계정으로 로그인 확인, 네이버 콘솔 저장·검수(1월 거부 사유: 서비스 소개, 로그인 과정 캡처)** — [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
