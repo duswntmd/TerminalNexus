@@ -179,7 +179,7 @@ export const SCENARIOS = {
       '어디에 파일이 몰렸는지 inode 수로 좁혀 갑니다: du --inodes -xd1 / | sort -n | tail, 이어서 /var, /var/spool ... rm 큐/* 는 파일이 너무 많아 Argument list too long 이 납니다',
       '오래된 파일만 find 로 지웁니다: find /var/spool/notifier/queue -type f -mtime +7 -delete (폴더는 남겨 둠). 그리고 다시 차지 않게 같은 find 를 /etc/cron.d 에 매일 돌도록 남깁니다',
     ],
-    drill: 'disk-full-deleted-file',
+    drill: 'inode-exhaustion',
     report: { cause: 'notifier 가 보낸 알림 파일을 지우지 않아 /var/spool/notifier/queue 에 파일 수백만 개가 쌓였고 / 의 inode 가 100% 가 되어 공간이 남았는데도 새 파일 생성 실패', prevent: '7일 지난 큐 파일을 지우는 find -mtime +7 -delete 를 /etc/cron.d 에 등록. 감시 항목에 df -h 와 함께 df -i(IUse%) 추가' },
   },
   proxy: {

@@ -3,7 +3,7 @@
 
 const SYS_IN = { usr: 61532, var: 3811, etc: 1487, root: 12, home: 40, opt: 8, tmp: 9, srv: 1, mnt: 1, media: 1 };
 
-export function installInode({ S, C, E, getNode, resolve }) {
+export function installInode({ S, C, R, E, getNode, resolve, mkdirp, isRoot, now }) {
   const fakeDir = () => (S.inodeFake ? getNode(S.inodeFake.split('/').filter(Boolean)) : null);
   const fakeCount = () => fakeDir()?.fakeFiles || 0;
   const onRoot = (parts) => !['boot', 'dev', 'proc', 'sys', 'run'].includes(parts[0]) && !(S.mounts || []).some((m) => m.target !== '/' && `/${parts.join('/')}`.startsWith(`${m.target}/`));
@@ -71,7 +71,8 @@ export function installInode({ S, C, E, getNode, resolve }) {
     const covers = d && d.fakeFiles && paths.some((p) => { const abs = `/${resolve(p).join('/')}`; return fake === abs || fake.startsWith(abs === '/' ? '/' : `${abs}/`); });
     if (!covers) return origFind(a, stdin);
     const mi = a.indexOf('-mtime'); const mt = mi >= 0 ? a[mi + 1] : null;
-    const nameI = a.indexOf('-name'); const nameOk = nameI < 0 || /^\*?(msg|\*)/.test(a[nameI + 1] || '') || a[nameI + 1] === '*.json';
+    const nameI = a.indexOf('-name'); const sample = Object.keys(d.children || {})[0] || 'x';
+    const nameOk = nameI < 0 || new RegExp(`^${(a[nameI + 1] || '').replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.')}$`).test(sample);
     const typeI = a.indexOf('-type'); const typeOk = typeI < 0 || a[typeI + 1] === 'f';
     if (!nameOk || !typeOk) return origFind(a, stdin);
     if (a.includes('-delete')) {
@@ -82,6 +83,25 @@ export function installInode({ S, C, E, getNode, resolve }) {
     const r = origFind(a, stdin);
     r.out.push({ t: `(체험판: 이 밖에 ${d.fakeFiles.toLocaleString('en-US')}줄은 생략. 개수는 du --inodes ${fake} 로 보세요)`, c: 'dim' });
     return r;
+  };
+
+  // 연습용: 썸네일 캐시가 정리되지 않아 / 의 inode 를 다 쓴 상황 (실전 inode 와 같은 원리)
+  C['inode-demo'] = (a) => {
+    if (!isRoot()) return E('inode-demo: root 로 실행하세요 (sudo -i)');
+    const path = ['var', 'cache', 'thumbs'];
+    if (a[0] === 'stop') {
+      const p = getNode(['var', 'cache']); if (p?.children?.thumbs) delete p.children.thumbs;
+      if (S.inodeFake === '/var/cache/thumbs') delete S.inodeFake;
+      return R(['연습 상황을 치웠어요.']);
+    }
+    if (a[0] !== 'start') return E('사용법: inode-demo start | stop');
+    if (S.inodeFake && S.inodeFake !== '/var/cache/thumbs') return E('이미 다른 inode 연습(실전 모드)이 진행 중이에요. incident giveup 뒤에 하세요.');
+    const d = mkdirp(path);
+    for (let i = 1; i <= 4; i++) d.children[`thumb_${String(i).padStart(8, '0')}.jpg`] = { type: 'file', content: '', size: 2048, mode: '644', owner: 'root', mtime: now() };
+    S.inodeFake = '/var/cache/thumbs'; d.fakeFiles = 1;
+    const row = (C.df(['-i', '/']).out[1] || '').trim().split(/\s+/);
+    d.fakeFiles = +row[3] + 1;
+    return R(['연습 상황: 이미지 서버가 썸네일을 /var/cache/thumbs 에 만들기만 하고 지우지 않아 작은 파일이 ' + d.fakeFiles.toLocaleString('en-US') + '개 쌓였습니다.', '증상부터 보세요: df -h / 는 여유, touch /root/t 는 실패. 끝나면 inode-demo stop']);
   };
 
   return inodeFull;
