@@ -224,7 +224,7 @@ export const ERRORS = [
     checks: [['cat /etc/resolv.conf', '어느 DNS 서버를 쓰는지'], ['getent hosts www.example.com', 'hosts 파일까지 포함해 실제로 풀리는지'], ['dig @8.8.8.8 www.example.com +short', '다른 DNS 로는 되는지'], ['ping -c 2 8.8.8.8', '네트워크 자체는 되는지']],
     fix: [['DNS 서버를 넣고 연결을 다시 올립니다.', 'nmcli con mod ens192 ipv4.dns "192.0.2.53"\nnmcli con up ens192'], ['폐쇄망의 몇 대뿐이면 hosts 파일에 적습니다.', 'echo "192.0.2.20 db01" >> /etc/hosts']],
     tip: '`/etc/resolv.conf` 를 직접 고치면 NetworkManager 가 다시 덮어씁니다. nmcli 로 바꿔야 재부팅 뒤에도 남습니다.',
-    links: ['learn/connection-error-messages', 'drill/static-ip-nmcli', 'drill/local-repo-iso'], see: ['dnf-cannot-download-repomd', 'network-is-unreachable'] },
+    links: ['learn/connection-error-messages', 'drill/closed-network-dns', 'drill/static-ip-nmcli'], see: ['dnf-cannot-download-repomd', 'network-is-unreachable'] },
 
   { slug: 'network-is-unreachable', cat: 'net', msg: 'Network is unreachable', ko: '그 주소로 나갈 경로가 이 서버에 아예 없습니다.',
     re: [/network is unreachable/i, /네트워크가 접근 불가능/, /\bENETUNREACH\b/], sample: ['ping: connect: Network is unreachable'],
