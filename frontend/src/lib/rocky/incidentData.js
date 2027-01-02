@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  sudo: {
+    title: 'sudoers 고친 뒤 아무도 sudo 가 안 됨',
+    level: 2,
+    ticket: [
+      '[장애 접수] 운영팀',
+      '"배포 계정 deploy 가 shopapi 재시작만 할 수 있게 어제 /etc/sudoers.d 에 파일을 하나 만들었어요. 그 뒤로 운영팀 전원이 sudo 를 치면 parse error 가 납니다. 지금은 콘솔 root 로 들어와 있어요. deploy 는 systemctl restart shopapi 만 비밀번호 없이 되면 됩니다."',
+      '대상 서버: 지금 접속한 서버 (/etc/sudoers.d/deploy)',
+    ],
+    hints: [
+      'visudo -c 로 어느 파일 몇째 줄이 틀렸는지, 권한이 맞는지(0440) 먼저 봅니다. cat /etc/sudoers.d/deploy',
+      '태그 뒤에는 콜론이 붙습니다: NOPASSWD: 명령. 파일을 지우면 sudo 는 살아나지만 deploy 의 권한이 없어지고, ALL 을 주면 너무 넓습니다',
+      "printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy, chmod 440 /etc/sudoers.d/deploy, visudo -c, 그리고 sudo -l -U deploy",
+    ],
+    drill: 'sudoers-limited-command',
+    report: { cause: '/etc/sudoers.d/deploy 의 NOPASSWD 뒤 콜론 누락(문법 오류)으로 sudoers 전체를 읽지 못해 모든 사용자의 sudo 불가. 파일 권한도 0644 였음', prevent: '규칙 수정, 권한 0440. sudoers 는 visudo(또는 visudo -cf 파일)로만 고치고, 바꾼 뒤 다른 세션에서 sudo 를 시험하고 나서 root 세션을 닫는 절차로 변경' },
+  },
   nofile: {
     title: '접속이 몰리면 게이트웨이가 죽음',
     level: 3,

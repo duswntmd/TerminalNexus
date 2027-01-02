@@ -36,6 +36,21 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    sudo: {
+      up: () => {
+        addUser({ name: 'deploy', uid: 1101, gid: 1101, home: '/home/deploy', shell: '/bin/bash', groups: ['deploy'] });
+        S.incidentSudoers = getNode('/etc/sudoers')?.content ?? null;
+        mkdirp(['etc', 'sudoers.d']).children.deploy = { type: 'file', content: '# 배포 계정: shopapi 재시작만 (어제 추가)\ndeploy ALL=(ALL) NOPASSWD /usr/bin/systemctl restart shopapi\n', mode: '644', owner: 'root', mtime: now() };
+        log('sudo[4410]', '>>> /etc/sudoers.d/deploy: syntax error near line 2 <<<');
+        log('sudo[4410]', 'ops1 : parse error in /etc/sudoers.d/deploy near line 2 ; TTY=pts/1 ; PWD=/home/ops1 ; USER=root');
+      },
+      down: () => {
+        const d = getNode('/etc/sudoers.d'); if (d?.children?.deploy) delete d.children.deploy;
+        if (S.incidentSudoers != null && getNode('/etc/sudoers')) getNode('/etc/sudoers').content = S.incidentSudoers;
+        delete S.incidentSudoers;
+        delUser('deploy');
+      },
+    },
     nofile: {
       up: () => {
         const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
@@ -293,6 +308,17 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'sudo') {
+      const txt = (r) => (r.lines || []).map(plain).join('\n');
+      const chk = runLine('visudo -c');
+      if (S.last) return { ok: false, why: `visudo -c 가 아직 통과하지 않아요: ${txt(chk).split('\n').filter((l) => !/parsed OK/.test(l))[0] || ''}` };
+      const main = getNode('/etc/sudoers')?.content || '';
+      if (!/^%wheel\s+ALL=\(ALL\)\s+ALL\s*$/m.test(main) || !/^[#@]includedir\s+\/etc\/sudoers\.d\s*$/m.test(main)) return { ok: false, why: '/etc/sudoers 의 %wheel 줄이나 includedir 줄이 바뀌었어요. 운영팀 권한과 sudoers.d 읽기는 그대로 두세요.' };
+      const l = txt(runLine('sudo -l -U deploy'));
+      if (/\)\s+(NOPASSWD:\s*)?ALL\b/.test(l)) return { ok: false, why: 'deploy 에 ALL 권한이 있어요. 요청은 shopapi 재시작만입니다.' };
+      if (!/NOPASSWD:.*\/usr\/bin\/systemctl restart shopapi/.test(l)) return { ok: false, why: 'deploy 가 비밀번호 없이 systemctl restart shopapi 를 할 수 없어요 (sudo -l -U deploy 로 확인).' };
+      return { ok: true, note: 'sudoers 파일 하나가 틀리면 그 서버의 sudo 가 통째로 멈춥니다. 원격으로만 들어가는 서버라면 root 세션을 하나 열어 둔 채로 고치고, 다른 창에서 sudo 가 되는 것을 본 뒤에 닫으세요. 새 규칙은 visudo -cf 파일 로 먼저 검사합니다.' };
+    }
     if (name === 'nofile') {
       const s = S.services.gateway;
       if (!s) return { ok: false, why: 'gateway 서비스가 사라졌어요.' };
@@ -501,6 +527,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|nofile|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

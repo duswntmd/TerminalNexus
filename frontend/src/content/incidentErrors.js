@@ -13,6 +13,8 @@ export const INCIDENT_BY_ERROR = {
   'wrong-fs-type': ['fstab', '재부팅 전 fstab 점검'],
   'systemd-job-failed': ['conf', '설정 바꾼 뒤 웹 서비스 안 뜸'],
   'permission-denied': ['perm', 'root 로 한 번 돌린 뒤 서비스가 안 뜸'],
+  'sudoers-parse-error': ['sudo', 'sudoers 고친 뒤 아무도 sudo 가 안 됨'],
+  'not-in-sudoers': ['sudo', 'sudoers 고친 뒤 아무도 sudo 가 안 됨'],
   'too-many-open-files': ['nofile', '접속이 몰리면 게이트웨이가 죽음'],
   'bad-interpreter': ['cron', '새벽 백업이 사흘째 안 생김'],
   'ssl-certificate-problem': ['cert', '홈페이지에 인증서 경고가 뜸'],

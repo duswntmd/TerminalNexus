@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 16, '상황 16개');
+  check(ok(s, 'incident list').split('\n').length === 17, '상황 17개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    sudo: ["printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy", 'chmod 440 /etc/sudoers.d/deploy'],
     nofile: ['mkdir -p /etc/systemd/system/gateway.service.d', "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf", 'systemctl daemon-reload', 'systemctl restart gateway'],
     lvm: ['pvcreate /dev/sdc', 'vgextend datavg /dev/sdc', 'lvextend -r -l +100%FREE /dev/datavg/data'],
     cert: ['cp /root/renew/www.example.com.crt /etc/pki/tls/certs/', 'cp /root/renew/www.example.com.key /etc/pki/tls/private/', 'systemctl restart httpd'],
@@ -889,6 +890,23 @@ for (const d of DRILLS) {
   bad(s, 'curl -I https://localhost:80', /wrong version number/, 'http 포트에 https');
   ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
   bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
+}
+// ---------- 실전: sudoers 문법 오류 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start sudo');
+  check(/syntax error near line 2/.test(text(s.exec('visudo -c').lines)), 'visudo -c 가 틀린 줄을 짚음');
+  ok(s, 'rm /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /할 수 없어요/, '파일만 지우면 해결 아님');
+  ok(s, "printf 'deploy ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/deploy"); ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /ALL 권한/, 'ALL 을 주면 해결 아님');
+  ok(s, "printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy"); ok(s, 'chmod 644 /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /0440|permissions/, '권한 644 면 해결 아님');
+  ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '최소 권한 규칙으로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'id deploy', /no such user/, '치우면 deploy 계정 삭제');
+  check(!/deploy/.test(ok(s, 'ls /etc/sudoers.d')), '치우면 sudoers.d 원래대로');
 }
 // ---------- systemd drop-in 과 열린 파일 한도 ----------
 {
@@ -1018,7 +1036,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }
