@@ -179,7 +179,7 @@ const SCENARIOS = {
     ],
     hints: [
       '왜 안 뜨는지 봅니다: systemctl status shopapi, journalctl -u shopapi -n 20 (Permission denied 가 어느 파일인지)',
-      '그 파일과 폴더의 주인을 봅니다: ls -l /var/log/shopapi, ls -ld /var/lib/shopapi/cache. 서비스 계정은 grep User /etc/systemd/system/shopapi.service',
+      '그 파일과 폴더의 주인을 봅니다: ls -l /var/log/shopapi, ls -ld /var/lib/shopapi/cache. 서비스 계정은 grep User /etc/systemd/system/shopapi.service. sudo -u shop touch /var/log/shopapi/app.log 로 그 계정이 쓸 수 있는지 재현해 볼 수 있습니다',
       'root 로 실행하면서 root 소유로 생긴 파일을 돌려줍니다: chown -R shop:shop /var/log/shopapi /var/lib/shopapi, 그다음 systemctl restart shopapi',
     ],
     drill: 'systemd-unit-create',

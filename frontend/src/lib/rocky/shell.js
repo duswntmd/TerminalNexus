@@ -1298,8 +1298,11 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (!a.length) return E('usage: sudo -h | -K | -k | -V\nusage: sudo [-u user] command');
     if (!isRoot()) { const no = sudoCheck(a); if (no) return no; }
     if (a[0] === '-i' || (a[0] === 'su' && (a.includes('-') || a.length === 1)) || a[0] === '-s') { S.stack.push({ user: 'root', cwd: a[0] === '-s' ? cur().cwd : '/root' }); return R(); }
-    const frame = cur(); const prev = frame.user; frame.user = 'root';
-    const args = a.filter((x) => x !== '-E');
+    // sudo -u 계정 명령: 그 계정으로 실행 (서비스 계정으로 시험할 때)
+    let as = 'root'; let rest = a;
+    if (a[0] === '-u') { as = a[1]; rest = a.slice(2); if (!as) return E("sudo: option requires an argument -- 'u'", 1); if (!userInfo(as)) return E(`sudo: unknown user ${as}`, 1); if (!rest.length) return E('usage: sudo [-u user] command', 1); }
+    const frame = cur(); const prev = frame.user; frame.user = as;
+    const args = rest.filter((x) => x !== '-E');
     try { return runSimple(args.map((v) => ({ t: 'w', v, g: false })), stdin, 1); } finally { frame.user = prev; }
   };
   C.exit = C.logout = () => { if (S.stack.length > 1) { S.stack.pop(); return R(['logout']); } return R(['logout'], 0, { exit: true }); };

@@ -38,6 +38,7 @@
 - 01-02 dev: 학습 글 incident-response-report(장애 연락 첫 10분: 묻기·상태 보기·증거 남기기·우회와 해결 구분·검증, 처리 보고서 양식), first-server 경로 끝에 추가 (52편)
 - 01-02 dev: 실전 13번째 perm(shopapi 를 root 로 수동 실행해 로그·캐시가 root 소유 → User=shop 서비스가 Permission denied. 777·User=root 는 해결로 안 침). 셸: 서비스 s.writes 를 서비스 계정이 못 쓰면 1/FAILURE, chown -R, 장애 파일 mtime 형식 수정
 - 01-02 dev: 실전 상황에 난이도(level 1~3) — /incident 카드에 입문·중급·고급 표시, incident list 에 ★
+- 01-02 dev: 셸 sudo -u 계정 명령(그 계정 권한으로 실행, 없는 계정은 unknown user), perm 힌트에 sudo -u shop touch 로 재현
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

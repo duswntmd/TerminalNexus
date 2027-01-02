@@ -858,6 +858,9 @@ for (const d of DRILLS) {
   ok(s, 'incident start perm');
   check(/Permission denied/.test(ok(s, 'journalctl -u shopapi')), '권한 오류 로그');
   check(/root\s+root.*app\.log$/m.test(ok(s, 'ls -l /var/log/shopapi')), 'root 소유 로그 파일');
+  check(ok(s, 'sudo -u shop whoami') === 'shop', 'sudo -u 계정으로 실행');
+  bad(s, 'sudo -u shop touch /var/log/shopapi/app.log', /Permission denied/, 'sudo -u 로 권한 재현');
+  bad(s, 'sudo -u nobodyx ls', /unknown user/, 'sudo -u 없는 계정');
   ok(s, 'chmod 666 /var/log/shopapi/app.log'); ok(s, 'chmod 777 /var/lib/shopapi/cache'); ok(s, 'systemctl restart shopapi');
   check(ok(s, 'systemctl is-active shopapi') === 'active', '누구나 쓰게 열면 뜨기는 함');
   bad(s, 'incident check', /누구나 쓸 수 있게/, '777 은 해결 아님');
