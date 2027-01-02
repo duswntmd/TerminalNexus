@@ -18,6 +18,7 @@ const SCENARIOS = {
       'resolv.conf 는 NetworkManager 가 다시 씁니다. 연결 설정을 바꿉니다: nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example 그리고 nmcli con up ens18',
     ],
     drill: 'closed-network-dns',
+    report: { cause: "서버 DNS 가 설치 때 넣은 외부 DNS(8.8.8.8)로 되어 있어 폐쇄망에서 이름 풀이가 되지 않음", prevent: "연결 설정(ipv4.dns)에 사내 DNS 를 넣고, 새 서버 설치 점검표에 DNS·검색 도메인 확인을 추가" },
   },
   disk: {
     demo: 'disk-demo',
@@ -33,6 +34,7 @@ const SCENARIOS = {
       '그 파일을 연 서비스를 재시작하면 공간이 돌아옵니다: systemctl restart orderapi 그리고 df -h / 로 확인',
     ],
     drill: 'disk-full-deleted-file',
+    report: { cause: "지운 로그 파일을 orderapi 가 계속 열고 있어 공간이 반환되지 않아 / 가 가득 참", prevent: "logrotate 설정으로 로그 크기 관리, 큰 로그는 지우지 말고 truncate 로 비우기, 디스크 사용률 경보(80%) 설정" },
   },
   net: {
     demo: 'net-demo',
@@ -48,6 +50,7 @@ const SCENARIOS = {
       '방화벽은 firewall-cmd --permanent --add-port=8080/tcp 뒤 --reload, 듣는 주소는 /etc/webapp/app.conf 를 고치고 systemctl restart webapp',
     ],
     drill: 'port-not-reachable',
+    report: { cause: "방화벽에 8080 이 열려 있지 않았고, 앱이 127.0.0.1 에서만 듣도록 설정되어 있음", prevent: "서비스 오픈 점검에 방화벽(영구 설정)과 듣는 주소 확인을 넣고, 고객 위치에서 접속 시험 후 완료 처리" },
   },
   ntp: {
     demo: 'ntp-demo',
@@ -63,6 +66,7 @@ const SCENARIOS = {
       '외부 pool 줄을 주석 처리하고 server 192.0.2.10 iburst 를 넣은 뒤 systemctl restart chronyd, chronyc tracking 으로 확인',
     ],
     drill: 'closed-network-chrony',
+    report: { cause: "chrony 가 닿지 않는 외부 pool 만 보고 있어 시간 동기화가 되지 않음", prevent: "폐쇄망 서버는 설치 때 내부 NTP 로 설정, 정기 점검에 chronyc tracking 확인 추가" },
   },
   slow: {
     demo: 'slow-demo',
@@ -78,6 +82,7 @@ const SCENARIOS = {
       '범인을 찾았으면 누가 왜 돌렸는지 확인하고 멈춥니다: kill PID 그리고 vmstat 1 3 으로 확인',
     ],
     drill: 'slow-server-triage',
+    report: { cause: "업무 시간에 큰 파일 압축 작업이 돌며 CPU·디스크를 점유", prevent: "무거운 작업은 한가한 시간에 nice·ionice 로 돌리도록 안내, 부하 경보 설정" },
   },
   web: {
     title: '웹 폴더 이동 뒤 403',
@@ -92,6 +97,7 @@ const SCENARIOS = {
       '규칙을 남기고 다시 표시합니다: semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?" 그리고 restorecon -Rv /data/www',
     ],
     drill: 'selinux-web-403',
+    report: { cause: "웹 문서를 /data/www 로 옮기면서 SELinux 표시(httpd_sys_content_t)를 맞추지 않음", prevent: "기본 경로가 아닌 곳을 쓸 때는 semanage fcontext 규칙을 남기고 restorecon, 작업 절차서에 SELinux 확인 추가" },
   },
   lock: {
     title: '계정으로 로그인 불가',
@@ -106,6 +112,7 @@ const SCENARIOS = {
       '누가 어디서 틀렸는지(RHOST) 기록해 두고 풉니다: faillock --user deploy --reset 그리고 passwd -u deploy (또는 usermod -U deploy)',
     ],
     drill: 'account-lock-policy',
+    report: { cause: "로그인 연속 실패로 faillock 잠금이 걸렸고, 관리자 잠금(passwd -l)도 함께 걸려 있었음", prevent: "실패한 곳(192.0.2.77) 확인과 보안팀 공유, 배포 계정은 키 인증으로 전환 검토" },
   },
   fstab: {
     title: '재부팅 전 fstab 점검',
@@ -120,6 +127,7 @@ const SCENARIOS = {
       '고친 뒤 다시 findmnt --verify, 그리고 mount -a 가 오류 없이 끝나면 재부팅해도 됩니다',
     ],
     drill: 'fstab-check',
+    report: { cause: "협력사 작업으로 fstab 에 파일 시스템 종류 오타(xsf)와 없는 장치 줄이 들어감", prevent: "fstab 수정 후 findmnt --verify 와 mount -a 확인을 작업 절차에 넣고, 수정 전 백업" },
   },
   conf: {
     title: '설정 바꾼 뒤 웹 서비스 안 뜸',
@@ -134,6 +142,7 @@ const SCENARIOS = {
       '그 줄의 오타만 고치고(vi 또는 sed) httpd -t 가 Syntax OK 인지 본 뒤 systemctl restart httpd',
     ],
     drill: 'httpd-config-typo',
+    report: { cause: "site.conf 의 DocumentRoot 철자 오타로 httpd 가 시작되지 못함", prevent: "설정 변경 뒤 httpd -t 로 검사한 뒤 적용(httpd -t && systemctl reload httpd)" },
   },
   ssh: {
     title: 'SSH 포트 바꾼 뒤 접속 불가',
@@ -148,6 +157,7 @@ const SCENARIOS = {
       'semanage port -a -t ssh_port_t -p tcp 2222 → systemctl restart sshd → firewall-cmd --permanent --add-port=2222/tcp 와 --reload, ss -tlnp 로 확인',
     ],
     drill: 'ssh-port-change',
+    report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
   oom: {
     title: '밤마다 배치가 죽어 있음',
@@ -162,6 +172,7 @@ const SCENARIOS = {
       'fstab 의 swap 줄 주석을 풀고 swapon -a, free -h 로 확인한 뒤 systemctl restart reportd',
     ],
     drill: 'swap-file',
+    report: { cause: "swap 이 꺼진 상태에서 배치(자바 힙 3G)가 메모리를 다 써서 커널 OOM killer 가 종료함", prevent: "swap 을 fstab 에 유지, 배치 메모리(힙) 크기 재검토, 메모리 사용률 경보 설정" },
   },
 };
 const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
@@ -256,12 +267,39 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
 
   /** 해결 여부와 덧붙일 말 */
   const EXAM_N = 3;
+  const stamp = () => { const d = new Date(Date.now() + 9 * 3600 * 1000); return d.toISOString().slice(0, 16).replace('T', ' '); };
+  // 확인만 하는 명령 (보고서에서 '확인' 과 '조치' 를 나눈다)
+  const LOOK = /^(sudo\s+)?(cat|ls|ll|grep|egrep|df|du|free|ss|netstat|ip|journalctl|dmesg|dig|host|nslookup|getent|ping|curl|tail|head|less|more|wc|top|uptime|ps|pidstat|vmstat|iostat|id|lsof|lsblk|blkid|timedatectl|chronyc|ausearch|sealert|stat|which|type|history|clear|pwd|cd|echo \$|awk|sort|uniq|find|tree)(\s|$)|^(sudo\s+)?(systemctl\s+(status|is-active|is-enabled|--failed|list-units|cat)|firewall-cmd\s+(--list|--state|--get|--query)|nmcli\s+(con(nection)?\s+show|dev(ice)?(\s+status)?\s*$|-g)|semanage\s+\S+\s+-l|httpd\s+-t|apachectl\s+(configtest|-t)|sshd\s+-[tT]|visudo\s+-c|findmnt|swapon\s+(--show|-s)\s*$|passwd\s+-S|faillock\s+--user\s+\S+\s*$|incident)/;
+  const report = (i) => {
+    const sc = SCENARIOS[i.name];
+    const cmds = (i.cmds || S.history.slice(i.hist0)).flatMap((l) => l.split(/\s*(?:;|&&)\s*/)).map((l) => l.trim())
+      .filter((l) => l && !/^(sudo\s+)?(incident|clear|history)(\s|$)|^sudo\s+-i$|^exit$/.test(l));
+    const uniq = (xs) => [...new Set(xs)];
+    const looked = uniq(cmds.filter((c) => LOOK.test(c))).slice(0, 8);
+    const did = uniq(cmds.filter((c) => !LOOK.test(c))).slice(0, 10);
+    const quote = (sc.ticket.find((l) => l.startsWith('"')) || sc.ticket[1] || '').replace(/^"|"$/g, '');
+    return [
+      '========== 장애 처리 보고서 ==========',
+      `제목      : ${sc.title}`,
+      `대상      : ${S.hostname}`,
+      `접수 시각 : ${i.at0}`,
+      `조치 완료 : ${i.at1 || stamp()} (걸린 시간 ${fmt(i.took ?? Date.now() - i.start)}, 힌트 ${i.hints}개)`,
+      '',
+      '1. 증상', `   ${quote}`,
+      '2. 원인', `   ${sc.report.cause}`,
+      '3. 확인한 내용', ...(looked.length ? looked.map((c) => `   - ${c}`) : ['   (기록 없음)']),
+      '4. 조치 내용', ...(did.length ? did.map((c) => `   - ${c}`) : ['   (기록 없음)']),
+      '5. 재발 방지', `   ${sc.report.prevent}`,
+      '======================================',
+      { t: '(파일로 남기려면 incident report > /root/report.txt · 실제 보고서에는 영향 범위와 연락한 사람도 적습니다)', c: 'dim' },
+    ];
+  };
   // 상황 하나 준비하기 (다른 상황은 치운다). 실패하면 오류 결과
   const begin = (name) => {
     Object.keys(SCENARIOS).forEach((k) => stopDemo(k));
     if (SETUP[name]) SETUP[name].up();
     else { const r = C[SCENARIOS[name].demo](['start']); if (r.code) return r; }
-    S.incident = { name, start: Date.now(), hints: 0, done: false };
+    S.incident = { name, start: Date.now(), hints: 0, done: false, hist0: S.history.length, at0: stamp() };
     return null;
   };
   const judge = (name) => {
@@ -400,6 +438,10 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
     }
     if (!i) return R([{ t: '받은 장애가 없어요. sudo -i 뒤 incident start 로 시작하세요 (incident list: 상황 목록)', c: 'dim' }]);
     if (sub === 'status') return R((S.exam ? [`모의고사 ${S.exam.idx + 1}/${EXAM_N} · 전체 ${fmt(Date.now() - S.exam.start)}`] : []).concat(show(i)).concat(i.done ? [{ t: '이미 해결한 장애입니다. 새로 받으려면 incident start', c: 'dim' }] : []));
+    if (sub === 'report') {
+      if (!i.done) return E('아직 해결하지 않은 장애예요. 해결한 뒤 incident check 가 통과하면 보고서를 만들 수 있어요.');
+      return R(report(i));
+    }
     if (sub === 'hint') {
       if (i.done) return R([{ t: '이미 해결했어요.', c: 'dim' }]);
       const hs = SCENARIOS[i.name].hints;
@@ -411,7 +453,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (i.done) return R([{ t: '이미 해결한 장애입니다. 새로 받으려면 incident start', c: 'dim' }]);
       const j = judge(i.name);
       if (!j.ok) return E(`아직 해결되지 않았어요. ${j.why}`);
-      i.done = true; i.took = Date.now() - i.start;
+      i.done = true; i.took = Date.now() - i.start; i.cmds = S.history.slice(Math.min(i.hist0, S.history.length)); i.at1 = stamp();
       let best = false;
       try { best = !!(hooks.onSolved && hooks.onSolved({ name: i.name, ms: i.took, hints: i.hints })); } catch { /* 기록 실패는 무시 */ }
       const ex = S.exam;
@@ -432,7 +474,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `해결했습니다: ${SCENARIOS[i.name].title}`, c: 'ok' },
         `걸린 시간 ${fmt(i.took)} · 힌트 ${i.hints}개${best ? '  (최고 기록)' : ''}`,
         j.note,
-        { t: `같은 장애를 단계별로 다시 보려면 /drill/${SCENARIOS[i.name].drill} · 다른 장애는 incident start`, c: 'dim' },
+        { t: `보고서로 정리하려면 incident report · 단계별 연습 /drill/${SCENARIOS[i.name].drill} · 다른 장애는 incident start`, c: 'dim' },
       ]);
     }
     if (sub === 'giveup' || sub === 'stop') {
@@ -446,6 +488,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|oom] | exam | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

@@ -850,6 +850,24 @@ for (const d of DRILLS) {
   ok(s, 'incident giveup');
   check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
 }
+// ---------- 실전: 장애 처리 보고서 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start conf');
+  bad(s, 'incident report', /해결한 뒤/, '풀기 전 보고서 거절');
+  s.exec('httpd -t');
+  ok(s, "sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf");
+  ok(s, 'systemctl restart httpd');
+  ok(s, 'incident check');
+  const r = ok(s, 'incident report');
+  check(/장애 처리 보고서/.test(r) && /DocumentRoot 철자/.test(r), '보고서 원인');
+  check(/확인한 내용\n\s+- httpd -t/.test(r), '확인 명령 분류');
+  check(/조치 내용\n\s+- sed -i/.test(r) && /- systemctl restart httpd/.test(r), '조치 명령 분류');
+  check(!/- incident/.test(r), 'incident 명령은 빼기');
+  ok(s, 'incident report > /root/report.txt');
+  check(/재발 방지/.test(ok(s, 'cat /root/report.txt')), '보고서 파일로 저장');
+  ok(s, 'incident giveup');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};

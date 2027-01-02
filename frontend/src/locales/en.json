@@ -4525,7 +4525,7 @@
     "subtitle": "You only see a ticket written like a real user report, and fix it in a Rocky Linux shell in your browser. No steps are given. The shell checks the real state (df, firewall, SELinux, service status and more), and workarounds that only hide the symptom (disabling SELinux, a hosts-file patch, runtime-only changes) do not count.",
     "how_1": "Starting opens the practice shell with the incident prepared as root.",
     "how_2": "Stuck? incident hint shows one hint at a time (up to 3). incident giveup shows the solution.",
-    "how_3": "Think it is fixed? incident check. Time and hints are saved in this browser (and your account when signed in).",
+    "how_3": "Think it is fixed? incident check. Time and hints are saved in this browser (and your account when signed in). After solving, incident report drafts an incident report (symptom, cause, checks, actions, prevention).",
     "random": "Random (unsolved first)",
     "exam": "Mock exam (3 in a row)",
     "progress": "{{n}}/{{total}} solved",

@@ -48,7 +48,7 @@ export const HELP = [
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
   ['이름 풀이(DNS)', 'getent hosts 이름, dig·host·nslookup (bind-utils), nmcli con mod ens18 ipv4.dns   (연습 상황: sudo -i 후 dns-demo start)'],
-  ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident giveup 풀이, incident exam 은 3개 이어 풀기)'],
+  ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident report 처리 보고서, incident giveup 풀이, incident exam 은 3개 이어 풀기)'],
   ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
