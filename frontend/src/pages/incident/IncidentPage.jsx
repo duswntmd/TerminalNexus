@@ -41,6 +41,7 @@ const IncidentPage = () => {
         <div className="ic-actions">
           <Link className="tn-btn tn-btn-primary" to={shellLink('incident start')}>{t('incident.random')}</Link>
           <Link className="tn-btn tn-btn-ghost" to={shellLink('incident exam')}>{t('incident.exam')}</Link>
+          <Link className="ic-guide" to="/learn/incident-response-report">{t('incident.guide')} →</Link>
           <span className="ic-progress">{t('incident.progress', { n: solved, total: INCIDENT_LIST.length })}</span>
         </div>
         {rec.exam && <p className="ic-exam-rec">{t('incident.exam_rec', { time: fmt(rec.exam.ms), hints: rec.exam.hints, n: rec.exam.n })}</p>}

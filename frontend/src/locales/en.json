@@ -4534,6 +4534,7 @@
     "rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}",
     "hints": "Show hints and solution (try first)",
     "start": "Take this incident",
-    "drill": "Step-by-step drill"
+    "drill": "Step-by-step drill",
+    "guide": "First 10 minutes and writing the report"
   }
 }
