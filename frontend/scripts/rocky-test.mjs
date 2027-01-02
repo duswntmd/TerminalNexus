@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 19, '상황 19개');
+  check(ok(s, 'incident list').split('\n').length === 20, '상황 20개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
     repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
     port: ['systemctl disable --now httpd', 'systemctl enable --now nginx'],
     sudo: ["printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy", 'chmod 440 /etc/sudoers.d/deploy'],
@@ -924,6 +925,35 @@ for (const d of DRILLS) {
   ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart gateway');
   check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
   check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
+  ok(s, 'incident giveup');
+}
+// ---------- journald 용량과 실전 journal ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(/take up 0B/.test(ok(s, 'journalctl --disk-usage')), '저널 없으면 0B');
+  check(/^#SystemMaxUse=$/m.test(ok(s, 'cat /etc/systemd/journald.conf')), '기본 journald.conf');
+  ok(s, 'incident start journal');
+  check(/9[5-7]% \/$/m.test(ok(s, 'df -h /')), '/ 95% 안팎');
+  check(/G\s+\/var\/log\/journal$/.test(ok(s, 'du -sh /var/log/* | sort -h | tail -1')), 'du 로 journal 이 가장 큼');
+  check(/take up 2\d\.\dG/.test(ok(s, 'journalctl --disk-usage')), 'disk-usage 20G 대');
+  bad(s, 'journalctl --vacuum-size=abc', /Failed to parse/, 'vacuum 잘못된 값');
+  check(/Deleted archived journal .*system@/.test(ok(s, 'journalctl --vacuum-time=300d')), 'vacuum-time 은 오래된 것만');
+  ok(s, 'journalctl --vacuum-size=2G');
+  bad(s, 'incident check', /SystemMaxUse=40G/, '비우기만 하면 해결 아님');
+  ok(s, "sed -i 's/^SystemMaxUse=40G/SystemMaxUse=2G/' /etc/systemd/journald.conf");
+  bad(s, 'incident check', /restart systemd-journald/, '재시작 안 하면 해결 아님');
+  ok(s, 'systemctl restart systemd-journald');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'journald 설정으로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /var/log/journal', /No such file/, '치우면 저널 디렉터리 원래대로');
+  // 설정 + 재시작만으로도 (재시작 때 SystemMaxUse 로 정리)
+  ok(s, 'incident start journal');
+  ok(s, "sed -i 's/^SystemMaxUse=40G/SystemMaxUse=1G/' /etc/systemd/journald.conf"); ok(s, 'systemctl restart systemd-journald');
+  check(/take up (1\.0G|\d+\.\dM)/.test(ok(s, 'journalctl --disk-usage')), '재시작 때 SystemMaxUse 적용');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '설정+재시작만으로 해결');
+  ok(s, 'incident giveup');
+  ok(s, 'incident start journal'); ok(s, 'rm -rf /var/log/journal');
+  bad(s, 'incident check', /통째로 지웠어요/, 'rm -rf 는 해결 아님');
   ok(s, 'incident giveup');
 }
 // ---------- 실전: 폐쇄망 로컬 저장소 ----------
@@ -1104,7 +1134,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

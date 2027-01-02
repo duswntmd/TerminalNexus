@@ -6,6 +6,7 @@ import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME 
 import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
 import { installProcfs } from './procfs.js';
+import { installJournald } from './journald.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
@@ -107,7 +108,7 @@ const MAN = {
   swapon: 'swapon - 스왑 켜기 (swapon /swapfile, swapon --show, swapon -a)',
   useradd: 'useradd - 사용자 추가 (useradd -m user)', passwd: 'passwd - 비밀번호 변경',
   su: 'su - 사용자 전환 (su -, su - user)', sudo: 'sudo - root 권한으로 실행',
-  journalctl: 'journalctl - 로그 조회 (journalctl -u sshd, journalctl -n 20)',
+  journalctl: 'journalctl - 로그 조회 (journalctl -u sshd, journalctl -n 20, journalctl --disk-usage, journalctl --vacuum-size=2G)',
 };
 
 export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = {}) {
@@ -1431,6 +1432,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
   installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
   installProcfs({ S, C, R, E, procs, isRoot, curUser: () => cur().user });
+  installJournald({ S, C, R, E, getNode, isRoot, log });
   installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
   diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });

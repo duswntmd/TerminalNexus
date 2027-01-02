@@ -78,7 +78,7 @@ export function initialFs(user = 'guest') {
         'ens18.nmconnection': f('[connection]\nid=ens18\ntype=ethernet\ninterface-name=ens18\n\n[ipv4]\naddress1=192.168.10.50/24,192.168.10.1\ndns=8.8.8.8;\nmethod=manual\n\n[ipv6]\nmethod=disabled', '600'),
       }) }),
       firewalld: d({ zones: d({}), 'firewalld.conf': f('DefaultZone=public') }),
-      systemd: d({ system: d({}) }),
+      systemd: d({ system: d({}), 'journald.conf': f('#  This file is part of systemd.\n#\n# Entries in this file show the compile time defaults. Local configuration\n# should be created by either modifying this file, or by creating "drop-ins" in\n# the journald.conf.d/ subdirectory.\n\n[Journal]\n#Storage=auto\n#Compress=yes\n#Seal=yes\n#SplitMode=uid\n#SyncIntervalSec=5m\n#RateLimitIntervalSec=30s\n#RateLimitBurst=10000\n#SystemMaxUse=\n#SystemKeepFree=\n#SystemMaxFileSize=\n#SystemMaxFiles=100\n#RuntimeMaxUse=\n#MaxRetentionSec=\n#MaxFileSec=1month\n#ForwardToSyslog=no\n') }),
       httpd: d({}),
     }),
     home: d({ [user]: d({ 'README.txt': f(README, '644', user) }, '700', user) }),

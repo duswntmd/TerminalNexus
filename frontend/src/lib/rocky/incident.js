@@ -36,6 +36,34 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    journal: {
+      up: () => {
+        const MiB = 1048576; const ID = '4f1c2a9b7e3d4c58a6b0d2e9f8c7b6a5';
+        const jc = getNode('/etc/systemd/journald.conf');
+        S.incidentJournal = JSON.stringify({ conf: jc ? jc.content : null });
+        if (jc) jc.content = jc.content.replace('#SystemMaxUse=', '# 장애 분석용으로 로그를 오래 남기려고 올림 (2026-03 작업)\nSystemMaxUse=40G');
+        const d = mkdirp(['var', 'log', 'journal', ID]); d.children = {};
+        // 남은 공간을 96% 까지 채운다 (df / 의 1K 블록 기준)
+        const row = runLine('df /').lines.map(plain).find((l) => /rl-root/.test(l)) || '';
+        const [, sizeK, usedK] = row.trim().split(/\s+/).map(Number);
+        let fill = Math.max(2048 * MiB, Math.round((sizeK * 0.96 - usedK) * 1024));
+        const f = (size, jAge) => ({ type: 'file', content: '', mode: '640', owner: 'root', group: 'systemd-journal', mtime: now(), size, jAge });
+        d.children['system.journal'] = f(96 * MiB, 0); d.children['user-1000.journal'] = f(8 * MiB, 0);
+        fill -= 104 * MiB;
+        const n = Math.ceil(fill / (256 * MiB));
+        for (let i = 0; i < n; i++) {
+          const age = Math.round(((n - i) / n) * 330) + 1;
+          d.children[`system@b2e1c6f0a9d84e7c9f31a2b4c5d6e7f8-${(0x1a000 + i * 0x3c1).toString(16).padStart(16, '0')}-000${(0x5f0000000000 + i * 0x10000000).toString(16)}.journal`] = f(Math.min(256 * MiB, fill - i * 256 * MiB), age);
+        }
+        S.incidentJournalT = Date.now();
+        log('kernel', 'XFS (dm-0): space usage 95% on /');
+      },
+      down: () => {
+        const j = getNode('/var/log/journal'); if (j) delete getNode('/var/log').children.journal;
+        if (S.incidentJournal) { const o = JSON.parse(S.incidentJournal); const jc = getNode('/etc/systemd/journald.conf'); if (jc && o.conf != null) jc.content = o.conf; delete S.incidentJournal; }
+        delete S.incidentJournalT;
+      },
+    },
     repo: {
       up: () => {
         const d = getNode('/etc/yum.repos.d');
@@ -341,6 +369,20 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'journal') {
+      const dir = getNode('/var/log/journal/4f1c2a9b7e3d4c58a6b0d2e9f8c7b6a5');
+      if (!dir?.children['system.journal']) return { ok: false, why: '/var/log/journal 을 통째로 지웠어요. 지금 쓰고 있는 system.journal 까지 사라지면 journald 가 기록을 잃습니다. 보관 파일만 journalctl --vacuum-* 으로 지우세요.' };
+      const row = runLine('df /').lines.map(plain).find((l) => /rl-root/.test(l)) || '';
+      const pct = +((row.match(/(\d+)%/) || [])[1] || 100);
+      if (pct >= 80) return { ok: false, why: `/ 사용률이 아직 ${pct}% 예요.` };
+      const kv = {}; let sec = '';
+      (getNode('/etc/systemd/journald.conf')?.content || '').split('\n').forEach((l) => { const t = l.trim(); const s = t.match(/^\[(\w+)\]$/); if (s) { sec = s[1]; return; } const e = t.match(/^(\w+)\s*=\s*(.*)$/); if (e && sec === 'Journal') kv[e[1]] = e[2]; });
+      const m = String(kv.SystemMaxUse || '').match(/^(\d+(?:\.\d+)?)\s*([KMGT]?)/i);
+      const max = kv.SystemMaxUse == null ? 0 : m ? +m[1] * 1024 ** ' KMGT'.indexOf((m[2] || ' ').toUpperCase()) / 1024 ** 3 : 99;
+      if (max > 4) return { ok: false, why: `지금은 비웠지만 journald.conf 의 SystemMaxUse=${kv.SystemMaxUse} 가 그대로라 다시 찹니다.` };
+      if ((S.services['systemd-journald']?.since || 0) < (S.incidentJournalT || 0)) return { ok: false, why: '설정은 고쳤지만 journald 가 아직 옛 설정으로 돌고 있어요. systemctl restart systemd-journald' };
+      return { ok: true, note: `/ 사용률 ${pct}%. 크기 제한(SystemMaxUse)과 함께 MaxRetentionSec=3month 처럼 기간 제한을 둘 수도 있습니다. 로그를 오래 보관해야 하면 로컬 디스크를 키우기보다 rsyslog 로 로그 서버에 보내는 편이 낫습니다. 디스크 경보 때는 du 로 좁혀 가다 /var/log/journal 이 나오면 journalctl --disk-usage 부터 보세요.` };
+    }
     if (name === 'repo') {
       if (!S.installed.includes('tcpdump')) return { ok: false, why: 'tcpdump 가 아직 설치되지 않았어요 (rpm -q tcpdump).' };
       runLine('dnf repolist');
@@ -575,6 +617,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  journal: {
+    title: '/ 사용률 95% 경보, 앱 로그는 정리된다는데',
+    level: 2,
+    ticket: [
+      '[장애 접수] 모니터링 담당',
+      '"이 서버 / 사용률 95% 경보가 며칠째 계속 와요. 개발팀은 애플리케이션 로그는 logrotate 로 7일만 남기고 있어서 자기들 건 아니라고 합니다. 곧 100% 가 될 것 같아요."',
+      '대상 서버: 지금 접속한 서버 (/ = /dev/mapper/rl-root)',
+    ],
+    hints: [
+      'df -h / 로 확인하고, 어디가 큰지 좁혀 갑니다: du -sh /var/* | sort -h, 그다음 du -sh /var/log/* | sort -h',
+      '/var/log/journal 이 크다면 journald(시스템 저널)입니다: journalctl --disk-usage. 왜 이렇게 커졌는지 설정을 봅니다: grep -v "^#" /etc/systemd/journald.conf',
+      'journald.conf 의 SystemMaxUse 를 2G 처럼 적당히 고치고 systemctl restart systemd-journald (재시작 때 넘치는 보관 파일을 지움). 당장 비우려면 journalctl --vacuum-size=2G. 디렉터리를 rm -rf 로 지우지는 마세요',
+    ],
+    drill: 'disk-full-deleted-file',
+    report: { cause: '예전 장애 분석 때 journald.conf 에 SystemMaxUse=40G 로 올려 둔 설정이 남아 시스템 저널이 /var/log/journal 에 약 20G 쌓임', prevent: 'SystemMaxUse=2G 로 바꾸고 systemd-journald 재시작(보관 파일 정리). 임시로 바꾼 설정은 작업 기록에 되돌릴 날짜를 남기고, 디스크 경보 때 journalctl --disk-usage 를 확인 목록에 추가' },
+  },
   repo: {
     title: '폐쇄망 서버에 패키지 설치가 안 됨',
     level: 3,
