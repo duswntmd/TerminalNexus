@@ -195,7 +195,7 @@ export const DRILLS = [
       { cmd: 'ip -br a', desc: 'IP가 bond0에 붙었는지 한 줄씩 보기', why: '-br(brief)은 장치마다 한 줄로 줄여 보여 줍니다. ens19·ens20에는 IP가 없고 bond0에만 있어야 맞습니다.', blanks: ['-br'] },
       { cmd: 'nmcli device disconnect ens19', desc: '장애 시험: 지금 쓰는 NIC 끊기', why: '실제로는 케이블을 뽑거나 스위치 포트를 내려서 시험합니다. 운영 중이라면 점검 시간에 합니다.', blanks: ['device disconnect'] },
       { cmd: 'grep "Currently Active" /proc/net/bonding/bond0', desc: '다른 NIC로 넘어갔는지 확인', why: 'ens20으로 바뀌어 있으면 성공입니다. 이 사이에 다른 창에서 ping을 걸어 두면 끊김이 거의 없는 것도 볼 수 있습니다.', blanks: ['"Currently Active"'] },
-      { cmd: 'nmcli device connect ens19', desc: '끊은 NIC 되살리기', blanks: ['device connect'] },
+      { cmd: 'nmcli device connect ens19', desc: '끊은 NIC 되살리기', why: '되살려도 활성 NIC 는 ens20 그대로입니다. active-backup 은 primary 를 정하지 않으면 되돌아가지 않습니다(불필요한 절체를 줄임). 늘 ens19 를 쓰게 하려면 bond.options 에 primary=ens19 를 넣습니다.', blanks: ['device connect'] },
     ],
   },
   {

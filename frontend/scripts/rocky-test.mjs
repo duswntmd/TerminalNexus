@@ -353,7 +353,7 @@ for (const d of DRILLS) {
   if (!broken && id === 'network-bonding') {
     const st = s.serialize();
     check(st.net.cons.filter((c) => c.controller === 'bond0').length === 2, 'bond0 포트 2개');
-    check(/Currently Active Slave: ens19/.test(ok(s, 'cat /proc/net/bonding/bond0')), '되살린 뒤 ens19 활성 (ens20만 남았을 땐 ens20)');
+    check(/Currently Active Slave: ens20/.test(ok(s, 'cat /proc/net/bonding/bond0')), '되살려도 ens20 유지 (primary 없으면 되돌아가지 않음)');
     check(/bond0\s+UP\s+192\.0\.2\.10\/24/.test(ok(s, 'ip -br a')), 'ip -br a 에 bond0 주소');
     check(/default via 192\.0\.2\.1 dev bond0|default via 192\.168\.10\.1/.test(ok(s, 'ip r')), 'ip r');
   }
