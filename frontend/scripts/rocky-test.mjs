@@ -699,6 +699,24 @@ for (const d of DRILLS) {
   check(/Syntax OK/.test(ok(s, 'httpd -t')), '치우면 설정 원래대로');
   check(!/Options/.test(s.exec('httpd -t').lines.join('')) && typeof ok(s, "printf 'Options -Indexes\\nKeepAlive On\\n' > /etc/httpd/conf.d/x.conf") === 'string' && /Syntax OK/.test(ok(s, 'httpd -t')), '바른 지시어는 오타로 안 봄');
 }
+// ---------- 설정 검사 명령 ----------
+{
+  const s = sh();
+  bad(s, 'visudo -c', /Permission denied/, 'visudo 는 root');
+  ok(s, 'sudo -i');
+  check(/\/etc\/sudoers: parsed OK/.test(ok(s, 'visudo -c')), '기본 sudoers 통과');
+  ok(s, 'echo "deploy ALL=(ALL) NOPASSWD ALL" > /etc/sudoers.d/deploy');
+  bad(s, 'visudo -c', /syntax error near line 1/, 'NOPASSWD 콜론 빠짐');
+  ok(s, 'echo "deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart orderapi" > /etc/sudoers.d/deploy');
+  bad(s, 'visudo -cf /etc/sudoers.d/deploy', /should be mode 0440/, '권한 검사');
+  ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  check(/deploy: parsed OK/.test(ok(s, 'visudo -c')), '고치면 통과');
+  check(/success/.test(ok(s, 'firewall-cmd --check-config')), '방화벽 설정 검사');
+  ok(s, "printf '[Unit]\\nDescription=x\\n[Service]\\nExecStart=/usr/bin/sleep 100\\nRestrat=always\\n' > /etc/systemd/system/b.service");
+  { const r = s.exec('systemd-analyze verify /etc/systemd/system/b.service'); check(/Unknown key name 'Restrat'/.test(text(r.lines)) && s.serialize().last === 0, '모르는 키는 경고만'); }
+  ok(s, "printf '[Service]\\nExecStart=/opt/app/run.sh\\n' > /etc/systemd/system/c.service");
+  bad(s, 'systemd-analyze verify /etc/systemd/system/c.service', /is not executable/, '없는 실행 파일');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};

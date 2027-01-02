@@ -9,6 +9,7 @@ import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
 import { installSelCtx } from './selctx.js';
+import { installCfgCheck } from './cfgcheck.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
 import { installIncident } from './incident.js';
@@ -86,6 +87,8 @@ const MAN = {
   chronyd: "chronyd -Q 'server 주소 iburst' - 설정을 바꾸기 전에 그 서버로 시간을 받을 수 있는지 시험 (시계는 안 바꿈)",
   timedatectl: 'timedatectl - 시간대·동기화 여부 (timedatectl set-timezone Asia/Seoul, set-ntp true)',
   apachectl: 'apachectl configtest - httpd 설정 문법 검사 (httpd -t 와 같음)',
+  visudo: 'visudo -c - sudoers 와 /etc/sudoers.d 문법·권한 검사 (visudo -cf 파일: 하나만)',
+  'systemd-analyze': 'systemd-analyze verify 유닛파일 - 유닛 파일 오타·ExecStart 경로 검사',
   authselect: 'authselect - 인증 프로필 (authselect current, authselect enable-feature with-faillock)',
   faillock: 'faillock - 로그인 실패 잠금 (faillock --user root, faillock --user root --reset)',
   chage: 'chage - 비밀번호 만료 (chage -l 사용자, chage -M 90 -m 1 -W 7 사용자)',
@@ -1348,6 +1351,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
+  installCfgCheck({ C, R, E, getNode, resolve, isRoot });
   installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks });
 
   // ---------- 실행기 ----------
