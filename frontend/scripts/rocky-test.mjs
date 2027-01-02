@@ -707,6 +707,8 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
+  ['disk', 'net', 'ntp', 'web', 'lock', 'fstab'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }
 // ---------- 계정 잠금 명령 ----------

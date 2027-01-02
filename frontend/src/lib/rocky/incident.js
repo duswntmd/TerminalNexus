@@ -256,7 +256,11 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');
       if (i && !i.done) return E(`이미 받은 장애가 있어요: ${SCENARIOS[i.name].title}. 포기하려면 incident giveup`);
       const keys = Object.keys(SCENARIOS);
-      const name = a[1] ? a[1] : keys[Math.floor(Math.random() * keys.length)];
+      // 이름 없이 받으면 아직 안 푼 상황부터, 다 풀었으면 바로 전 상황은 빼고 고른다
+      const rec = (hooks.records && hooks.records()) || {};
+      const fresh = keys.filter((k) => !rec[k]);
+      const pool = fresh.length ? fresh : keys.filter((k) => k !== i?.name);
+      const name = a[1] ? a[1] : pool[Math.floor(Math.random() * pool.length)];
       if (!SCENARIOS[name]) return E(`incident: 모르는 상황 '${name}'. incident list 로 보세요`);
       keys.forEach((k) => stopDemo(k));
       if (SETUP[name]) SETUP[name].up();

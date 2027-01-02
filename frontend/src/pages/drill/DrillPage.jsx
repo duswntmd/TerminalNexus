@@ -10,6 +10,8 @@ import CommandChips from '../../components/CommandChips';
 import PartnerCard from '../../components/PartnerCard';
 import PathNext from '../../components/PathNext';
 import { notifyLearnChange } from '../../lib/learnSync';
+import { readIncidentRecords } from '../../lib/incidentRecord';
+import { INCIDENT_TITLES } from '../../lib/rocky/incident';
 import './Drill.css';
 
 const SITE = 'https://tnhub.kr';
@@ -49,6 +51,7 @@ const DrillIndex = () => {
   const shown = (area === 'all' ? DRILLS : DRILLS.filter((d) => d.area === area)).filter((d) => drillMatch(d, q));
   const setQ = (v) => { const next = new URLSearchParams(params); if (v) next.set('q', v); else next.delete('q'); setParams(next, { replace: true }); };
   const pick = (a) => { const next = new URLSearchParams(params); if (a === 'all') next.delete('area'); else next.set('area', a); setParams(next, { replace: true }); };
+  const [solved] = useState(() => Object.keys(readIncidentRecords()).filter((k) => INCIDENT_TITLES[k]).length);
   return (
     <>
       <Helmet>
@@ -63,7 +66,7 @@ const DrillIndex = () => {
           {LEVELS.map((l) => <li key={l}><b>{t(`drill.level_${l}`)}</b> {t(`drill.level_${l}_desc`)}</li>)}
         </ol>
         <div className="dr-incident">
-          <div><b>{t('drill.incident_title')}</b><span>{t('drill.incident_desc')}</span></div>
+          <div><b>{t('drill.incident_title')}{solved > 0 && <small className="dr-incident-n">{t('drill.incident_solved', { n: solved, total: Object.keys(INCIDENT_TITLES).length })}</small>}</b><span>{t('drill.incident_desc')}</span></div>
           <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
         </div>
       </header>
