@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  proxy: {
+    title: 'nginx 를 앞에 붙였더니 502 Bad Gateway',
+    level: 3,
+    ticket: [
+      '[장애 접수] 개발팀',
+      '"새 API 서버(8080) 앞에 nginx 를 붙였는데 curl localhost 하면 502 Bad Gateway 가 나와요. 백엔드는 curl localhost:8080 으로 직접 치면 잘 됩니다. nginx 설정은 인터넷 예제 그대로인데 뭐가 문제죠?"',
+      '대상 서버: 지금 접속한 서버 (nginx → 127.0.0.1:8080 api 서비스)',
+    ],
+    hints: [
+      'curl -I localhost 와 curl localhost:8080 을 비교하고, nginx 가 왜 못 붙었는지 봅니다: tail /var/log/nginx/error.log (111 은 백엔드가 안 받음, 13 은 권한)',
+      '(13: Permission denied) 인데 파일이 아니라 네트워크 연결이면 SELinux 를 의심합니다: ausearch -m avc -ts recent, 또는 ausearch -m avc | audit2why. name_connect 거부가 보입니다',
+      'SELinux 는 끄지 않습니다: setsebool -P httpd_can_network_connect on (-P 가 있어야 재부팅 뒤에도 유지), getsebool httpd_can_network_connect, curl -I localhost',
+    ],
+    drill: 'selinux-web-403',
+    report: { cause: 'SELinux 정책상 nginx(httpd_t)가 8080(http_cache_port_t)으로 나가는 연결이 막혀(name_connect 거부) upstream 연결이 13: Permission denied 로 실패, 502 응답', prevent: 'setsebool -P httpd_can_network_connect on 으로 허용(영구). 리버스 프록시 구성 절차서에 SELinux boolean 확인 항목 추가, setenforce 0 같은 우회는 금지' },
+  },
   sshkey: {
     title: '배포 계정 키 로그인이 갑자기 안 됨',
     level: 2,

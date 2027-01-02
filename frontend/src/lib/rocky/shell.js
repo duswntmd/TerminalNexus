@@ -8,6 +8,7 @@ import { installPerf } from './perf.js';
 import { installProcfs } from './procfs.js';
 import { installJournald } from './journald.js';
 import { installSshLogin } from './sshlogin.js';
+import { installProxy } from './proxy.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
@@ -31,6 +32,7 @@ const lpad = (s, n) => String(s).padStart(n);
 
 // 명령어 → 필요한 패키지 (미설치면 command not found)
 const CMD_PKG = {
+  nginx: 'nginx',
   tree: 'tree', ifconfig: 'net-tools', netstat: 'net-tools', route: 'net-tools',
   dig: 'bind-utils', nslookup: 'bind-utils', host: 'bind-utils', wget: 'wget', git: 'git',
   htop: 'htop', lsof: 'lsof', dos2unix: 'dos2unix', unix2dos: 'dos2unix', tcpdump: 'tcpdump', mysql: 'mariadb-server', docker: 'docker-ce',
@@ -40,7 +42,7 @@ const CMD_PKG = {
 // 패키지 설치 시 생기는 파일
 const PKG_FILES = {
   httpd: { '/etc/httpd/conf/httpd.conf': 'ServerRoot "/etc/httpd"\nListen 80\nUser apache\nGroup apache\nErrorLog "logs/error_log"\n\n<Directory />\n    AllowOverride none\n    Require all denied\n</Directory>\n\nDocumentRoot "/var/www/html"\n\n<Directory "/var/www">\n    AllowOverride None\n    Require all granted\n</Directory>\n\nIncludeOptional conf.d/*.conf', '/etc/httpd/conf.d/README': '', '/var/log/httpd/error_log': '' },
-  nginx: { '/etc/nginx/nginx.conf': 'user nginx;\nworker_processes auto;\nerror_log /var/log/nginx/error.log;\n\nevents {\n    worker_connections 1024;\n}\n\nhttp {\n    server {\n        listen       80;\n        server_name  _;\n        root         /usr/share/nginx/html;\n    }\n}', '/usr/share/nginx/html/index.html': '<h1>Welcome to nginx on Rocky Linux!</h1>' },
+  nginx: { '/etc/nginx/nginx.conf': 'user nginx;\nworker_processes auto;\nerror_log /var/log/nginx/error.log;\n\nevents {\n    worker_connections 1024;\n}\n\nhttp {\n    include /etc/nginx/conf.d/*.conf;\n\n    server {\n        listen       80;\n        server_name  _;\n        root         /usr/share/nginx/html;\n    }\n}', '/usr/share/nginx/html/index.html': '<h1>Welcome to nginx on Rocky Linux!</h1>' },
   'mariadb-server': { '/etc/my.cnf.d/mariadb-server.cnf': '[mysqld]\ndatadir=/var/lib/mysql\nsocket=/var/lib/mysql/mysql.sock\nlog-error=/var/log/mariadb/mariadb.log' },
   vsftpd: { '/etc/vsftpd/vsftpd.conf': 'anonymous_enable=NO\nlocal_enable=YES\nwrite_enable=YES\nlisten=NO\nlisten_ipv6=YES' },
   'nfs-utils': { '/etc/exports': '' },
@@ -57,6 +59,7 @@ export const HELP = [
   ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
+  ['웹 서버', 'httpd apachectl nginx*   (설정 검사: httpd -t, nginx -t / 전체 설정: nginx -T / conf.d 의 proxy_pass 로 리버스 프록시, 502 이유는 /var/log/nginx/error.log)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
   ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon chcon matchpathcon sshd ssh ssh-keygen ssh-copy-id useradd userdel usermod groupadd passwd chage su sudo'],
@@ -232,6 +235,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       const dir = mkdirp(parts.slice(0, -1));
       dir.children[parts[parts.length - 1]] = { type: 'file', content: c, mode: '644', owner: 'root', mtime: now() };
     });
+    if (pkg === 'nginx') { mkdirp(['etc', 'nginx', 'conf.d']); mkdirp(['etc', 'nginx', 'default.d']); mkdirp(['var', 'log', 'nginx']); }
   }
   function glob(word) {
     if (!/[*?]/.test(word)) return [word];
@@ -1248,6 +1252,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (m[1] === '192.168.10.50' && !S.fw.services.includes('http') && !S.fw.ports.includes(`${port}/tcp`) && port === 80) { /* 같은 호스트에서는 방화벽 영향 없음 */ }
     let body;
     if (svc[0] === 'httpd') { const idx = getNode(['var', 'www', 'html', 'index.html']); body = idx ? idx.content : '<!doctype html>\n<html><head><title>HTTP Server Test Page powered by: Rocky Linux</title></head>\n<body><h1>HTTP Server <strong>Test Page</strong></h1>\n<p>This page is used to test the proper operation of an HTTP server after it has been installed on a Rocky Linux system.</p></body></html>'; }
+    else if (svc[1].body) return R(svc[1].body.split('\n'));
     else if (svc[0] === 'nginx') body = (getNode(['usr', 'share', 'nginx', 'html', 'index.html']) || { content: '<h1>Welcome to nginx!</h1>' }).content;
     else return E(`curl: (52) Empty reply from server`, 52);
     const server = svc[0] === 'httpd' ? 'Apache/2.4.62 (Rocky Linux)' : 'nginx/1.20.1';
@@ -1443,6 +1448,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
   // 같은 서버 ssh 키 로그인: 명령은 그 계정으로 실행
   const runAs = (user, line) => { const f = cur(); const p = f.user; f.user = user; try { return run(line, true, 1); } finally { f.user = p; } };
+  installProxy({ S, C, R, E, getNode, mkdirp, isRoot, installed, log, now });
   installSshLogin({ S, C, R, E, getNode, mkdirp, isRoot, userInfo, curUser: () => cur().user, runAs, resolve, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user, now }));

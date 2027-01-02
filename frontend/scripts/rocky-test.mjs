@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 21, '상황 21개');
+  check(ok(s, 'incident list').split('\n').length === 22, '상황 22개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    proxy: ['setsebool -P httpd_can_network_connect on'],
     sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
     journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
     repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
@@ -927,6 +928,37 @@ for (const d of DRILLS) {
   check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
   check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
   ok(s, 'incident giveup');
+}
+// ---------- nginx 명령·리버스 프록시와 실전 proxy ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  bad(s, 'nginx -t', /command not found/, '설치 전에는 nginx 없음');
+  ok(s, 'dnf install -y nginx');
+  check(/include \/etc\/nginx\/conf\.d\/\*\.conf;/.test(ok(s, 'cat /etc/nginx/nginx.conf')), '기본 nginx.conf 에 conf.d include');
+  check(/test is successful/.test(text(s.exec('nginx -t').lines)), 'nginx -t 성공');
+  ok(s, "printf 'server {\\n    listen 80;\\n    location / {\\n        proxy_pass http://127.0.0.1:8080\\n    }\\n}\\n' > /etc/nginx/conf.d/app.conf");
+  bad(s, 'nginx -t', /not terminated by ";" in \/etc\/nginx\/conf\.d\/app\.conf:4/, 'nginx -t 가 세미콜론 빠진 줄을 짚음');
+  bad(s, 'systemctl start nginx', /failed/, '문법이 틀리면 nginx 안 뜸');
+  ok(s, "sed -i 's/8080$/8080;/' /etc/nginx/conf.d/app.conf"); ok(s, 'systemctl start nginx');
+  check(/502 Bad Gateway/.test(ok(s, 'curl -sI localhost')), '백엔드 없으면 502');
+  check(/111: Connection refused/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 111');
+  check(/# configuration file \/etc\/nginx\/conf\.d\/app\.conf:/.test(text(s.exec('nginx -T').lines)), 'nginx -T 로 전체 설정');
+  ok(s, 'rm /etc/nginx/conf.d/app.conf'); ok(s, 'systemctl stop nginx');
+  ok(s, 'incident start proxy');
+  check(/502/.test(ok(s, 'curl -sI localhost')) && /shop-api/.test(ok(s, 'curl -s localhost:8080')), '프록시는 502, 백엔드 직접은 됨');
+  check(/13: Permission denied/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 13');
+  check(/name_connect.*dest=8080.*http_cache_port_t/.test(ok(s, 'ausearch -m avc -ts recent')), 'AVC name_connect');
+  ok(s, 'setenforce 0');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost')), 'Permissive 면 통과');
+  bad(s, 'incident check', /Permissive/, 'SELinux 끄면 해결 아님');
+  ok(s, 'setenforce 1'); ok(s, 'setsebool httpd_can_network_connect on');
+  bad(s, 'incident check', /-P/, '-P 없으면 해결 아님');
+  check(/httpd_can_network_connect\s+\(on\s*,\s*off\)/.test(ok(s, 'semanage boolean -l')), 'semanage boolean -l 에 현재·영구 값');
+  ok(s, 'setsebool -P httpd_can_network_connect on');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'boolean 으로 해결');
+  ok(s, 'incident giveup');
+  check(/--> off/.test(ok(s, 'getsebool httpd_can_network_connect')), '치우면 boolean 원래대로');
+  bad(s, 'ls /etc/nginx/conf.d/shop.conf', /No such file/, '치우면 shop.conf 삭제');
 }
 // ---------- ssh 키 로그인 (같은 서버) 과 실전 sshkey ----------
 {
@@ -1163,7 +1195,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

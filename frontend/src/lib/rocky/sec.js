@@ -145,6 +145,7 @@ export function installSec(ctx) {
   // ---------- SELinux ----------
   // ---------- SELinux boolean·거부 로그 ----------
   S.sel.bools ||= { httpd_can_network_connect: false, httpd_can_network_connect_db: false, httpd_use_nfs: false, httpd_enable_homedirs: false, ftpd_full_access: false, samba_enable_home_dirs: false, use_nfs_home_dirs: false };
+  S.sel.boolsP ||= { ...S.sel.bools }; // -P 로 남긴 값 (재부팅 뒤 값)
   S.sel.avc ||= [];
   const avc = (comm, perm, extra, scon, tcon, tclass) => {
     const t = Date.now() / 1000;
@@ -166,7 +167,9 @@ export function installSec(ctx) {
     if (!name || val == null) return E('usage:  setsebool [ -NPV ] boolean value | bool1=val1 bool2=val2...');
     if (!(name in S.sel.bools)) return E(`Boolean ${name} is not defined`);
     if (!/^(on|off|1|0|true|false)$/.test(val)) return E(`Illegal value for boolean ${name}=${val}`);
-    S.sel.bools[name] = /^(on|1|true)$/.test(val); return R();
+    S.sel.bools[name] = /^(on|1|true)$/.test(val);
+    if (a.includes('-P')) S.sel.boolsP[name] = S.sel.bools[name];
+    return R();
   };
   C.ausearch = (a) => {
     if (!isRoot()) return E('Error opening config file (Permission denied)');
@@ -192,7 +195,7 @@ export function installSec(ctx) {
     if (rest.includes('-l')) {
       if (obj === 'port') return R(['SELinux Port Type              Proto    Port Number', '', ...Object.entries(S.sel.ports).sort().map(([t, ps]) => `${pad(t, 30)} tcp      ${ps.join(', ')}`)]);
       if (obj === 'fcontext') return R(['SELinux fcontext                                   type               Context', '', '/var/www(/.*)?                                     all files          system_u:object_r:httpd_sys_content_t:s0', ...S.sel.fcontext.map((f) => `${pad(f.spec, 50)} all files          system_u:object_r:${f.type}:s0`)]);
-      return R(['SELinux boolean                State  Default Description', '', 'httpd_can_network_connect      (off  ,  off)  Allow httpd to can network connect', 'httpd_use_nfs                  (off  ,  off)  Allow httpd to use nfs']);
+      return R(['SELinux boolean                State  Default Description', '', ...Object.keys(S.sel.bools).sort().map((n) => `${pad(n, 30)} (${pad(onOff(S.sel.bools[n]), 5)},${onOff(S.sel.boolsP[n]).padStart(5)})  Allow ${n.replace(/_/g, ' ').replace(/^(\w+) /, '$1 to ')}`)]);
     }
     if (!isRoot()) return E('ValueError: SELinux policy is not managed or store cannot be accessed.');
     const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };

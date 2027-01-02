@@ -37,6 +37,28 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    proxy: {
+      up: () => {
+        const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
+        sh('dnf install -y nginx', 'systemctl disable --now httpd', 'systemctl reset-failed');
+        addUser({ name: 'api', uid: 987, gid: 987, home: '/opt/api', shell: '/sbin/nologin', groups: ['api'] });
+        mkdirp(['opt', 'api']).children['run.sh'] = f('#!/bin/bash\nexec java -jar /opt/api/api.jar --server.port=8080\n', '755');
+        const unit = ['[Unit]', 'Description=Shop API', 'After=network.target', '', '[Service]', 'User=api', 'ExecStart=/opt/api/run.sh', '', '[Install]', 'WantedBy=multi-user.target', ''].join('\n');
+        mkdirp(['etc', 'systemd', 'system']).children['api.service'] = f(unit, '644');
+        S.services.api = { active: true, enabled: true, custom: true, pkg: 'systemd', src: unit, desc: 'Shop API', exec: '/opt/api/run.sh', user: 'api', port: 8080, pid: 4410, since: Date.now() - 3600000, body: '{"status":"UP","service":"shop-api"}' };
+        mkdirp(['etc', 'nginx', 'conf.d']).children['shop.conf'] = f(['# 인터넷 예제 그대로 (어제 추가)', 'server {', '    listen 80;', '    server_name shop.example.com;', '', '    location / {', '        proxy_pass http://127.0.0.1:8080;', '        proxy_set_header Host $host;', '        proxy_set_header X-Real-IP $remote_addr;', '    }', '}', ''].join('\n'), '644');
+        S.incidentSel = JSON.stringify({ mode: S.selinux, b: S.sel?.bools?.httpd_can_network_connect, p: S.sel?.boolsP?.httpd_can_network_connect });
+        S.selinux = 'Enforcing'; S.sel.bools.httpd_can_network_connect = false; S.sel.boolsP.httpd_can_network_connect = false;
+        sh('systemctl enable --now nginx', 'curl -s localhost');
+      },
+      down: () => {
+        sh('systemctl disable --now nginx', 'systemctl reset-failed');
+        delete S.services.api;
+        [['/etc/systemd/system', 'api.service'], ['/opt', 'api'], ['/etc/nginx/conf.d', 'shop.conf']].forEach(([p, k]) => { const n = getNode(p); if (n?.children?.[k]) delete n.children[k]; });
+        if (S.incidentSel) { const o = JSON.parse(S.incidentSel); S.selinux = o.mode; S.sel.bools.httpd_can_network_connect = !!o.b; S.sel.boolsP.httpd_can_network_connect = !!o.p; delete S.incidentSel; }
+        delUser('api');
+      },
+    },
     sshkey: {
       up: () => {
         addUser({ name: 'deploy', uid: 1102, gid: 1102, home: '/home/deploy', shell: '/bin/bash', groups: ['deploy'] });
@@ -392,6 +414,14 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'proxy') {
+      if (S.selinux !== 'Enforcing') return { ok: false, why: `SELinux 가 ${S.selinux} 예요. 끄면 502 는 사라지지만 보안 점검에서 바로 지적되고 다른 보호도 같이 꺼집니다. setenforce 1 로 되돌리고 필요한 것만 허용하세요.` };
+      if (!S.services.api?.active) return { ok: false, why: '백엔드 api 서비스가 멈춰 있어요.' };
+      const first = plain(runLine('curl -sI localhost').lines[0] || '');
+      if (!/ 200 /.test(first)) return { ok: false, why: `curl -I localhost 가 아직 ${first || '응답 없음'} 이에요.` };
+      if (!S.sel.boolsP.httpd_can_network_connect) return { ok: false, why: '지금은 되지만 -P 없이 켜서 재부팅하면 다시 꺼집니다. setsebool -P httpd_can_network_connect on' };
+      return { ok: true, note: '502 의 이유는 늘 nginx error.log 에 있습니다. 111 은 백엔드가 안 받는 것, 13 은 권한(대개 SELinux), 110 은 시간 초과입니다. 백엔드를 http_port_t 포트(8008·8009·9000 등)로 옮기거나 semanage port 로 표시를 바꾸는 방법도 있지만, 여러 포트로 프록시하면 boolean 이 가장 단순합니다. DB 로 직접 붙는 PHP 라면 httpd_can_network_connect_db 가 따로 있습니다.' };
+    }
     if (name === 'sshkey') {
       if (/^\s*StrictModes\s+no\b/im.test(getNode('/etc/ssh/sshd_config')?.content || '')) return { ok: false, why: 'StrictModes no 로 검사를 끄면 남이 authorized_keys 를 바꿔 끼울 수 있게 됩니다. 권한을 바로잡으세요.' };
       const ak = getNode('/home/deploy/.ssh/authorized_keys');
@@ -649,6 +679,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }
