@@ -60,6 +60,7 @@
 - 01-02 dev: 셸 탭 완성에 incident 하위명령·상황 이름, systemctl 동작. systemctl cat(기본 unit 은 /usr/lib 경로로 만들어 보여 주고, 직접 만든 unit·drop-in 은 파일 그대로)
 - 01-02 dev: 학습 글 closed-network-local-repo(Curl error 번호 읽기, ISO·sr0 마운트, local.repo, 인터넷 저장소 끄기, fstab nofail, httpd 사내 미러, 56편), closed-network·incident-ready 경로, local-repo-iso 연습·repomd 오류에서 연결
 - 01-02 dev: 실전 20번째 journal(journald.conf SystemMaxUse=40G 로 / 96%). 판정: / <80%, SystemMaxUse ≤4G, journald 재시작, system.journal 남음(rm -rf 실패). 셸 journald.js: journalctl --disk-usage, --vacuum-size/time/files, --rotate, journald 재시작 때 SystemMaxUse 적용. 기본 /etc/systemd/journald.conf 추가
+- 01-02 dev: 연습 journald-persist-limit(41개, /var/log/journal 만들기·SystemMaxUse·MaxRetentionSec·재시작·vacuum-time), 실전 journal 의 연습 링크·incident-ready 경로
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

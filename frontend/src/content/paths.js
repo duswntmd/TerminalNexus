@@ -62,6 +62,7 @@ export const PATHS = [
       ['learn', 'disk-full-troubleshooting', '디스크가 찼을 때 찾는 순서'],
       ['drill', 'disk-full-deleted-file', '지웠는데 안 줄어드는 공간 (실전 disk)'],
       ['learn', 'lvm-extend-guide', 'LVM 늘리는 순서: 새 디스크와 VMware 디스크 키우기'],
+      ['drill', 'journald-persist-limit', '저널 크기 제한 (실전 journal)'],
       ['drill', 'lvm-add-extend', '새 디스크로 LV 늘리기 (실전 lvm)'],
       ['learn', 'too-many-open-files-limit', 'limits.conf 와 서비스 한도가 다른 이유'],
       ['drill', 'systemd-limit-dropin', '서비스 열린 파일 한도 (실전 nofile)'],

@@ -179,7 +179,7 @@ export const SCENARIOS = {
       '/var/log/journal 이 크다면 journald(시스템 저널)입니다: journalctl --disk-usage. 왜 이렇게 커졌는지 설정을 봅니다: grep -v "^#" /etc/systemd/journald.conf',
       'journald.conf 의 SystemMaxUse 를 2G 처럼 적당히 고치고 systemctl restart systemd-journald (재시작 때 넘치는 보관 파일을 지움). 당장 비우려면 journalctl --vacuum-size=2G. 디렉터리를 rm -rf 로 지우지는 마세요',
     ],
-    drill: 'disk-full-deleted-file',
+    drill: 'journald-persist-limit',
     report: { cause: '예전 장애 분석 때 journald.conf 에 SystemMaxUse=40G 로 올려 둔 설정이 남아 시스템 저널이 /var/log/journal 에 약 20G 쌓임', prevent: 'SystemMaxUse=2G 로 바꾸고 systemd-journald 재시작(보관 파일 정리). 임시로 바꾼 설정은 작업 기록에 되돌릴 날짜를 남기고, 디스크 경보 때 journalctl --disk-usage 를 확인 목록에 추가' },
   },
   repo: {
