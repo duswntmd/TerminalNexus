@@ -37,6 +37,31 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    inode: {
+      up: () => {
+        const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
+        addUser({ name: 'notifier', uid: 984, gid: 984, home: '/opt/notifier', shell: '/sbin/nologin', groups: ['notifier'] });
+        mkdirp(['opt', 'notifier', 'bin']).children.notifier = f('#!/bin/bash\n# 알림 발송기: 보낼 알림을 큐 폴더에 파일 하나씩 만든다\nexec /opt/notifier/bin/notifier.jar\n', '755');
+        const q = mkdirp(['var', 'spool', 'notifier', 'queue']);
+        q.owner = 'notifier'; q.group = 'notifier'; q.mode = '750';
+        mkdirp(['var', 'spool', 'notifier']).owner = 'notifier';
+        for (let i = 1; i <= 5; i++) q.children[`msg-20270102-${String(880000 + i).padStart(7, '0')}.json`] = f('{"to":"user@example.com","sent":true}', '640', 'notifier');
+        S.inodeFake = '/var/spool/notifier/queue';
+        q.fakeFiles = 1;
+        q.fakeFiles = +(plain(runLine('df -i /').lines[1] || '').trim().split(/\s+/)[3] || 0) + 1; // 남은 inode 를 다 채운다
+        const unit = ['[Unit]', 'Description=Notifier', '', '[Service]', 'User=notifier', 'ExecStart=/opt/notifier/bin/notifier', '', '[Install]', 'WantedBy=multi-user.target', ''].join('\n');
+        mkdirp(['etc', 'systemd', 'system']).children['notifier.service'] = f(unit, '644');
+        S.services.notifier = { active: true, enabled: true, custom: true, pkg: 'systemd', src: unit, desc: 'Notifier', exec: '/opt/notifier/bin/notifier', user: 'notifier', pid: 4520, since: Date.now() - 86400000 };
+        log('notifier[4520]', '03:12:44 ERROR failed to enqueue: /var/spool/notifier/queue/msg-20270102-0880006.json: No space left on device');
+        log('notifier[4520]', '03:12:45 ERROR failed to enqueue: /var/spool/notifier/queue/msg-20270102-0880007.json: No space left on device');
+      },
+      down: () => {
+        sh('systemctl stop notifier');
+        delete S.services.notifier; delete S.inodeFake;
+        [['/etc/systemd/system', 'notifier.service'], ['/opt', 'notifier'], ['/var/spool', 'notifier'], ['/etc/cron.d', 'notifier-clean']].forEach(([p, k]) => { const n = getNode(p); if (n?.children?.[k]) delete n.children[k]; });
+        delUser('notifier');
+      },
+    },
     proxy: {
       up: () => {
         const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
@@ -414,6 +439,17 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'inode') {
+      const df = runLine('df -i /').lines.map(plain).join('\n');
+      const use = +((df.match(/(\d+)% \/$/m) || [])[1] || 100);
+      if (use >= 90) return { ok: false, why: `/ 의 inode 가 아직 ${use}% 예요 (df -i /).` };
+      const q = getNode('/var/spool/notifier/queue');
+      if (!q || q.type !== 'dir' || q.owner !== 'notifier') return { ok: false, why: '큐 폴더까지 지워졌거나 소유자가 바뀌었어요. notifier 가 다시 못 씁니다. mkdir -p /var/spool/notifier/queue && chown notifier:notifier /var/spool/notifier/queue && chmod 750 /var/spool/notifier/queue' };
+      const cronDir = getNode('/etc/cron.d');
+      const texts = [...Object.values(cronDir?.children || {}).map((n) => n.content || ''), getNode('/etc/crontab')?.content || '', ...Object.values(S.crontabs || {})];
+      if (!texts.some((x) => x.split('\n').some((l) => !l.trim().startsWith('#') && l.includes('/var/spool/notifier') && /-delete|rm /.test(l)))) return { ok: false, why: '지금은 비웠지만 지우는 사람이 없으니 또 찹니다. 같은 find ... -delete 를 /etc/cron.d 에 매일 돌도록 남기세요. 예: echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean' };
+      return { ok: true, note: 'inode 는 "파일 하나당 하나" 씩 쓰는 번호표입니다. 작은 파일이 수백만 개 쌓이는 곳(메일 큐, PHP 세션, 캐시, 잘게 쪼갠 로그)이 흔한 범인이고, df -h 만 보는 감시로는 못 잡습니다. xfs 는 inode 를 필요할 때 늘리지만 한도(imaxpct)가 있고, ext4 는 만들 때 정한 수에서 못 늘립니다. rm 큐/* 가 Argument list too long 이면 find -delete 나 find ... -print0 | xargs -0 rm 으로 지웁니다.' };
+    }
     if (name === 'proxy') {
       if (S.selinux !== 'Enforcing') return { ok: false, why: `SELinux 가 ${S.selinux} 예요. 끄면 502 는 사라지지만 보안 점검에서 바로 지적되고 다른 보호도 같이 꺼집니다. setenforce 1 로 되돌리고 필요한 것만 허용하세요.` };
       if (!S.services.api?.active) return { ok: false, why: '백엔드 api 서비스가 멈춰 있어요.' };
@@ -679,6 +715,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|inode|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

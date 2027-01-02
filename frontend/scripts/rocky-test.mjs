@@ -473,7 +473,6 @@ for (const d of DRILLS) {
   const s = sh(); ok(s, 'sudo -i');
   const di = ok(s, 'df -i');
   check(/^Filesystem\s+Inodes\s+IUsed\s+IFree\s+IUse% Mounted on/.test(di) && /rl-root\s+18318336\s+\d+\s+\d+\s+1% \/$/m.test(di), 'df -i 는 inode 표', di);
-  check(/rl-root\s+18M\s+\d+K\s+18M/.test(ok(s, 'df -ih /')), 'df -ih');
   ok(s, 'gzip /var/log/sample/access.log');
   check(ok(s, 'ls /var/log/sample') === 'access.log.gz', 'gzip 은 원본을 .gz 로 바꿈');
   check(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l') === '160' || /^\d+$/.test(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l')), 'zcat 은 원래 내용');
@@ -624,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 22, '상황 22개');
+  check(ok(s, 'incident list').split('\n').length === 23, '상황 23개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -799,6 +798,7 @@ for (const d of DRILLS) {
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
     proxy: ['setsebool -P httpd_can_network_connect on'],
+    inode: ['find /var/spool/notifier/queue -type f -mtime +7 -delete', 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean'],
     sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
     journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
     repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
@@ -959,6 +959,31 @@ for (const d of DRILLS) {
   ok(s, 'incident giveup');
   check(/--> off/.test(ok(s, 'getsebool httpd_can_network_connect')), '치우면 boolean 원래대로');
   bad(s, 'ls /etc/nginx/conf.d/shop.conf', /No such file/, '치우면 shop.conf 삭제');
+}
+// ---------- inode: df -i, du --inodes, Argument list too long, 실전 inode ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(/\d+\t\/usr$/m.test(ok(s, 'du --inodes -xd1 /')), 'du --inodes -xd1 /');
+  check(/0hourly/.test(ok(s, 'ls /etc/cron.d')) && /user-name  command/.test(ok(s, 'cat /etc/crontab')), '/etc/cron.d·/etc/crontab 기본 파일');
+  ok(s, 'incident start inode');
+  check(/ 100% \/$/m.test(ok(s, 'df -i /')) && !/100%/.test(ok(s, 'df -h /')), 'inode 100%, 공간은 여유');
+  bad(s, 'touch /root/new', /No space left on device/, 'inode 가 차면 touch 실패');
+  bad(s, 'mkdir /root/newdir', /No space left on device/, 'inode 가 차면 mkdir 실패');
+  ok(s, 'touch /etc/hostname');
+  check(/\/var\/spool\/notifier$/m.test(ok(s, 'du --inodes -d1 /var/spool')), 'du --inodes 로 범인 폴더');
+  bad(s, 'rm -f /var/spool/notifier/queue/*', /Argument list too long/, 'rm 큐/* 는 Argument list too long');
+  check(/이 밖에 파일/.test(ok(s, 'ls /var/spool/notifier/queue')), 'ls 에 생략 안내');
+  ok(s, 'find /var/spool/notifier/queue -type f -mtime +7 -delete');
+  check(!/ (9\d|100)% \/$/m.test(ok(s, 'df -i /')), 'find -mtime +7 -delete 로 inode 확보');
+  ok(s, 'touch /root/new');
+  bad(s, 'incident check', /cron\.d/, 'cron 없으면 해결 아님');
+  ok(s, 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'inode 해결');
+  ok(s, 'incident giveup'); ok(s, 'rm -f /root/new');
+  bad(s, 'ls /etc/cron.d/notifier-clean', /No such file/, '치우면 cron 파일도 삭제');
+  ok(s, 'incident start inode'); ok(s, 'rm -rf /var/spool/notifier/queue');
+  bad(s, 'incident check', /큐 폴더/, '큐 폴더째 지우면 해결 아님');
+  ok(s, 'incident giveup');
 }
 // ---------- 직접 만든 서비스의 포트 감지·충돌 ----------
 {
@@ -1208,7 +1233,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

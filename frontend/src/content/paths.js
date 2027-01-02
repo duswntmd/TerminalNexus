@@ -53,7 +53,7 @@ export const PATHS = [
   {
     slug: 'incident-ready',
     title: '장애 대응 실전 준비',
-    desc: '장애 대응 실전 모드(/incident)의 22가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
+    desc: '장애 대응 실전 모드(/incident)의 23가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
     level: '실무',
     steps: [
       ['learn', 'incident-response-report', '연락을 받았을 때의 순서와 보고서 양식부터'],

@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  inode: {
+    title: '공간은 남았는데 파일을 못 만듦',
+    level: 2,
+    ticket: [
+      '[장애 접수] 운영팀',
+      '"새벽부터 알림 발송이 멈췄고, 로그를 남기려 해도 No space left on device 가 나와요. 그런데 df -h 로 보면 / 가 절반도 안 찼습니다. 디스크가 고장 난 건가요?"',
+      '대상 서버: 지금 접속한 서버 (notifier 서비스, 큐 폴더 /var/spool/notifier)',
+    ],
+    hints: [
+      'df -h 는 공간만 봅니다. 파일 개수 한도(inode)는 df -i 로 봅니다. IUse% 가 100% 면 공간이 남아도 새 파일을 못 만듭니다',
+      '어디에 파일이 몰렸는지 inode 수로 좁혀 갑니다: du --inodes -xd1 / | sort -n | tail, 이어서 /var, /var/spool ... rm 큐/* 는 파일이 너무 많아 Argument list too long 이 납니다',
+      '오래된 파일만 find 로 지웁니다: find /var/spool/notifier/queue -type f -mtime +7 -delete (폴더는 남겨 둠). 그리고 다시 차지 않게 같은 find 를 /etc/cron.d 에 매일 돌도록 남깁니다',
+    ],
+    drill: 'disk-full-deleted-file',
+    report: { cause: 'notifier 가 보낸 알림 파일을 지우지 않아 /var/spool/notifier/queue 에 파일 수백만 개가 쌓였고 / 의 inode 가 100% 가 되어 공간이 남았는데도 새 파일 생성 실패', prevent: '7일 지난 큐 파일을 지우는 find -mtime +7 -delete 를 /etc/cron.d 에 등록. 감시 항목에 df -h 와 함께 df -i(IUse%) 추가' },
+  },
   proxy: {
     title: 'nginx 를 앞에 붙였더니 502 Bad Gateway',
     level: 3,

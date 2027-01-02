@@ -65,6 +65,8 @@ export function initialFs(user = 'guest') {
       shadow: f('root:!!::0:99999:7:::', '000'),
       sudoers: f('root    ALL=(ALL)       ALL\n%wheel  ALL=(ALL)       ALL\n\n#includedir /etc/sudoers.d', '440'),
       'sudoers.d': d({}),
+      'cron.d': d({ '0hourly': f('# Run the hourly jobs\nSHELL=/bin/bash\nPATH=/sbin:/bin:/usr/sbin:/usr/bin\nMAILTO=root\n01 * * * * root run-parts /etc/cron.hourly') }),
+      crontab: f('SHELL=/bin/bash\nPATH=/sbin:/bin:/usr/sbin:/usr/bin\nMAILTO=root\n\n# For details see man 4 crontabs\n\n# Example of job definition:\n# .---------------- minute (0 - 59)\n# |  .------------- hour (0 - 23)\n# |  |  .---------- day of month (1 - 31)\n# |  |  |  .------- month (1 - 12) OR jan,feb,mar,apr ...\n# |  |  |  |  .---- day of week (0 - 6) (Sunday=0 or 7) OR sun,mon,tue,wed,thu,fri,sat\n# |  |  |  |  |\n# *  *  *  *  * user-name  command to be executed'),
       'chrony.conf': f('pool 2.rocky.pool.ntp.org iburst\nsourcedir /run/chrony-dhcp\ndriftfile /var/lib/chrony/drift\nmakestep 1.0 3\nrtcsync\nkeyfile /etc/chrony.keys\nleapsectz right/UTC\nlogdir /var/log/chrony'),
       motd: f(''),
       'issue': f('\\S\nKernel \\r on an \\m'),

@@ -9,6 +9,7 @@ import { installProcfs } from './procfs.js';
 import { installJournald } from './journald.js';
 import { installSshLogin } from './sshlogin.js';
 import { installProxy } from './proxy.js';
+import { installInode } from './inode.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
@@ -56,7 +57,7 @@ export const HELP = [
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
   ['이름 풀이(DNS)', 'getent hosts 이름, dig·host·nslookup (bind-utils), nmcli con mod ens18 ipv4.dns   (연습 상황: sudo -i 후 dns-demo start)'],
   ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident report 처리 보고서, incident giveup 풀이, incident exam 은 3개 이어 풀기)'],
-  ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
+  ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs   (파일 개수 한도: df -i, du --inodes -xd1 /)'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['웹 서버', 'httpd apachectl nginx*   (설정 검사: httpd -t, nginx -t / 전체 설정: nginx -T / conf.d 의 proxy_pass 로 리버스 프록시, 502 이유는 /var/log/nginx/error.log)'],
@@ -198,6 +199,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
   }
   let diskFull = () => false; // installDisk 가 바꾼다
+  let inodeFull = () => false; // installInode 가 바꾼다
   // LV 로 마운트한 곳이 꽉 찼는지 (fsUsed 를 정해 둔 LV 만: 실전 lvm 상황)
   const lvFull = (parts) => {
     const p = `/${parts.join('/')}`;
@@ -216,6 +218,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (ex && ex.type === 'dir') return `${toPath(parts)}: Is a directory`;
     if (ex ? !(isRoot() || (permBits(ex) & 2) || (ex.owner === cur().user)) : !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
     if (!ex && !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
+    if (!ex && inodeFull(parts)) return `${toPath(parts)}: No space left on device`;
     if (content && ((diskFull() && parts[0] !== 'boot' && parts[0] !== 'dev') || lvFull(parts))) return `${toPath(parts)}: No space left on device`;
     if (ex) { ex.content = append ? (ex.content ? ex.content + '\n' : '') + content : content; ex.mtime = now(); if (!append) delete ex.size; else if (ex.size != null) ex.size += content.length + 1; }
     else dir.children[name] = { type: 'file', content, mode: '644', owner: cur().user, mtime: now() };
@@ -670,6 +673,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
         if (!n.children[seg]) {
           if (i < parts.length - 1 && !fl.has('p')) { err.push(`mkdir: cannot create directory '${p}': No such file or directory`); return; }
           if (!canWriteDir(parts.slice(0, i))) { err.push(`mkdir: cannot create directory '${p}': Permission denied`); return; }
+          if (inodeFull(parts.slice(0, i + 1))) { err.push(`mkdir: cannot create directory '${p}': No space left on device`); return; }
           n.children[seg] = { type: 'dir', children: {}, mode: '755', owner: cur().user, mtime: now() };
         }
         n = n.children[seg];
@@ -1463,6 +1467,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   // 같은 서버 ssh 키 로그인: 명령은 그 계정으로 실행
   const runAs = (user, line) => { const f = cur(); const p = f.user; f.user = user; try { return run(line, true, 1); } finally { f.user = p; } };
   installProxy({ S, C, R, E, getNode, mkdirp, isRoot, installed, log, now });
+  inodeFull = installInode({ S, C, E, getNode, resolve });
   installSshLogin({ S, C, R, E, getNode, mkdirp, isRoot, userInfo, curUser: () => cur().user, runAs, resolve, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user, now }));
