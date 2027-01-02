@@ -1273,9 +1273,10 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (isRoot()) return go();
     return R([], 0, { ask: { prompt: 'Password: ', mask: true, handle: () => go() } });
   };
+  let sudoCheck = () => null; // installCfgCheck 가 sudoers 규칙으로 바꿔 끼운다
   C.sudo = (a, stdin) => {
     if (!a.length) return E('usage: sudo -h | -K | -k | -V\nusage: sudo [-u user] command');
-    if (!userInfo(cur().user).groups.includes('wheel') && !isRoot()) return E(`${cur().user} is not in the sudoers file.  This incident will be reported.`);
+    if (!isRoot()) { const no = sudoCheck(a); if (no) return no; }
     if (a[0] === '-i' || (a[0] === 'su' && (a.includes('-') || a.length === 1)) || a[0] === '-s') { S.stack.push({ user: 'root', cwd: a[0] === '-s' ? cur().cwd : '/root' }); return R(); }
     const frame = cur(); const prev = frame.user; frame.user = 'root';
     const args = a.filter((x) => x !== '-E');
@@ -1351,7 +1352,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
-  installCfgCheck({ C, R, E, getNode, resolve, isRoot });
+  ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user }));
   installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks });
 
   // ---------- 실행기 ----------

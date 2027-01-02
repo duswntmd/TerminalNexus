@@ -308,6 +308,14 @@ export const ERRORS = [
     tip: 'sshd 설정을 만지는 동안에는 지금 접속한 창을 닫지 마세요. 새 창으로 접속이 되는 것을 본 다음 닫습니다.',
     links: ['learn/ssh-hardening', 'playbook/ssh-port-change', 'drill/ssh-port-change'], see: ['connection-reset-by-peer', 'ssh-too-many-authentication-failures'] },
 
+  { slug: 'sudoers-parse-error', cat: 'ssh', msg: 'sudo: parse error in /etc/sudoers.d/... no valid sudoers sources found', ko: 'sudoers 파일에 문법 오류가 있어 sudo 가 아예 동작하지 않습니다.',
+    re: [/parse error in \/etc\/sudoers/i, /no valid sudoers sources found/i, /syntax error near line \d+ <<</i], sample: ['>>> /etc/sudoers.d/deploy: syntax error near line 1 <<<', 'sudo: parse error in /etc/sudoers.d/deploy near line 1', 'sudo: no valid sudoers sources found, quitting'],
+    mean: 'sudo 는 /etc/sudoers 와 /etc/sudoers.d 안의 파일을 모두 읽습니다. 그중 한 파일이라도 문법이 틀리면 규칙 전체를 버리고 멈추기 때문에, wheel 그룹 관리자도 sudo 를 못 쓰게 됩니다. 오류에 나온 파일과 줄 번호가 고칠 곳입니다.',
+    causes: [['콜론·쉼표 빠짐', 'NOPASSWD ALL 처럼 NOPASSWD 뒤 콜론(:)이 없거나, 명령 사이 쉼표가 없습니다.'], ['vi 로 직접 고침', 'visudo 는 저장할 때 검사해 주지만 vi·echo 로 쓴 파일은 검사 없이 바로 적용됩니다.'], ['명령을 전체 경로 없이 씀', 'systemctl 대신 /usr/bin/systemctl 처럼 전체 경로를 써야 합니다.']],
+    checks: [['visudo -c', 'root 로: 어느 파일 몇 번째 줄인지'], ['visudo -cf /etc/sudoers.d/deploy', '그 파일 하나만 검사']],
+    fix: [['이미 열어 둔 root 창이 있으면 그 창에서 고칩니다.', 'visudo -f /etc/sudoers.d/deploy'], ['root 창이 없으면 root 비밀번호로 su - 를 쓰거나, pkexec(polkit) 를 씁니다.', 'pkexec visudo -f /etc/sudoers.d/deploy'], ['그것도 안 되면 콘솔에서 복구 모드(rd.break 등)로 들어가 고칩니다. 고친 뒤 검사합니다.', 'visudo -c']],
+    tip: 'sudoers.d 파일은 visudo -f 로 만들고, 권한은 0440 으로 둡니다. 파일 이름에 점(.)이 있거나 ~ 로 끝나면 sudo 가 읽지 않으니 deploy.conf 같은 이름은 쓰지 않습니다.',
+    links: ['learn/config-syntax-check', 'drill/sudoers-limited-command'], see: ['not-in-sudoers'] },
   { slug: 'not-in-sudoers', cat: 'ssh', msg: 'is not in the sudoers file', ko: '이 계정은 sudo 를 쓸 수 있게 등록되지 않았습니다.',
     re: [/is not in the sudoers file/i, /is not allowed to (run sudo|execute)/i, /may not run sudo/i, /sudoers 설정 파일에 없/], sample: ['user1 is not in the sudoers file.', 'Sorry, user user1 is not allowed to execute \'/usr/bin/cat /etc/shadow\' as root on web01.'],
     mean: '비밀번호는 맞았지만 sudo 권한 명단에 없습니다. RHEL 계열은 wheel, 우분투는 sudo 그룹에 들어 있으면 쓸 수 있습니다. is not allowed to execute 는 명단에는 있지만 그 명령은 허락되지 않았다는 뜻입니다.',
@@ -315,7 +323,7 @@ export const ERRORS = [
     checks: [['id user1', '속한 그룹'], ['sudo -l', '내게 허용된 명령'], ['grep -E "^%?(wheel|sudo)" /etc/sudoers', 'root 로: 그룹 허용 줄이 살아 있는지']],
     fix: [['root 로 그룹에 추가합니다. 우분투는 wheel 대신 sudo 입니다.', 'usermod -aG wheel user1'], ['그 계정으로 다시 로그인해 확인합니다.', 'sudo -l'], ['일부 명령만 줄 때는 visudo 로 별도 파일에 적습니다.', 'visudo -f /etc/sudoers.d/user1']],
     tip: '`usermod -G wheel` 처럼 `-a` 를 빼면 원래 속해 있던 다른 그룹에서 모두 빠집니다. 그리고 sudoers 는 꼭 visudo 로 고치세요. 문법이 틀리면 아무도 sudo 를 못 씁니다.',
-    links: ['learn/linux-user-group-sudo', 'drill/linux-hardening-check'], see: ['permission-denied', 'account-locked-faillock'] },
+    links: ['learn/linux-user-group-sudo', 'drill/sudoers-limited-command'], see: ['permission-denied', 'account-locked-faillock', 'sudoers-parse-error'] },
 
   { slug: 'account-locked-faillock', cat: 'ssh', msg: 'The account is locked due to 5 failed logins', ko: '비밀번호를 여러 번 틀려 계정이 잠겼습니다.',
     re: [/account is locked due to \d+ failed logins/i, /account locked due to/i, /left to unlock/i, /계정이 잠겼/], sample: ['The account is locked due to 5 failed logins.', '(8 minutes left to unlock)'],

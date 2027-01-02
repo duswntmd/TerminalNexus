@@ -59,6 +59,7 @@ export const PATHS = [
       ['drill', 'linux-hardening-check', '조치 명령을 직접 쳐 보기'],
       ['learn', 'ssh-hardening', 'SSH 설정 항목이 왜 지적되는지'],
       ['drill', 'account-lock-policy', '계정 잠금·비밀번호 기간'],
+      ['drill', 'sudoers-limited-command', '필요한 명령만 sudo 허용'],
       ['playbook', 'ssh-port-change', '포트 변경은 SELinux·방화벽까지'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
       ['drill', 'selinux-web-403', '웹 폴더 403 을 SELinux 표시로 고치기'],

@@ -717,6 +717,26 @@ for (const d of DRILLS) {
   ok(s, "printf '[Service]\\nExecStart=/opt/app/run.sh\\n' > /etc/systemd/system/c.service");
   bad(s, 'systemd-analyze verify /etc/systemd/system/c.service', /is not executable/, '없는 실행 파일');
 }
+// ---------- sudo 가 sudoers 규칙을 따름 ----------
+{
+  const s = createRockyShell({ user: 'rocky' });
+  check(/\(ALL\) ALL/.test(ok(s, 'sudo -l')), 'wheel 은 전부');
+  ok(s, 'sudo -i'); ok(s, 'useradd deploy');
+  check(/not allowed to run sudo/.test(ok(s, 'sudo -l -U deploy')), '권한 없는 계정');
+  ok(s, 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart chronyd, /usr/bin/journalctl" > /etc/sudoers.d/deploy');
+  check(/NOPASSWD: \/usr\/bin\/systemctl restart chronyd, \/usr\/bin\/journalctl/.test(ok(s, 'sudo -l -U deploy')), '허용 목록');
+  ok(s, 'su - deploy');
+  ok(s, 'sudo systemctl restart chronyd', '허용된 명령');
+  ok(s, 'sudo journalctl -n 1', '인자 없이 허용한 명령은 인자 자유');
+  bad(s, 'sudo systemctl stop chronyd', /not allowed to execute '\/usr\/bin\/systemctl stop chronyd'/, '다른 인자는 거절');
+  bad(s, 'sudo -i', /'\/bin\/bash'/, 'root 셸 거절');
+  ok(s, 'exit');
+  ok(s, 'echo "deploy ALL=(root) NOPASSWD /usr/bin/journalctl" > /etc/sudoers.d/deploy');
+  ok(s, 'exit');
+  bad(s, 'sudo -i', /no valid sudoers sources found/, 'sudoers 문법 오류면 wheel 도 못 씀');
+  ok(s, 'echo hi > /tmp/x');
+  bad(s, 'sudo cat /etc/shadow', /parse error in \/etc\/sudoers.d\/deploy near line 1/, '파일·줄 번호');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};

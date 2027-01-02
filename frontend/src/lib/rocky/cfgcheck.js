@@ -1,6 +1,6 @@
 // 설정 검사 명령: visudo -c, firewall-cmd --check-config, systemd-analyze verify
 // 고친 설정을 적용하기 전에 문법만 읽어 보는 명령들. 실제와 같은 출력과 종료 코드를 낸다.
-export function installCfgCheck({ C, R, E, getNode, resolve, isRoot }) {
+export function installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser }) {
   const split = (p) => p.split('/').filter(Boolean);
   const fileAt = (p) => { const n = getNode(split(p)); return n && n.type === 'file' ? n : null; };
 
@@ -40,6 +40,70 @@ export function installCfgCheck({ C, R, E, getNode, resolve, isRoot }) {
       Object.keys(dir?.children || {}).filter((k) => !k.includes('.') && !k.endsWith('~')).sort().forEach((k) => { bad += checkSudoers(`/etc/sudoers.d/${k}`, out, err); });
     }
     return { out, err, code: bad ? 1 : 0 };
+  };
+
+  // ---------- sudo 가 sudoers 규칙을 읽어 판정 ----------
+  // 규칙: { who, runas, nopasswd, cmds: ['ALL' | '/usr/bin/systemctl restart orderapi' ...], text }
+  const sources = () => {
+    const list = ['/etc/sudoers'];
+    const main = fileAt('/etc/sudoers')?.content || '';
+    if (/^[#@]includedir\s+\/etc\/sudoers\.d\s*$/m.test(main)) Object.keys(getNode(['etc', 'sudoers.d'])?.children || {}).filter((k) => !k.includes('.') && !k.endsWith('~')).sort().forEach((k) => list.push(`/etc/sudoers.d/${k}`));
+    return list;
+  };
+  const rules = () => {
+    const out = [];
+    for (const p of sources()) {
+      const text = fileAt(p)?.content || '';
+      const line = badLine(text);
+      if (line) return { error: [`>>> ${p}: syntax error near line ${line} <<<`, `sudo: parse error in ${p} near line ${line}`, 'sudo: no valid sudoers sources found, quitting', '(체험판: sudoers 가 틀리면 wheel 사용자도 sudo 를 못 씁니다. 그래서 visudo 로 고치거나 고친 뒤 visudo -c 로 검사합니다. 이미 열어 둔 root 창이 없으면 tn-reset 으로 처음 상태로 되돌리세요)'] };
+      text.split('\n').forEach((raw) => {
+        const l = raw.trim(); if (!l || l.startsWith('#') || l.startsWith('@') || l.startsWith('Defaults') || /_Alias\s/.test(l)) return;
+        const m = l.match(/^(\S+)\s+\S+\s*=\s*(?:\(([^)]*)\)\s*)?((?:(?:NOPASSWD|PASSWD|SETENV|NOEXEC):\s*)*)(.+)$/); if (!m) return;
+        out.push({ who: m[1], runas: m[2] || 'root', nopasswd: /NOPASSWD:/.test(m[3]), cmds: m[4].split(',').map((x) => x.trim()).filter(Boolean), tags: m[3].trim() });
+      });
+    }
+    return { list: out };
+  };
+  const mine = (user, list) => list.filter((r) => r.who === 'ALL' || r.who === user || (r.who.startsWith('%') && (userInfo(user)?.groups || []).includes(r.who.slice(1))));
+  const DIRS = ['/usr/bin', '/usr/sbin', '/bin', '/sbin', '/usr/local/bin'];
+  const allows = (r, argv) => r.cmds.some((c) => {
+    if (c === 'ALL') return true;
+    if (c.startsWith('!')) return false;
+    const [path, ...want] = c.split(/\s+/);
+    const name = argv[0] || '';
+    const same = name.includes('/') ? name === path : DIRS.includes(path.slice(0, path.lastIndexOf('/'))) && path.split('/').pop() === name;
+    if (!same) return false;
+    if (!want.length) return true;
+    if (want.length === 1 && want[0] === '""') return argv.length === 1;
+    return want.join(' ') === argv.slice(1).join(' ');
+  });
+  const host = () => S.hostname || 'rocky';
+  const listFor = (user) => {
+    const rs = rules(); if (rs.error) return E(rs.error);
+    const mineR = mine(user, rs.list);
+    if (!mineR.length) return R([`User ${user} is not allowed to run sudo on ${host()}.`]);
+    return R([`User ${user} may run the following commands on ${host()}:`, ...mineR.map((r) => `    (${r.runas}) ${r.tags ? r.tags + ' ' : ''}${r.cmds.join(', ')}`)]);
+  };
+  /** sudo 를 쓸 수 있으면 null, 아니면 오류 결과 */
+  const sudoCheck = (a) => {
+    const user = curUser();
+    const rs = rules(); if (rs.error) return E(rs.error);
+    const mineR = mine(user, rs.list);
+    if (!mineR.length) return E(`${user} is not in the sudoers file.  This incident will be reported.`);
+    const shellLike = a[0] === '-i' || a[0] === '-s' || (a[0] === 'su');
+    const argv = shellLike ? ['ALL'] : a.filter((x, i) => x !== '-E' && x !== '-u' && a[i - 1] !== '-u');
+    if (mineR.some((r) => (shellLike ? r.cmds.includes('ALL') : allows(r, argv)))) return null;
+    const shown = shellLike ? '/bin/bash' : [argv[0].includes('/') ? argv[0] : `/usr/bin/${argv[0]}`, ...argv.slice(1)].join(' ');
+    return E(`Sorry, user ${user} is not allowed to execute '${shown}' as root on ${host()}.`);
+  };
+  const origSudo = C.sudo;
+  C.sudo = (a, stdin) => {
+    if (a[0] === '-l' || a[0] === '--list') {
+      const ui = a.indexOf('-U');
+      if (ui >= 0) { if (!isRoot()) return E('sudo: you are not permitted to use the -U option'); if (!userInfo(a[ui + 1])) return E(`sudo: unknown user ${a[ui + 1]}`); return listFor(a[ui + 1]); }
+      return isRoot() ? listFor('root') : listFor(curUser());
+    }
+    return origSudo(a, stdin);
   };
 
   // ---------- firewalld ----------
@@ -85,4 +149,5 @@ export function installCfgCheck({ C, R, E, getNode, resolve, isRoot }) {
     }
     return { out: [], err, code: fatal ? 1 : 0 };
   };
+  return { sudoCheck };
 }
