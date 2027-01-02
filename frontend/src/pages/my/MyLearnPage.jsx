@@ -88,7 +88,7 @@ const MyLearnPage = () => {
             {snap.exam && <li key="exam"><b>{t('my.incident_exam')}</b><span>{t('my.incident_rec', { n: snap.exam.n, time: fmt(snap.exam.ms), hints: snap.exam.hints, date: snap.exam.at })}</span></li>}
             {snap.incidents.map(({ k, r }) => <li key={k}><b>{INCIDENT_TITLES[k]}</b><span>{t('my.incident_rec', { n: r.n, time: fmt(r.ms), hints: r.hints, date: r.at })}</span></li>)}
           </ul>
-          <p className="my-more"><Link to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')} →</Link></p>
+          <p className="my-more"><Link to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')} →</Link> · <Link to="/incident">{t('drill.incident_all')} →</Link></p>
         </section>
       )}
 
