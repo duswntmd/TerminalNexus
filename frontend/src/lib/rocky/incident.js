@@ -7,6 +7,7 @@ const SCENARIOS = {
   dns: {
     demo: 'dns-demo',
     title: '내부 서버 이름이 안 풀림',
+    level: 3,
     ticket: [
       '[장애 접수] 인프라팀',
       '"폐쇄망에 새로 설치한 서버에서 사내 저장소 repo.corp.example 에 접속이 안 돼요. IP(192.0.2.20)로는 된대요."',
@@ -23,6 +24,7 @@ const SCENARIOS = {
   disk: {
     demo: 'disk-demo',
     title: '주문 저장 실패',
+    level: 2,
     ticket: [
       '[장애 접수] 주문 관리팀',
       '"주문 등록을 누르면 저장 실패가 떠요. 어제 누가 큰 로그 파일을 지웠다는데 그 뒤로도 그래요."',
@@ -39,6 +41,7 @@ const SCENARIOS = {
   net: {
     demo: 'net-demo',
     title: '다른 PC 에서 접속 불가',
+    level: 1,
     ticket: [
       '[장애 접수] 영업팀 (client01 사용)',
       '"새로 올린 주문 웹(8080)이 제 PC 에서 안 열려요. 서버 담당자는 서버에서는 잘 된대요."',
@@ -55,6 +58,7 @@ const SCENARIOS = {
   ntp: {
     demo: 'ntp-demo',
     title: '로그 시각이 맞지 않음',
+    level: 2,
     ticket: [
       '[장애 접수] 보안 관제',
       '"이 서버 로그 시각이 다른 서버보다 몇 분 늦어서 사건 분석을 못 하겠어요. 폐쇄망이라 인터넷은 안 됩니다."',
@@ -71,6 +75,7 @@ const SCENARIOS = {
   slow: {
     demo: 'slow-demo',
     title: '서버가 느림',
+    level: 1,
     ticket: [
       '[장애 접수] 운영팀',
       '"20분쯤 전부터 이 서버에 붙은 화면이 전부 느려요. 배포한 것도 없는데요."',
@@ -86,6 +91,7 @@ const SCENARIOS = {
   },
   web: {
     title: '웹 폴더 이동 뒤 403',
+    level: 2,
     ticket: [
       '[장애 접수] 홈페이지 담당',
       '"디스크를 늘리면서 웹 문서를 /data/www 로 옮겼는데, 그 뒤로 사이트가 403 Forbidden 이에요. 권한은 755 로 맞췄어요."',
@@ -101,6 +107,7 @@ const SCENARIOS = {
   },
   lock: {
     title: '계정으로 로그인 불가',
+    level: 1,
     ticket: [
       '[장애 접수] 배포 담당',
       '"배포 계정 deploy 로 SSH 가 안 돼요. 비밀번호는 분명히 맞아요. 어제 누가 여러 번 틀렸고, 보안팀이 뭔가 잠갔다는 얘기도 들었어요."',
@@ -116,6 +123,7 @@ const SCENARIOS = {
   },
   fstab: {
     title: '재부팅 전 fstab 점검',
+    level: 2,
     ticket: [
       '[작업 요청] 인프라팀',
       '"오늘 밤 정기 점검으로 재부팅합니다. 어제 협력사가 /etc/fstab 을 고쳤다는데, 이대로 재부팅해도 되는지 보고 문제가 있으면 고쳐 주세요."',
@@ -131,6 +139,7 @@ const SCENARIOS = {
   },
   conf: {
     title: '설정 바꾼 뒤 웹 서비스 안 뜸',
+    level: 1,
     ticket: [
       '[장애 접수] 홈페이지 담당',
       '"도메인 이름을 넣으려고 설정 파일 하나만 고치고 httpd 를 재시작했는데, 그 뒤로 사이트가 아예 안 열려요."',
@@ -146,6 +155,7 @@ const SCENARIOS = {
   },
   ssh: {
     title: 'SSH 포트 바꾼 뒤 접속 불가',
+    level: 3,
     ticket: [
       '[장애 접수] 보안 점검 조치 담당',
       '"점검 결과대로 SSH 포트를 2222 로 바꾸고 재시작했는데, 그 뒤로 아무도 SSH 로 못 들어와요. 지금은 서버 콘솔(iLO)로 붙어 있습니다."',
@@ -161,6 +171,7 @@ const SCENARIOS = {
   },
   perm: {
     title: 'root 로 한 번 돌린 뒤 서비스가 안 뜸',
+    level: 2,
     ticket: [
       '[장애 접수] 개발팀',
       '"어젯밤 배포 담당자가 급해서 서버에서 shopapi 를 root 로 직접 한 번 실행해 보고 갔대요. 오늘 아침 서비스를 재시작했더니 안 올라옵니다. 코드는 안 바꿨어요."',
@@ -176,6 +187,7 @@ const SCENARIOS = {
   },
   cron: {
     title: '새벽 백업이 사흘째 안 생김',
+    level: 2,
     ticket: [
       '[장애 접수] 운영팀',
       '"매일 새벽 2시 30분에 도는 백업 파일이 사흘째 안 생겼어요. 협력사가 자기 윈도 PC에서 백업 스크립트를 조금 고쳐서 다시 올렸다고 합니다."',
@@ -191,6 +203,7 @@ const SCENARIOS = {
   },
   oom: {
     title: '밤마다 배치가 죽어 있음',
+    level: 2,
     ticket: [
       '[장애 접수] 정산팀',
       '"매일 새벽 도는 보고서 배치(reportd)가 아침에 보면 멈춰 있어요. 재시작하면 돌다가 다음 날 또 죽습니다. 지난주에 누가 서버 설정을 정리했다고 들었어요."',
@@ -211,7 +224,7 @@ const SITE_CONF = '/etc/httpd/conf.d/site.conf';
 
 export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
 /** 안내 화면용 공개 정보 */
-export const INCIDENT_LIST = Object.entries(SCENARIOS).map(([key, v]) => ({ key, title: v.title, ticket: v.ticket, hints: v.hints, drill: v.drill }));
+export const INCIDENT_LIST = Object.entries(SCENARIOS).map(([key, v]) => ({ key, title: v.title, level: v.level, ticket: v.ticket, hints: v.hints, drill: v.drill }));
 
 export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns, mkdirp, addUser = () => {}, delUser = () => {}, now = () => new Date().toString() }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
@@ -502,7 +515,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
     const i = cur();
     if (sub === 'list') {
       const rec = (hooks.records && hooks.records()) || {};
-      return R(Object.entries(SCENARIOS).map(([k, v]) => { const r = rec[k]; return `${k.padEnd(5)} ${v.title}${r ? `  ✓ ${r.n}번, 최고 ${fmt(r.ms)}·힌트 ${r.hints}` : ''}`; }));
+      return R(Object.entries(SCENARIOS).map(([k, v]) => { const r = rec[k]; return `${k.padEnd(5)} ${'★'.repeat(v.level)}${'☆'.repeat(3 - v.level)} ${v.title}${r ? `  ✓ ${r.n}번, 최고 ${fmt(r.ms)}·힌트 ${r.hints}` : ''}`; }));
     }
     if (sub === 'exam') {
       if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');

@@ -4535,6 +4535,9 @@
     "hints": "Show hints and solution (try first)",
     "start": "Take this incident",
     "drill": "Step-by-step drill",
-    "guide": "First 10 minutes and writing the report"
+    "guide": "First 10 minutes and writing the report",
+    "level_1": "Beginner",
+    "level_2": "Intermediate",
+    "level_3": "Advanced"
   }
 }

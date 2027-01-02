@@ -53,9 +53,10 @@ const IncidentPage = () => {
             <li key={x.key} className={r ? 'ic-card done' : 'ic-card'}>
               <div className="ic-card-head">
                 <h2>{r && <span className="ic-done" aria-label={t('incident.solved')}>✓ </span>}{x.title}</h2>
-                <code>incident start {x.key}</code>
+                <span className={`ic-level l${x.level}`}>{t(`incident.level_${x.level}`)}</span>
               </div>
               <p className="ic-quote">{quote(x.ticket)}</p>
+              <code className="ic-cmd">incident start {x.key}</code>
               {r && <p className="ic-rec">{t('incident.rec', { n: r.n, time: fmt(r.ms), hints: r.hints, date: r.at })}</p>}
               <details className="ic-hints">
                 <summary>{t('incident.hints')}</summary>
