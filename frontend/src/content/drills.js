@@ -933,7 +933,7 @@ export const DRILLS = [
     desc: 'IP 로는 되는데 이름으로는 안 되는 사내 저장소를 두고 이름 풀이를 따라갑니다. getent 와 dig 의 차이, 닿지 않는 DNS 와 없는 이름의 오류 차이, resolv.conf 를 직접 고치면 왜 되돌아가는지, nmcli 로 남기는 방법을 직접 봅니다.',
     area: 'network',
     shell: true,
-    related: { learn: ['connection-error-messages'], tools: [] },
+    related: { learn: ['linux-dns-resolv-conf', 'connection-error-messages'], tools: [] },
     steps: [
       {cmd: "sudo -i",desc: "관리자(root)로 전환"},
       {cmd: "dns-demo start",desc: "연습 상황: 폐쇄망 새 서버, DNS 가 8.8.8.8 로 잡혀 있음",why: "이 명령은 연습용입니다. 사내 DNS 192.0.2.53 만 닿고, 외부 DNS 는 막혀 있습니다."},
