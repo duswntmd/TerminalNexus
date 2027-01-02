@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  umask: {
+    title: '새로 배포한 파일만 403',
+    level: 2,
+    ticket: [
+      '[장애 접수] 마케팅팀',
+      '"어제 올린 새 배너 이미지와 이벤트 페이지만 403 Forbidden 이 떠요. 예전 페이지는 다 잘 나옵니다. 배포는 늘 하던 대로 deploy 계정으로 했어요."',
+      '대상 서버: 지금 접속한 서버 (nginx, 웹 폴더 /usr/share/nginx/html/shop)',
+    ],
+    hints: [
+      '403 의 이유는 nginx error.log 에 있습니다: tail /var/log/nginx/error.log (13: Permission denied). 새 파일과 옛 파일의 권한을 비교합니다: ls -l /usr/share/nginx/html/shop/img, ls -ld /usr/share/nginx/html/shop/event',
+      '새 파일만 640·750 이면 만든 계정의 umask 가 바뀐 것입니다. 로그인 때 읽는 파일을 봅니다: grep -r umask /etc/profile.d /etc/profile /etc/bashrc ~deploy/.bashrc. 보안 조치로 umask 027 이 들어갔습니다',
+      '지금 파일은 chmod 로(폴더 755, 파일 644 또는 find ... -exec chmod) 고치고, 다음 배포 때 또 나지 않게 합니다. 전체 umask 027 은 두고 deploy 계정만 ~deploy/.bashrc 에 umask 022, 또는 웹 폴더 그룹을 nginx 로 바꾸고 setgid(chmod g+s)',
+    ],
+    drill: 'selinux-web-403',
+    report: { cause: '보안 조치로 /etc/profile.d 에 umask 027 이 들어가 deploy 계정이 새로 만든 파일이 640·폴더가 750 이 되었고, 그룹도 기타도 아닌 nginx 작업 프로세스가 읽지 못해 403', prevent: '전체 umask 027 은 유지하고 deploy 계정만 umask 022(또는 웹 폴더를 nginx 그룹 + setgid). 배포 스크립트 끝에 권한 정리(find -type d -exec chmod 755, -type f -exec chmod 644)와 curl -I 확인 추가' },
+  },
   expire: {
     title: '보안 점검 뒤 야간 배치가 안 돎',
     level: 1,

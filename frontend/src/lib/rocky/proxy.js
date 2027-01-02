@@ -4,7 +4,7 @@
 
 const BAD_GW = ['<html>', '<head><title>502 Bad Gateway</title></head>', '<body>', '<center><h1>502 Bad Gateway</h1></center>', '<hr><center>nginx/1.20.1</center>', '</body>', '</html>'];
 
-export function installProxy({ S, C, R, E, getNode: getParts, mkdirp, isRoot, installed, log, now }) {
+export function installProxy({ S, C, R, E, getNode: getParts, mkdirp, isRoot, installed, log, now, userInfo = () => null }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const confFiles = () => {
     const main = getNode('/etc/nginx/nginx.conf');
@@ -41,6 +41,25 @@ export function installProxy({ S, C, R, E, getNode: getParts, mkdirp, isRoot, in
       }
     }
     return null;
+  };
+  // conf.d 의 정적 파일 server: root 와 index
+  const staticFor = (port) => {
+    for (const [path, text] of confFiles()) {
+      if (path.endsWith('nginx.conf')) continue;
+      for (const s of text.split(/\bserver\s*\{/).slice(1)) {
+        const listen = +((s.match(/^\s*listen\s+(?:[\d.]+:)?(\d+)/m) || [])[1] || 80);
+        const root = (s.match(/^\s*root\s+([^;\s]+)\s*;/m) || [])[1];
+        if (listen === port && root && !/^\s*proxy_pass\s/m.test(s)) return { root: root.replace(/\/$/, ''), index: ((s.match(/^\s*index\s+([^;]+);/m) || [])[1] || 'index.html').trim().split(/\s+/)[0], server: (s.match(/^\s*server_name\s+([^;]+);/m) || [])[1]?.trim() || '_' };
+      }
+    }
+    return null;
+  };
+  // nginx 작업 프로세스(nginx 계정) 기준 권한: 소유자 → 그룹 → 기타
+  const nginxBits = (n) => {
+    const m = String(n.mode).padStart(3, '0').slice(-3);
+    if (n.owner === 'nginx') return +m[0];
+    if ((userInfo('nginx')?.groups || ['nginx']).includes(n.group || n.owner)) return +m[1];
+    return +m[2];
   };
   const errLog = (line) => {
     const d = mkdirp(['var', 'log', 'nginx']);
@@ -97,9 +116,28 @@ export function installProxy({ S, C, R, E, getNode: getParts, mkdirp, isRoot, in
     const ng = S.services.nginx;
     if (!m || !ng?.active || (ng.port || 80) !== port) return origCurl(a, stdin);
     const up = upstreamFor(port);
-    if (!up) return origCurl(a, stdin);
     const head = a.some((x) => /^-[a-zA-Z]*I[a-zA-Z]*$/.test(x)) || a.includes('--head');
     const path = m[3] || '/';
+    if (!up) {
+      const st = staticFor(port);
+      if (!st) return origCurl(a, stdin);
+      const rel = path.split('?')[0];
+      const file = `${st.root}${rel}${rel.endsWith('/') ? st.index : ''}`;
+      const parts = file.split('/').filter(Boolean);
+      const page = (code, text) => [`<html>`, `<head><title>${code} ${text}</title></head>`, '<body>', `<center><h1>${code} ${text}</h1></center>`, '<hr><center>nginx/1.20.1</center>', '</body>', '</html>'];
+      const fail = (code, text, errno, msg) => { errLog(`[error] 3092#3092: *${10 + (S.proxyReq = (S.proxyReq || 0) + 1)} open() "${file}" failed (${errno}: ${msg}), client: 127.0.0.1, server: ${st.server}, request: "${head ? 'HEAD' : 'GET'} ${rel} HTTP/1.1", host: "${m[1]}"`); return head ? R([`HTTP/1.1 ${code} ${text}`, 'Server: nginx/1.20.1', `Date: ${new Date().toUTCString()}`, 'Content-Type: text/html']) : R(page(code, text)); };
+      // 거쳐 가는 폴더마다 x, 파일은 r
+      for (let i = 0; i < parts.length; i++) {
+        const n = getParts(parts.slice(0, i + 1));
+        if (!n) return fail(404, 'Not Found', 2, 'No such file or directory');
+        if (i < parts.length - 1 && !(nginxBits(n) & 1)) return fail(403, 'Forbidden', 13, 'Permission denied');
+      }
+      const n = getParts(parts);
+      if (n.type === 'dir') return fail(403, 'Forbidden', 13, 'Permission denied');
+      if (!(nginxBits(n) & 4)) return fail(403, 'Forbidden', 13, 'Permission denied');
+      const ct = /\.png$/.test(file) ? 'image/png' : /\.css$/.test(file) ? 'text/css' : /\.js$/.test(file) ? 'application/javascript' : 'text/html';
+      return head ? R(['HTTP/1.1 200 OK', 'Server: nginx/1.20.1', `Date: ${new Date().toUTCString()}`, `Content-Type: ${ct}`, `Content-Length: ${(n.content || '').length}`]) : R((n.content || '').split('\n'));
+    }
     const req = `client: 127.0.0.1, server: ${up.server}, request: "${head ? 'HEAD' : 'GET'} ${path} HTTP/1.1", upstream: "http://${up.host}:${up.port}${path}", host: "${m[1]}"`;
     const reply = (code, text, body, extra = []) => (head ? R([`HTTP/1.1 ${code} ${text}`, 'Server: nginx/1.20.1', `Date: ${new Date().toUTCString()}`, 'Content-Type: text/html', ...extra]) : R(body));
     const backend = Object.entries(S.services).find(([, s]) => s.active && s.port === up.port);

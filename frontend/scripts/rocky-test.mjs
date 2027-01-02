@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 24, '상황 24개');
+  check(ok(s, 'incident list').split('\n').length === 25, '상황 25개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -799,6 +799,7 @@ for (const d of DRILLS) {
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
     proxy: ['setsebool -P httpd_can_network_connect on'],
     expire: ['chage -M 99999 batch'],
+    umask: ['chmod -R o+rX /usr/share/nginx/html/shop', 'echo "umask 022" >> /home/deploy/.bashrc'],
     inode: ['find /var/spool/notifier/queue -type f -mtime +7 -delete', 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean'],
     sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
     journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
@@ -985,6 +986,44 @@ for (const d of DRILLS) {
   ok(s, 'incident start inode'); ok(s, 'rm -rf /var/spool/notifier/queue');
   bad(s, 'incident check', /큐 폴더/, '큐 폴더째 지우면 해결 아님');
   ok(s, 'incident giveup');
+}
+// ---------- umask·그룹 권한·setgid·chgrp·find -exec·nginx 정적 파일과 실전 umask ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(ok(s, 'umask') === '0022' && ok(s, 'umask -S') === 'u=rwx,g=rx,o=rx', 'umask 기본 0022');
+  ok(s, 'umask 027'); ok(s, 'mkdir -p /srv/u'); ok(s, 'touch /srv/u/f'); ok(s, 'mkdir /srv/u/d');
+  check(/^-rw-r-----\. 1 root  root /.test(ok(s, 'ls -l /srv/u/f')) && /^drwxr-x---/.test(ok(s, 'ls -ld /srv/u/d')), 'umask 027 이면 640·750');
+  ok(s, 'umask 022');
+  ok(s, 'chgrp wheel /srv/u'); ok(s, 'chmod g+s /srv/u');
+  check(/^drwxr-s---\. \d+ root  wheel/.test(ok(s, 'ls -ld /srv/u')) && ok(s, 'stat -c "%a %G" /srv/u') === '2750 wheel', 'chgrp·chmod g+s·stat %a');
+  ok(s, 'touch /srv/u/g'); check(/ root  wheel /.test(ok(s, 'ls -l /srv/u/g')), 'setgid 폴더의 새 파일은 폴더 그룹');
+  ok(s, 'chown tester:wheel /srv/u/f'); check(/ tester wheel /.test(ok(s, 'ls -l /srv/u/f')), 'chown user:group');
+  bad(s, 'chown tester:nogroup /srv/u/f', /invalid group/, 'chown 없는 그룹');
+  ok(s, 'chmod -R 700 /srv/u'); check(/^-rwx------/.test(ok(s, 'ls -l /srv/u/g')), 'chmod -R');
+  ok(s, 'chmod -R a+rX /srv/u'); check(/^-rwxr-xr-x/.test(ok(s, 'ls -l /srv/u/g')) && /^drwxr-xr-x/.test(ok(s, 'ls -ld /srv/u/d')), 'chmod X');
+  ok(s, 'chmod 644 /srv/u/g'); ok(s, 'chmod a+rX /srv/u/g'); check(/^-rw-r--r--/.test(ok(s, 'ls -l /srv/u/g')), 'X 는 실행 비트 없는 파일엔 안 붙음');
+  ok(s, 'find /srv/u -type f -exec chmod 600 {} \\;'); check(/^-rw-------/.test(ok(s, 'ls -l /srv/u/g')), 'find -exec ... \\;');
+  check(/\/srv\/u\/f/.test(ok(s, 'find /srv/u -type f -exec ls -l {} +')), 'find -exec ... +');
+  ok(s, 'rm -rf /srv/u');
+  ok(s, 'echo "umask 077" > /etc/profile.d/zz.sh'); ok(s, 'exit'); ok(s, 'sudo -i');
+  check(ok(s, 'umask') === '0077', '로그인 때 /etc/profile.d 의 umask');
+  ok(s, 'rm /etc/profile.d/zz.sh'); ok(s, 'exit'); ok(s, 'sudo -i');
+  // 실전 umask
+  ok(s, 'incident start umask');
+  check(/uid=991\(nginx\)/.test(ok(s, 'id nginx')), 'nginx 설치하면 nginx 계정');
+  check(/403 Forbidden/.test(ok(s, 'curl -sI localhost/img/banner-2027.png')) && /200 OK/.test(ok(s, 'curl -sI localhost/img/logo.png')), '새 파일만 403');
+  check(/404 Not Found/.test(ok(s, 'curl -sI localhost/nope.png')), '없는 파일은 404');
+  check(/open\(\) ".*nope\.png" failed \(2: No such file or directory\)/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 2');
+  ok(s, 'chmod -R o+rX /usr/share/nginx/html/shop');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost/event/')), '권한 고치면 200');
+  bad(s, 'incident check', /다음에 올리는 파일/, '재발 막지 않으면 해결 아님');
+  ok(s, "sed -i 's/umask 027/umask 022/' /etc/profile.d/hardening.sh");
+  bad(s, 'incident check', /hardening\.sh/, '전체 umask 를 풀면 해결 아님');
+  ok(s, "sed -i 's/umask 022/umask 027/' /etc/profile.d/hardening.sh");
+  ok(s, 'chgrp -R nginx /usr/share/nginx/html/shop'); ok(s, 'find /usr/share/nginx/html/shop -type d -exec chmod 2755 {} \\;');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'nginx 그룹 + setgid 로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /usr/share/nginx/html/shop', /No such file/, '치우면 shop 삭제');
 }
 // ---------- 비밀번호 만료와 실전 expire ----------
 {
@@ -1255,7 +1294,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode', 'expire'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode', 'expire', 'umask'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

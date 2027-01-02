@@ -37,6 +37,30 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    umask: {
+      up: () => {
+        const f = (content, mode, owner = 'deploy') => ({ type: 'file', content, mode, owner, mtime: now() });
+        const dir = (mode, children = {}) => ({ type: 'dir', children, mode, owner: 'deploy', mtime: now() });
+        sh('dnf install -y nginx', 'systemctl disable --now httpd', 'systemctl reset-failed');
+        addUser({ name: 'deploy', uid: 1103, gid: 1103, home: '/home/deploy', shell: '/bin/bash', groups: ['deploy'] });
+        const h = mkdirp(['home', 'deploy']); h.owner = 'deploy'; h.mode = '700';
+        h.children['.bashrc'] = f('# .bashrc\nif [ -f /etc/bashrc ]; then\n\t. /etc/bashrc\nfi\n', '644');
+        mkdirp(['usr', 'share', 'nginx', 'html']).children.shop = dir('755', {
+          'index.html': f('<h1>Shop</h1>\n<a href="/event/">새해 이벤트</a>', '644'),
+          img: dir('755', { 'logo.png': f('PNG logo', '644'), 'banner-2027.png': f('PNG new banner', '640') }),
+          css: dir('755', { 'app.css': f('body{margin:0}', '644') }),
+          event: dir('750', { 'index.html': f('<h1>새해 이벤트</h1>', '640') }),
+        });
+        mkdirp(['etc', 'profile.d']).children['hardening.sh'] = f('# 보안 점검 조치 (2026-12-18): 새 파일 기본 권한 제한\numask 027\n', '644', 'root');
+        mkdirp(['etc', 'nginx', 'conf.d']).children['shop.conf'] = f(['server {', '    listen 80;', '    server_name shop.example.com;', '    root /usr/share/nginx/html/shop;', '    index index.html;', '}', ''].join('\n'), '644', 'root');
+        sh('systemctl enable --now nginx', 'curl -sI localhost/img/banner-2027.png', 'curl -sI localhost/event/');
+      },
+      down: () => {
+        sh('systemctl disable --now nginx', 'systemctl reset-failed');
+        [['/usr/share/nginx/html', 'shop'], ['/etc/profile.d', 'hardening.sh'], ['/etc/nginx/conf.d', 'shop.conf'], ['/home', 'deploy']].forEach(([p, k]) => { const n = getNode(p); if (n?.children?.[k]) delete n.children[k]; });
+        delUser('deploy');
+      },
+    },
     expire: {
       up: () => {
         const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
@@ -466,6 +490,27 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'umask') {
+      const code = (p) => (plain(runLine(`curl -sI localhost${p}`).lines[0] || '').match(/ (\d{3}) /) || [])[1];
+      for (const p of ['/', '/img/logo.png', '/img/banner-2027.png', '/event/']) { const c = code(p); if (c !== '200') return { ok: false, why: `curl -I localhost${p} 가 아직 ${c || '응답 없음'} 이에요.` }; }
+      if (!/^\s*umask\s+0?27\b/m.test(getNode('/etc/profile.d/hardening.sh')?.content || '')) return { ok: false, why: '/etc/profile.d/hardening.sh 의 umask 027 을 지우거나 바꿨어요. 보안 조치는 전체에 그대로 두고, 배포 계정이나 웹 폴더만 따로 맞춥니다.' };
+      // 다음 배포 흉내: deploy 가 로그인해 새 폴더와 파일을 만든다
+      const files = ['/etc/profile', '/etc/bashrc', ...Object.keys(getNode('/etc/profile.d')?.children || {}).filter((k) => k.endsWith('.sh')).sort().map((k) => `/etc/profile.d/${k}`), '/home/deploy/.bash_profile', '/home/deploy/.bashrc'];
+      let um = '022';
+      files.forEach((p) => (getNode(p)?.content || '').split('\n').forEach((l) => { const m = l.match(/^\s*umask\s+([0-7]{3,4})\s*(#.*)?$/); if (m) um = m[1].slice(-3); }));
+      const mode = (base) => base.split('').map((d, i) => String(+d & ~+um[i])).join('');
+      const img = getNode('/usr/share/nginx/html/shop/img');
+      if (!img) return { ok: false, why: 'img 폴더가 없어졌어요.' };
+      const shop = getNode('/usr/share/nginx/html/shop');
+      const inherit = (p) => (p.setgid ? { group: p.group || p.owner } : {});
+      shop.children['next-release'] = { type: 'dir', children: {}, mode: mode('777'), owner: 'deploy', ...inherit(shop), ...(shop.setgid ? { setgid: true } : {}), mtime: now() };
+      shop.children['next-release'].children['index.html'] = { type: 'file', content: 'next', mode: mode('666'), owner: 'deploy', ...inherit(shop.children['next-release']), mtime: now() };
+      img.children['next-test.png'] = { type: 'file', content: 'PNG', mode: mode('666'), owner: 'deploy', ...inherit(img), mtime: now() };
+      const next = [code('/img/next-test.png'), code('/next-release/')];
+      delete img.children['next-test.png']; delete shop.children['next-release'];
+      if (next.some((c) => c !== '200')) return { ok: false, why: `지금 파일은 고쳤지만, deploy 가 다음에 올리는 파일도 403 입니다(umask ${um} 로 만들면 파일 ${mode('666')}, 폴더 ${mode('777')}). deploy 만 umask 022 를 쓰게 하거나(~deploy/.bashrc 맨 끝), 웹 폴더 그룹을 nginx 로 바꾸고 폴더에 setgid 를 거세요: chgrp -R nginx /usr/share/nginx/html/shop && find /usr/share/nginx/html/shop -type d -exec chmod 2755 {} \\;` };
+      return { ok: true, note: '403 은 파일 권한, SELinux 표시, 폴더의 x 권한 순으로 봅니다. error.log 의 13: Permission denied 가 권한이고, SELinux 면 ausearch 에 avc 거부가 같이 남습니다. umask 는 "새로 만드는 것" 에만 먹어서 조치 당일엔 멀쩡하다가 다음 배포 때 터집니다. 배포 스크립트 끝에 권한 정리와 curl -I 확인을 넣어 두면 어느 쪽이 바뀌어도 바로 잡힙니다.' };
+    }
     if (name === 'expire') {
       if (!S.crontabs?.batch || !/daily_report/.test(S.crontabs.batch)) return { ok: false, why: 'batch 의 crontab 이 없어졌어요. 배치는 그대로 두고 계정 만료만 풀어야 합니다.' };
       if (!/^PASS_MAX_DAYS\s+90\b/m.test(getNode('/etc/login.defs')?.content || '')) return { ok: false, why: '/etc/login.defs 의 PASS_MAX_DAYS 를 바꿔 전체 정책을 풀었어요. 사람 계정은 90일 정책을 지키고 서비스 계정만 예외로 둡니다. 되돌리세요: PASS_MAX_DAYS 90' };
@@ -751,6 +796,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|inode|expire|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|inode|expire|umask|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

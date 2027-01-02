@@ -51,7 +51,7 @@ const PKG_FILES = {
 };
 
 export const HELP = [
-  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
+  ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown chgrp umask ln wc sort uniq grep sed awk cut diff xargs printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl chronyc whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top pidof pgrep kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
@@ -173,6 +173,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     const m = node.mode.padStart(3, '0').slice(-3);
     if (isRoot()) return 7;
     if (node.owner === cur().user) return +m[0];
+    if ((userInfo(cur().user)?.groups || []).includes(node.group || node.owner)) return +m[1];
     return +m[2];
   }
   const canRead = (node) => isRoot() || (permBits(node) & 4) !== 0;
@@ -221,7 +222,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (!ex && inodeFull(parts)) return `${toPath(parts)}: No space left on device`;
     if (content && ((diskFull() && parts[0] !== 'boot' && parts[0] !== 'dev') || lvFull(parts))) return `${toPath(parts)}: No space left on device`;
     if (ex) { ex.content = append ? (ex.content ? ex.content + '\n' : '') + content : content; ex.mtime = now(); if (!append) delete ex.size; else if (ex.size != null) ex.size += content.length + 1; }
-    else dir.children[name] = { type: 'file', content, mode: '644', owner: cur().user, mtime: now() };
+    else dir.children[name] = { type: 'file', content, mode: masked('666'), owner: cur().user, ...(dir.setgid ? { group: dir.group || dir.owner } : {}), mtime: now() };
     return null;
   }
   function mkdirp(parts) {
@@ -238,6 +239,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       const dir = mkdirp(parts.slice(0, -1));
       dir.children[parts[parts.length - 1]] = { type: 'file', content: c, mode: '644', owner: 'root', mtime: now() };
     });
+    // 패키지가 만드는 서비스 계정
+    const SVC_USER = { nginx: { name: 'nginx', uid: 991, gid: 991, home: '/var/lib/nginx', shell: '/sbin/nologin', groups: ['nginx'] }, httpd: { name: 'apache', uid: 48, gid: 48, home: '/usr/share/httpd', shell: '/sbin/nologin', groups: ['apache'] } };
+    if (SVC_USER[pkg] && !userInfo(SVC_USER[pkg].name)) { S.users.push(SVC_USER[pkg]); syncPasswd(); }
     if (pkg === 'nginx') { mkdirp(['etc', 'nginx', 'conf.d']); mkdirp(['etc', 'nginx', 'default.d']); mkdirp(['var', 'log', 'nginx']); }
   }
   function glob(word) {
@@ -374,7 +378,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     return [fl, rest];
   };
   const modeStr = (n) => (n.type === 'dir' ? 'd' : n.type === 'link' ? 'l' : '-') +
-    n.mode.padStart(3, '0').slice(-3).split('').map((x) => { const b = +x; return (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (b & 1 ? 'x' : '-'); }).join('') + '.';
+    n.mode.padStart(3, '0').slice(-3).split('').map((x, i) => { const b = +x; return (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (i === 1 && n.setgid ? (b & 1 ? 's' : 'S') : (b & 1 ? 'x' : '-')); }).join('') + '.';
   const sizeOf = (n) => (n.type === 'dir' ? (Object.keys(n.children).length * 24 + 6) : n.size ?? new TextEncoder().encode(n.content || '').length);
   const human = (b) => (b < 1024 ? String(b) : b < 1048576 ? (b / 1024).toFixed(1) + 'K' : b < 1073741824 ? (b / 1048576).toFixed(1) + 'M' : (b / 1073741824).toFixed(1) + 'G');
   const nameCls = (n, name) => (n.type === 'dir' ? 'dir' : /x/.test(modeStr(n).slice(1, 10)) ? 'exec' : /\.(tar|gz|zip|rpm)$/.test(name) ? 'arch' : null);
@@ -487,7 +491,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     const fmt = (n, name) => {
       if (!long) return { t: name, c: nameCls(n, name) };
       const sz = sizeOf(n);
-      return [{ t: `${modeStr(n)} ${n.type === 'dir' ? 2 : 1} ${pad(n.owner, 5)} ${pad(n.owner === 'root' ? 'root' : n.owner, 5)} ${lpad(h ? human(sz) : sz, 5)} ${n.mtime || DEFAULT_TIME} ` }, { t: name, c: nameCls(n, name) }];
+      return [{ t: `${modeStr(n)} ${n.type === 'dir' ? 2 : 1} ${pad(n.owner, 5)} ${pad(n.group || n.owner, 5)} ${lpad(h ? human(sz) : sz, 5)} ${n.mtime || DEFAULT_TIME} ` }, { t: name, c: nameCls(n, name) }];
     };
     const files = []; const dirs = [];
     targets.forEach((t) => {
@@ -674,7 +678,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
           if (i < parts.length - 1 && !fl.has('p')) { err.push(`mkdir: cannot create directory '${p}': No such file or directory`); return; }
           if (!canWriteDir(parts.slice(0, i))) { err.push(`mkdir: cannot create directory '${p}': Permission denied`); return; }
           if (inodeFull(parts.slice(0, i + 1))) { err.push(`mkdir: cannot create directory '${p}': No space left on device`); return; }
-          n.children[seg] = { type: 'dir', children: {}, mode: '755', owner: cur().user, mtime: now() };
+          n.children[seg] = { type: 'dir', children: {}, mode: masked('777'), owner: cur().user, ...(n.setgid ? { group: n.group || n.owner, setgid: true } : {}), mtime: now() };
         }
         n = n.children[seg];
         if (n.type !== 'dir') { err.push(`mkdir: cannot create directory '${p}': Not a directory`); return; }
@@ -736,17 +740,21 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   C.ln = (a) => { const [, rest] = flagsOf(a); if (rest.length < 2) return E('ln: missing file operand'); const s = getNode(resolve(rest[0])); if (!s) return E(`ln: failed to access '${rest[0]}': No such file or directory`); const e = writeFile(resolve(rest[1]), s.content || ''); return e ? E(`ln: failed to create symbolic link: ${e}`) : R(); };
   C.chmod = (a) => {
     const [, rest] = flagsOf(a.filter((x) => !/^[+-][rwx]+$/.test(x) || false));
-    const modeArg = a.find((x) => /^[0-7]{3,4}$/.test(x) || /^[ugoa]*[+-=][rwx]+$/.test(x));
+    const modeArg = a.find((x) => /^[0-7]{3,4}$/.test(x) || /^[ugoa]*[+-=][rwxsX]+$/.test(x));
     const files = a.filter((x) => x !== modeArg && !x.startsWith('-'));
     if (!modeArg || !files.length) return E(`chmod: missing operand`);
     void rest; const err = [];
-    files.forEach((p) => {
+    const recur = a.includes('-R') || a.includes('--recursive');
+    const all = [];
+    files.forEach((p) => { all.push(p); if (!recur) return; const walk = (q) => { const n = getNode(resolve(q)); if (n?.type === 'dir') Object.keys(n.children).sort().forEach((c) => { all.push(`${q.replace(/\/$/, '')}/${c}`); walk(`${q.replace(/\/$/, '')}/${c}`); }); }; walk(p); });
+    all.forEach((p) => {
       const n = getNode(resolve(p));
       if (!n) { err.push(`chmod: cannot access '${p}': No such file or directory`); return; }
       if (!isRoot() && n.owner !== cur().user) { err.push(`chmod: changing permissions of '${p}': Operation not permitted`); return; }
-      if (/^[0-7]+$/.test(modeArg)) { n.mode = modeArg.slice(-3); return; }
-      const m = modeArg.match(/^([ugoa]*)([+-=])([rwx]+)$/);
-      const who = m[1] || 'a'; const bits = (m[3].includes('r') ? 4 : 0) | (m[3].includes('w') ? 2 : 0) | (m[3].includes('x') ? 1 : 0);
+      if (/^[0-7]+$/.test(modeArg)) { if (modeArg.length === 4) n.setgid = (+modeArg[0] & 2) !== 0; n.mode = modeArg.slice(-3); return; }
+      const m = modeArg.match(/^([ugoa]*)([+-=])([rwxsX]+)$/);
+      if (m[3].includes('s') && (m[1].includes('g') || !m[1])) n.setgid = m[2] !== '-';
+      const who = m[1] || 'a'; const bits = (m[3].includes('r') ? 4 : 0) | (m[3].includes('w') ? 2 : 0) | (m[3].includes('x') || (m[3].includes('X') && (n.type === 'dir' || /[1357]/.test(n.mode))) ? 1 : 0);
       const ds = n.mode.padStart(3, '0').slice(-3).split('').map(Number);
       [['u', 0], ['g', 1], ['o', 2]].forEach(([w, i]) => {
         if (who.includes(w) || who.includes('a')) ds[i] = m[2] === '+' ? ds[i] | bits : m[2] === '-' ? ds[i] & ~bits : bits;
@@ -758,12 +766,50 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   C.chown = (a) => {
     const [fl, rest] = flagsOf(a); if (rest.length < 2) return E('chown: missing operand');
     if (!isRoot()) return E(`chown: changing ownership of '${rest[1]}': Operation not permitted`);
-    const owner = rest[0].split(/[:.]/)[0];
+    const [owner, grpRaw] = rest[0].split(/[:.]/);
     if (owner && !userInfo(owner)) return E(`chown: invalid user: '${rest[0]}'`);
+    // user: 만 쓰면 그 계정의 기본 그룹
+    const grp = grpRaw === '' ? userInfo(owner)?.groups[0] : grpRaw;
+    if (grp && !groupExists(grp)) return E(`chown: invalid group: '${rest[0]}'`);
     const err = [];
-    const set = (n) => { if (owner) n.owner = owner; if (fl.has('R') && n.type === 'dir') Object.values(n.children || {}).forEach(set); };
+    const set = (n) => { if (owner) n.owner = owner; if (grp) n.group = grp; if (fl.has('R') && n.type === 'dir') Object.values(n.children || {}).forEach(set); };
     rest.slice(1).forEach((p) => { const n = getNode(resolve(p)); if (!n) err.push(`chown: cannot access '${p}': No such file or directory`); else set(n); });
     return { out: [], err, code: err.length ? 1 : 0 };
+  };
+  const groupExists = (g) => S.users.some((u) => u.name === g || u.groups.includes(g));
+  C.chgrp = (a) => {
+    const [fl, rest] = flagsOf(a); if (rest.length < 2) return E('chgrp: missing operand');
+    const g = rest[0];
+    if (!groupExists(g)) return E(`chgrp: invalid group: '${g}'`);
+    const err = [];
+    const set = (n) => { n.group = g; if (fl.has('R') && n.type === 'dir') Object.values(n.children || {}).forEach(set); };
+    rest.slice(1).forEach((p) => {
+      const n = getNode(resolve(p));
+      if (!n) { err.push(`chgrp: cannot access '${p}': No such file or directory`); return; }
+      // 일반 계정은 자기 파일을, 자기가 속한 그룹으로만 바꿀 수 있다
+      if (!isRoot() && (n.owner !== cur().user || !(userInfo(cur().user)?.groups || []).includes(g))) { err.push(`chgrp: changing group of '${p}': Operation not permitted`); return; }
+      set(n);
+    });
+    return { out: [], err, code: err.length ? 1 : 0 };
+  };
+  // umask: 셸마다(S.stack 의 프레임) 값. 정하지 않았으면 로그인 때 읽는 파일(/etc/profile, /etc/bashrc, /etc/profile.d/*.sh, ~/.bashrc, ~/.bash_profile)의 마지막 umask
+  const loginUmask = (user) => {
+    const files = ['/etc/profile', '/etc/bashrc', ...Object.keys(getNode(['etc', 'profile.d'])?.children || {}).filter((k) => k.endsWith('.sh')).sort().map((k) => `/etc/profile.d/${k}`), `${homeOf(user)}/.bash_profile`, `${homeOf(user)}/.bashrc`];
+    let v = '0022';
+    files.forEach((p) => { const n = getNode(p.split('/').filter(Boolean)); (n?.content || '').split('\n').forEach((l) => { const m = l.match(/^\s*umask\s+([0-7]{3,4})\s*(#.*)?$/); if (m) v = m[1].padStart(4, '0'); }); });
+    return v;
+  };
+  const umaskOf = () => cur().umask || loginUmask(cur().user);
+  const masked = (base) => base.split('').map((d, i) => String(+d & ~+umaskOf().slice(-3)[i])).join('');
+  C.umask = (a) => {
+    const v = a.find((x) => !x.startsWith('-'));
+    if (!v) {
+      const m = umaskOf();
+      if (a.includes('-S')) return R([['u', 'g', 'o'].map((w, i) => `${w}=${['r', 'w', 'x'].filter((_, j) => !(+m.slice(-3)[i] & [4, 2, 1][j])).join('')}`).join(',')]);
+      return R([m]);
+    }
+    if (!/^[0-7]{1,4}$/.test(v)) return E(`-bash: umask: ${v}: octal number out of range`);
+    cur().umask = v.padStart(4, '0'); return R();
   };
   C.stat = (a) => {
     const fi = a.findIndex((x) => x === '-c' || x.startsWith('--format='));
@@ -773,7 +819,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       const out = []; const err = [];
       files.forEach((p) => {
         const n = getNode(resolve(p)); if (!n) { err.push(`stat: cannot statx '${p}': No such file or directory`); return; }
-        const v = { a: String(+n.mode), A: modeStr(n).slice(0, 10), U: n.owner, G: n.group || n.owner, n: p, s: String(sizeOf(n)), F: n.type === 'dir' ? 'directory' : n.type === 'link' ? 'symbolic link' : 'regular file', '%': '%' };
+        const v = { a: `${n.setgid ? '2' : ''}${+n.mode}`, A: modeStr(n).slice(0, 10), U: n.owner, G: n.group || n.owner, n: p, s: String(sizeOf(n)), F: n.type === 'dir' ? 'directory' : n.type === 'link' ? 'symbolic link' : 'regular file', '%': '%' };
         out.push(fmt.replace(/%([aAUGnsF%])/g, (m0, k) => v[k]));
       });
       return { out, err, code: err.length ? 1 : 0 };
@@ -865,6 +911,21 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       delete getNode(parts.slice(0, -1)).children[parts[parts.length - 1]];
     }
     return { out: out.map(([, l]) => l), err, code: err.length ? 1 : 0 };
+  };
+  // find ... -exec 명령 {} \;  (파일마다 한 번) / -exec 명령 {} +  (한 번에 모아서)
+  const findBase = C.find;
+  C.find = (a, stdin) => {
+    const i = a.indexOf('-exec');
+    if (i < 0) return findBase(a, stdin);
+    const end = a.findIndex((x, j) => j > i && (x === ';' || x === '\\;' || x === '+'));
+    if (end < 0) return E("find: missing argument to `-exec'");
+    const cmd = a.slice(i + 1, end);
+    const r = findBase([...a.slice(0, i), ...a.slice(end + 1)], stdin);
+    const out = []; const err = [...r.err];
+    const exec = (words) => { const x = runSimple(words.map((v) => ({ t: 'w', v, g: false })), null, 1); out.push(...x.out); err.push(...x.err); };
+    if (a[end] === '+') { const k = cmd.indexOf('{}'); if (r.out.length) exec(k < 0 ? [...cmd, ...r.out] : [...cmd.slice(0, k), ...r.out, ...cmd.slice(k + 1)]); }
+    else r.out.forEach((p) => exec(cmd.map((w) => w.split('{}').join(p))));
+    return { out, err, code: err.length ? 1 : 0 };
   };
   C.tree = (a) => {
     const t = a.find((x) => !x.startsWith('-')) || '.'; const n = getNode(resolve(t));
@@ -1466,7 +1527,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
   // 같은 서버 ssh 키 로그인: 명령은 그 계정으로 실행
   const runAs = (user, line) => { const f = cur(); const p = f.user; f.user = user; try { return run(line, true, 1); } finally { f.user = p; } };
-  installProxy({ S, C, R, E, getNode, mkdirp, isRoot, installed, log, now });
+  installProxy({ S, C, R, E, getNode, mkdirp, isRoot, installed, log, now, userInfo });
   inodeFull = installInode({ S, C, R, E, getNode, resolve, mkdirp, isRoot, now });
   installSshLogin({ S, C, R, E, getNode, mkdirp, isRoot, userInfo, curUser: () => cur().user, runAs, resolve, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
