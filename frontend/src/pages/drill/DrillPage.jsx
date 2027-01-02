@@ -11,7 +11,7 @@ import PartnerCard from '../../components/PartnerCard';
 import PathNext from '../../components/PathNext';
 import { notifyLearnChange } from '../../lib/learnSync';
 import { readIncidentRecords } from '../../lib/incidentRecord';
-import { INCIDENT_TITLES } from '../../lib/rocky/incident';
+import { INCIDENT_TITLES } from '../../lib/rocky/incidentData';
 import './Drill.css';
 
 const SITE = 'https://tnhub.kr';

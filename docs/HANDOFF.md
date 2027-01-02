@@ -44,6 +44,7 @@
 - 01-02 dev: 새 모듈 lib/rocky/tls.js — openssl(x509 -dates/-subject/-modulus/-checkend/-text, req CSR·-x509, rsa·pkey, genrsa, s_client, verify, md5·sha256), httpd SSL(mod_ssl 패키지, 파일 없으면 httpd -t 오류, 키 짝 안 맞으면 AH02565 로 시작 실패), curl https (60)·-k·--resolve. 실전 14번째 cert(만료 인증서, /root/renew 의 새 인증서는 새 키 짝), 연습 ssl-cert-renew(39개), 오류 ssl-certificate-problem 연결
 - 01-02 dev: 명령어 사전 openssl·dos2unix 추가, 개수 표기를 실제 84개로 맞춤(메뉴 설명·meta·FEATURES)
 - 01-02 dev: 학습 글 ssl-certificate-renewal(현재 인증서 확인·CSR·받은 파일 구분·modulus·Apache/Nginx 차이·SELinux 라벨·PFX·만료 점검 스크립트, 53편), incident-ready 경로와 연습·오류에서 연결
+- 01-02 dev: 실전 상황 정보를 lib/rocky/incidentData.js 로 분리 — 연습 목록·홈·내 학습·/incident 가 셸 코드(incident·tls) 없이 15KB 만 불러옴(전 58KB). 새 상황은 정보는 incidentData, 준비·판정은 incident.js
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

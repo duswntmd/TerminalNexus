@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import { INCIDENT_LIST } from '../../lib/rocky/incident';
+import { INCIDENT_LIST } from '../../lib/rocky/incidentData';
 import { readIncidentRecords } from '../../lib/incidentRecord';
 import { CHANGE_EVENT } from '../../lib/learnSync';
 import './Incident.css';

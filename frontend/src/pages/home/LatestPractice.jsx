@@ -24,7 +24,7 @@ const LatestPractice = () => {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([import('../../content/playbooks'), import('../../content/drills'), import('../../lib/rocky/incident')]).then(([{ PLAYBOOKS }, { DRILLS }, { INCIDENT_TITLES }]) => {
+    Promise.all([import('../../content/playbooks'), import('../../content/drills'), import('../../lib/rocky/incidentData')]).then(([{ PLAYBOOKS }, { DRILLS }, { INCIDENT_TITLES }]) => {
       if (!alive) return;
       const keys = Object.keys(INCIDENT_TITLES); const d = new Date();
       const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);

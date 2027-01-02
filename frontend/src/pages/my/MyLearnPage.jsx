@@ -7,7 +7,7 @@ import { DRILLS } from '../../content/drills';
 import { PATHS } from '../../content/paths';
 import { pathDoneMap } from '../../lib/pathProgress';
 import { readIncidentRecords } from '../../lib/incidentRecord';
-import { INCIDENT_TITLES } from '../../lib/rocky/incident';
+import { INCIDENT_TITLES } from '../../lib/rocky/incidentData';
 import { readBookmarks, toggleBookmark } from '../../lib/bookmarks';
 import { lastSynced, pullAndMerge } from '../../lib/learnSync';
 import { useAuth } from '../../context/AuthContext';
