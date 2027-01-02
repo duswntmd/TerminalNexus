@@ -67,7 +67,10 @@ const DrillIndex = () => {
         </ol>
         <div className="dr-incident">
           <div><b>{t('drill.incident_title')}{solved > 0 && <small className="dr-incident-n">{t('drill.incident_solved', { n: solved, total: Object.keys(INCIDENT_TITLES).length })}</small>}</b><span>{t('drill.incident_desc')}</span></div>
-          <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
+          <span className="dr-incident-btns">
+            <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
+            <Link className="tn-btn tn-btn-ghost" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident exam')}`}>{t('drill.incident_exam')}</Link>
+          </span>
         </div>
       </header>
       <div className="dr-areas" role="tablist" aria-label={t('drill.area_label')}>
