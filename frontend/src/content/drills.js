@@ -205,7 +205,7 @@ export const DRILLS = [
     desc: '폐쇄망 서버에서 DVD ISO를 마운트하고 .repo 파일을 써서 dnf install 이 되게 합니다. 재부팅 후에도 유지되게 fstab까지 등록합니다.',
     area: 'package',
     shell: true,
-    related: { learn: [], tools: ['fstab'] },
+    related: { learn: ['closed-network-local-repo'], tools: ['fstab'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: 'mkdir -p /mnt/iso', desc: 'ISO를 연결할 빈 폴더 만들기', blanks: ['-p'] },

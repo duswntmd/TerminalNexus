@@ -425,7 +425,7 @@ export const ERRORS = [
     checks: [['dnf repolist -v', '저장소 이름과 주소'], ['curl -I https://dl.rockylinux.org', '바깥으로 나가는지'], ['timedatectl', '시계가 맞는지'], ['ls /etc/yum.repos.d/', '저장소 설정 파일']],
     fix: [['예전 정보를 지우고 다시 받습니다.', 'dnf clean all && dnf makecache'], ['폐쇄망에서는 내부 저장소만 켜고 씁니다.', 'dnf --disablerepo="*" --enablerepo="local-*" install -y vim'], ['회사 프록시를 거쳐야 하면 dnf 설정에 적습니다.', 'echo "proxy=http://192.0.2.80:3128" >> /etc/dnf/dnf.conf']],
     tip: '`sslverify=0` 으로 넘어가지 마세요. 시계나 인증서를 고치는 것이 맞습니다. 폐쇄망이라면 설치 ISO 로 로컬 저장소를 만드는 것이 가장 간단합니다.',
-    links: ['drill/local-repo-iso', 'drill/offline-rpm-repo', 'drill/closed-network-chrony'], see: ['could-not-resolve-host', 'ssl-certificate-problem', 'dnf-unable-to-find-a-match'] },
+    links: ['learn/closed-network-local-repo', 'drill/local-repo-iso', 'drill/offline-rpm-repo'], see: ['could-not-resolve-host', 'ssl-certificate-problem', 'dnf-unable-to-find-a-match'] },
 
   { slug: 'dnf-nothing-provides', cat: 'pkg', msg: 'nothing provides ... needed by', ko: '설치하려는 패키지에 필요한 다른 패키지를 찾지 못했습니다.',
     re: [/nothing provides .+ needed by/i, /failed dependencies/i, /unmet dependencies/i, /conflicting requests/i], sample: ['  - nothing provides libssl.so.10()(64bit) needed by app-1.2-1.el7.x86_64', 'error: Failed dependencies:'],

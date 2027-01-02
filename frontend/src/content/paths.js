@@ -75,6 +75,7 @@ export const PATHS = [
       ['learn', 'linux-dns-resolv-conf', '이름 풀이 순서와 resolv.conf (실전 dns)'],
       ['drill', 'closed-network-dns', '폐쇄망 DNS 를 nmcli 로'],
       ['drill', 'closed-network-chrony', '폐쇄망 시간 맞추기 (실전 ntp)'],
+      ['learn', 'closed-network-local-repo', '폐쇄망 dnf 에러 읽기와 로컬 저장소'],
       ['drill', 'local-repo-iso', 'ISO 로 로컬 저장소 만들기 (실전 repo)'],
       ['learn', 'load-average-vmstat', '느릴 때 load 와 vmstat 읽기'],
       ['drill', 'slow-server-triage', '부하를 건 범인 잡기 (실전 slow)'],
@@ -110,6 +111,7 @@ export const PATHS = [
     desc: '인터넷이 안 되는 서버에 패키지를 넣고, 커널을 올리고, 시간을 맞추는 순서입니다.',
     level: '실무',
     steps: [
+      ['learn', 'closed-network-local-repo', '폐쇄망 로컬 저장소와 사내 미러'],
       ['drill', 'local-repo-iso', 'ISO 로 로컬 저장소 만들기'],
       ['playbook', 'offline-rpm-dependencies', '의존성까지 한 번에 받아 오기'],
       ['drill', 'offline-rpm-repo', '받아 온 RPM 으로 저장소 만들기'],

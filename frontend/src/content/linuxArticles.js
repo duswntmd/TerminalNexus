@@ -1457,4 +1457,90 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "closed-network-local-repo",
+    "title": "폐쇄망 리눅스 dnf 로컬 저장소 만들기: 설치 DVD, 영구 마운트, 사내 미러까지",
+    "desc": "인터넷이 없는 Rocky·RHEL 서버에서 dnf 가 Curl error (6) 로 멈출 때, 설치 ISO 로 BaseOS·AppStream 저장소를 만들고 인터넷 저장소를 끄는 순서, 재부팅 뒤에도 유지하는 법, 여러 대를 위한 사내 미러 구성.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "운영망이나 폐쇄망 서버에서 dnf install 을 치면 \"Curl error (6): Couldn't resolve host name\" 이나 \"Cannot download repomd.xml\" 로 끝나는 경우가 많습니다. 기본 저장소 파일이 인터넷 미러(mirrorlist)를 가리키기 때문입니다. 설치 DVD(ISO)에는 BaseOS 와 AppStream 전체가 들어 있으니, 그것을 저장소로 쓰면 대부분의 패키지는 바로 설치됩니다."
+      },
+      {
+        "h": "1. 에러부터 읽기"
+      },
+      {
+        "list": [
+          "Curl error (6) Could not resolve host: 인터넷 저장소에 가려다 이름 풀이부터 실패. 폐쇄망이면 정상적인 반응입니다",
+          "Curl error (7)·(28): 이름은 풀렸지만 접속 안 됨(방화벽·프록시)",
+          "Curl error (37) Couldn't read a file:// file: 로컬 저장소 경로가 틀렸거나 ISO 가 안 붙어 있음",
+          "No match for argument: 켜 둔 저장소에 그 패키지가 없음. DVD 에 없는 패키지(EPEL 등)는 따로 받아 와야 합니다"
+        ]
+      },
+      {
+        "code": "dnf repolist all          # 어떤 저장소가 켜져 있는지\ngrep -H \"^\\(mirrorlist\\|baseurl\\|enabled\\)\" /etc/yum.repos.d/*.repo"
+      },
+      {
+        "h": "2. ISO 붙이기"
+      },
+      {
+        "p": "VMware 라면 VM 의 CD/DVD 드라이브에 ISO 를 연결(Connected 체크)하면 /dev/sr0 으로 보입니다. ISO 파일을 서버에 올렸다면 loop 로 붙입니다."
+      },
+      {
+        "code": "mkdir -p /mnt/iso\nmount /dev/sr0 /mnt/iso                              # 가상 DVD 드라이브\nmount -o loop,ro /root/Rocky-9.6-x86_64-dvd.iso /mnt/iso   # ISO 파일\nls /mnt/iso                                          # BaseOS  AppStream 이 보여야 함"
+      },
+      {
+        "p": "ISO 는 서버와 같은 메이저 버전(9.x)이어야 합니다. 마이너 버전이 달라도 대체로 설치는 되지만, 이미 깔린 패키지보다 낮은 버전이 의존성으로 걸리면 충돌이 납니다. 가능하면 서버의 /etc/rocky-release 와 같은 ISO 를 씁니다."
+      },
+      {
+        "h": "3. local.repo 만들기"
+      },
+      {
+        "code": "cat > /etc/yum.repos.d/local.repo <<EOF\n[local-baseos]\nname=Local BaseOS\nbaseurl=file:///mnt/iso/BaseOS\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9\n\n[local-appstream]\nname=Local AppStream\nbaseurl=file:///mnt/iso/AppStream\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9\nEOF"
+      },
+      {
+        "list": [
+          "file:// 뒤에 절대 경로의 / 가 하나 더 붙어 file:/// 가 됩니다",
+          "RHEL 9 DVD 는 경로가 같고 키 파일이 RPM-GPG-KEY-redhat-release 입니다",
+          "gpgcheck=0 으로 끄면 편하지만, 보안 점검에서 지적받는 항목이라 켜 두는 것이 좋습니다"
+        ]
+      },
+      {
+        "h": "4. 인터넷 저장소 끄기"
+      },
+      {
+        "p": "켜 둔 채로 두면 dnf 가 매번 인터넷 미러를 찾다 에러를 내고 멈춥니다. 한 번만 빼고 쓰려면 옵션으로, 계속 쓰려면 꺼 둡니다."
+      },
+      {
+        "code": "dnf --disablerepo=\"*\" --enablerepo=\"local-*\" install -y tcpdump   # 이번만\ndnf config-manager --set-disabled baseos appstream extras          # 계속 (dnf-plugins-core 필요)\n# config-manager 가 없으면 각 .repo 파일의 enabled=1 을 enabled=0 으로\ndnf clean all && dnf repolist"
+      },
+      {
+        "h": "5. 재부팅 뒤에도 유지하기"
+      },
+      {
+        "p": "mount 는 재부팅하면 풀리고, 그 뒤 dnf 는 Curl error (37) 을 냅니다. 계속 쓸 서버라면 fstab 에 남깁니다. ISO 를 빼 둘 수도 있으니 nofail 을 붙여 부팅이 멈추지 않게 합니다."
+      },
+      {
+        "code": "echo \"/dev/sr0  /mnt/iso  iso9660  ro,nofail  0 0\" >> /etc/fstab\n# ISO 파일이면\necho \"/root/Rocky-9.6-x86_64-dvd.iso  /mnt/iso  iso9660  loop,ro,nofail  0 0\" >> /etc/fstab\nfindmnt --verify"
+      },
+      {
+        "h": "6. 여러 대라면 사내 미러 한 대"
+      },
+      {
+        "p": "서버마다 ISO 를 붙이는 대신, 한 대에 ISO 내용을 복사해 httpd 로 내보내면 나머지는 http 로 씁니다. 추가로 받아 온 패키지도 같은 곳에 모아 createrepo_c 로 저장소를 만들면 관리가 한곳으로 모입니다."
+      },
+      {
+        "code": "# 미러 서버 (192.0.2.10)\ndnf install -y httpd\nmkdir -p /var/www/html/repo/9 && cp -a /mnt/iso/{BaseOS,AppStream} /var/www/html/repo/9/\nrestorecon -Rv /var/www/html/repo\nsystemctl enable --now httpd\nfirewall-cmd --permanent --add-service=http && firewall-cmd --reload\n\n# 다른 서버들의 local.repo\nbaseurl=http://192.0.2.10/repo/9/BaseOS\nbaseurl=http://192.0.2.10/repo/9/AppStream"
+      },
+      {
+        "p": "DVD 에 없는 패키지는 같은 버전의 인터넷 되는 VM 에서 dnf download --resolve 로 받아 와 미러의 별도 폴더에 넣고 createrepo_c 를 돌립니다. 이 순서는 실무 절차서 \"폐쇄망에 패키지 넣기\" 에 정리되어 있습니다."
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 실무 명령 연습 \"ISO 로 로컬 저장소 만들기\" 에서 위 3번까지를 그대로 칠 수 있고, 장애 대응 실전 모드(/incident)의 \"폐쇄망 서버에 패키지 설치가 안 됨\" 은 인터넷이 막힌 상태에서 에러만 보고 직접 저장소를 구성하는 상황입니다."
+      }
+    ]
+  },
 ];
