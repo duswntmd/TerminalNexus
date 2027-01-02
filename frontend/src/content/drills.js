@@ -906,7 +906,7 @@ export const DRILLS = [
     desc: '인증서 갱신의 전 과정을 연습합니다. 새 키와 CSR 을 만들고, 받은 인증서의 날짜와 이름을 보고, 인증서와 키가 짝인지 modulus 로 확인한 뒤 httpd 에 걸고 curl·s_client 로 확인합니다. 연습에서는 업체 인증서 대신 자체 서명 인증서를 씁니다.',
     area: 'security',
     shell: true,
-    related: { playbook: 'https-certbot', learn: ['nginx-reverse-proxy-https', 'config-syntax-check'], tools: [] },
+    related: { playbook: 'https-certbot', learn: ['ssl-certificate-renewal', 'nginx-reverse-proxy-https', 'config-syntax-check'], tools: [] },
     steps: [
       {cmd: "sudo -i",desc: "관리자(root)로 전환"},
       {cmd: "dnf install -y httpd mod_ssl",desc: "웹 서버와 SSL 모듈 설치",why: "httpd 만 깔면 SSLEngine 같은 지시어를 모릅니다. https 는 mod_ssl 패키지가 있어야 합니다."},

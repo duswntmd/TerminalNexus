@@ -1176,4 +1176,116 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "ssl-certificate-renewal",
+    "title": "SSL 인증서 갱신 순서: CSR 만들기부터 Apache·Nginx 적용, 짝 확인, 만료 점검까지",
+    "desc": "업체에서 사는 SSL 인증서를 갱신할 때의 전 과정. CSR 과 키 만들기, 받은 파일 구분(서버·중간·루트), modulus 로 키 짝 확인, Apache 와 Nginx 적용 차이, 윈도·톰캣용 PFX 변환, 만료 30일 전 점검 스크립트.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "인증서 갱신은 1년에 한 번이라 매번 순서를 잊습니다. 그리고 꼭 만료 당일에 급하게 하게 됩니다. 한 번 정리해 두면 다음 해에는 30분이면 끝납니다. 아래 예시는 www.example.com 기준이고 파일 이름은 서버에 맞게 바꾸면 됩니다."
+      },
+      {
+        "h": "1. 지금 인증서부터 본다"
+      },
+      {
+        "p": "어느 파일이 걸려 있는지 설정에서 찾고, 그 파일의 기간과 이름을 봅니다. 파일이 아니라 지금 서비스 중인 인증서를 보려면 s_client 를 씁니다. 재시작을 안 해서 파일과 서비스가 다른 경우가 꽤 있습니다."
+      },
+      {
+        "code": "grep -ri \"SSLCertificate\" /etc/httpd/conf.d/     # Apache\ngrep -ri \"ssl_certificate\" /etc/nginx/            # Nginx\nopenssl x509 -in /etc/pki/tls/certs/www.example.com.crt -noout -subject -dates\nopenssl s_client -connect www.example.com:443 -servername www.example.com </dev/null | openssl x509 -noout -dates"
+      },
+      {
+        "p": "이름은 subject 의 CN 만 보지 말고 SAN(subjectAltName)도 봅니다. 요즘 브라우저는 SAN 만 봅니다. example.com 과 www.example.com 을 둘 다 쓰면 둘 다 들어 있어야 합니다."
+      },
+      {
+        "code": "openssl x509 -in www.example.com.crt -noout -ext subjectAltName"
+      },
+      {
+        "h": "2. 새 키와 CSR 만들기"
+      },
+      {
+        "p": "갱신 때 키를 새로 만드는 것이 원칙입니다. 업체 포털에 CSR 을 붙여 넣으면 인증서가 나옵니다. 키는 서버 밖으로 보내지 않습니다."
+      },
+      {
+        "code": "cd /root/ssl-2027\nopenssl req -new -newkey rsa:2048 -nodes \\\n  -keyout www.example.com.key -out www.example.com.csr \\\n  -subj \"/C=KR/O=Example/CN=www.example.com\" \\\n  -addext \"subjectAltName=DNS:www.example.com,DNS:example.com\"\nchmod 600 www.example.com.key\nopenssl req -in www.example.com.csr -noout -text | grep -A1 \"Subject\""
+      },
+      {
+        "list": [
+          "-nodes 는 키에 암호를 걸지 않는다는 뜻입니다. 걸면 웹 서버를 재시작할 때마다 암호를 물어 자동 재시작이 안 됩니다",
+          "새 키를 만들었으면 새 인증서와 반드시 같이 바꿔야 합니다. 인증서만 바꾸면 웹 서버가 뜨지 않습니다",
+          "CSR 을 만든 서버와 적용할 서버가 다르면 키 파일도 안전하게 옮겨야 합니다. 메일이나 메신저로 보내지 마세요"
+        ]
+      },
+      {
+        "h": "3. 받은 파일 구분하기"
+      },
+      {
+        "p": "업체에서 받는 압축 파일에는 보통 여러 개가 들어 있습니다. 이름이 업체마다 달라서 헷갈리는데, 내용으로 구분하면 됩니다."
+      },
+      {
+        "code": "for f in *.crt *.pem; do echo \"== $f\"; openssl x509 -in \"$f\" -noout -subject -issuer; done"
+      },
+      {
+        "list": [
+          "서버 인증서: subject 가 내 도메인. 이것을 적용합니다",
+          "중간(체인) 인증서: subject 가 업체 이름의 중간 기관. 빠뜨리면 PC 브라우저는 되는데 모바일·curl·자바에서 \"unable to get local issuer certificate\" 가 납니다",
+          "루트 인증서: subject 와 issuer 가 같습니다. 서버에 넣을 필요가 없습니다"
+        ]
+      },
+      {
+        "h": "4. 적용 전에 키 짝 확인"
+      },
+      {
+        "p": "가장 흔한 사고가 인증서와 키가 짝이 아닌 것입니다. 적용 전에 modulus 지문을 비교합니다. 두 값이 같아야 합니다."
+      },
+      {
+        "code": "openssl x509 -noout -modulus -in www.example.com.crt | openssl md5\nopenssl rsa  -noout -modulus -in www.example.com.key | openssl md5"
+      },
+      {
+        "p": "Apache 는 짝이 안 맞으면 \"AH02565: Certificate and private key ... do not match\" 를 남기고 시작하지 않습니다. 문제는 httpd -t 가 이걸 못 잡는다는 것입니다. 문법은 맞으니 Syntax OK 가 나오고, 재시작하는 순간 서비스가 내려갑니다."
+      },
+      {
+        "h": "5. Apache 와 Nginx 적용 차이"
+      },
+      {
+        "p": "Apache(2.4.8 이상)는 서버 인증서 파일에 체인을 이어 붙여도 되고, 따로 둘 수도 있습니다. Nginx 는 ssl_certificate 한 파일에 서버 인증서, 중간 인증서 순서로 이어 붙여야 합니다. 순서가 바뀌면 키 짝 오류가 납니다."
+      },
+      {
+        "code": "# 기존 파일 백업\ncp -p /etc/pki/tls/certs/www.example.com.crt{,.2026}\ncp -p /etc/pki/tls/private/www.example.com.key{,.2026}\n\n# Apache: 파일 교체\ncp www.example.com.crt /etc/pki/tls/certs/\ncp www.example.com.key /etc/pki/tls/private/\nhttpd -t && systemctl reload httpd\n\n# Nginx: 서버 인증서 + 중간 인증서 순서로 합치기\ncat www.example.com.crt chain.crt > /etc/nginx/ssl/www.example.com.fullchain.crt\nnginx -t && systemctl reload nginx"
+      },
+      {
+        "p": "SELinux 가 켜진 서버에서 /root 에서 mv 로 옮기면 파일 표시(라벨)가 따라와 웹 서버가 못 읽습니다. cp 로 복사하거나, 옮긴 뒤 restorecon -Rv /etc/pki/tls 를 합니다."
+      },
+      {
+        "h": "6. 적용 뒤 확인"
+      },
+      {
+        "code": "curl -I https://www.example.com                    # 인증서 오류 없이 응답하는지\nopenssl s_client -connect www.example.com:443 -servername www.example.com </dev/null 2>/dev/null \\\n  | openssl x509 -noout -subject -dates              # 새 만료일이 나오는지\nopenssl s_client -connect www.example.com:443 -servername www.example.com -showcerts </dev/null \\\n  | grep -c \"BEGIN CERTIFICATE\"                      # 2 이상이면 체인까지 나감"
+      },
+      {
+        "p": "서버가 여러 대(L4 뒤, 이중화)라면 모든 서버에 적용했는지 서버마다 직접 붙어서 확인합니다. 한 대만 옛 인증서가 남으면 가끔씩만 경고가 떠서 원인을 찾기 어렵습니다."
+      },
+      {
+        "h": "7. 윈도 IIS·톰캣에 줄 때: PFX"
+      },
+      {
+        "p": "IIS 나 일부 장비, 톰캣은 인증서와 키를 한 파일(PFX, PKCS#12)로 받습니다. 변환할 때 정한 암호는 받는 쪽에 따로 알려 줍니다."
+      },
+      {
+        "code": "openssl pkcs12 -export -out www.example.com.pfx \\\n  -inkey www.example.com.key -in www.example.com.crt -certfile chain.crt\n# 확인\nopenssl pkcs12 -in www.example.com.pfx -noout -info"
+      },
+      {
+        "h": "8. 만료 전에 알기"
+      },
+      {
+        "p": "갱신은 어렵지 않은데 잊는 것이 문제입니다. 남은 기간이 30일보다 짧으면 알리는 점검을 cron 이나 모니터링에 겁니다."
+      },
+      {
+        "code": "#!/bin/bash\n# /usr/local/bin/cert-check.sh  (cron: 0 9 * * * /usr/local/bin/cert-check.sh)\nfor f in /etc/pki/tls/certs/*.crt; do\n  if ! openssl x509 -checkend 2592000 -noout -in \"$f\" >/dev/null; then\n    echo \"$(hostname) $f 30일 안에 만료: $(openssl x509 -in \"$f\" -noout -enddate)\"\n  fi\ndone"
+      },
+      {
+        "p": "이 사이트의 장애 대응 실전 모드(/incident)에는 만료된 인증서를 새 인증서로 바꾸는 상황이 있고, 실무 명령 연습의 \"SSL 인증서 교체\" 에서 CSR 부터 적용까지 브라우저 셸로 따라 해 볼 수 있습니다."
+      }
+    ]
+  },
 ];

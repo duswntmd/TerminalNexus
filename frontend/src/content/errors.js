@@ -452,7 +452,7 @@ export const ERRORS = [
     checks: [['date', '시계가 맞는지'], ['echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates -issuer', '기간과 발급자'], ['curl -v https://example.com', '어느 단계에서 멈추는지']],
     fix: [['만료면 갱신하고 웹 서버에 다시 읽힙니다.', 'certbot renew && systemctl reload nginx'], ['nginx 에는 중간 인증서가 든 fullchain.pem 을 넣습니다.', ''], ['사내 인증기관은 신뢰 목록에 등록합니다.', 'cp company-ca.crt /etc/pki/ca-trust/source/anchors/\nupdate-ca-trust'], ['시계가 틀렸으면 맞춥니다.', 'chronyc makestep']],
     tip: '`curl -k` 는 원인을 볼 때만 쓰세요. 스크립트에 넣어 두면 가짜 서버에 비밀번호를 보내도 모릅니다. Java 는 자체 신뢰 목록을 쓰는 경우가 있어 cacerts 등록이 따로 필요할 수 있습니다.',
-    links: ['playbook/https-certbot', 'learn/nginx-reverse-proxy-https', 'drill/ssl-cert-renew', 'drill/closed-network-chrony'], see: ['dnf-cannot-download-repomd', 'rpm-gpg-check-failed'] },
+    links: ['learn/ssl-certificate-renewal', 'playbook/https-certbot', 'drill/ssl-cert-renew', 'drill/closed-network-chrony'], see: ['dnf-cannot-download-repomd', 'rpm-gpg-check-failed'] },
 
   // ---------- 웹·DB·Docker·Git ----------
   { slug: 'nginx-connect-upstream-refused', cat: 'app', msg: 'connect() failed (111: Connection refused) while connecting to upstream', ko: 'nginx 는 살아 있는데 뒤의 앱에 접속하지 못했습니다. (502)',

@@ -75,6 +75,7 @@ export const PATHS = [
       ['drill', 'swap-file', 'swap 만들고 fstab 에 남기기 (실전 oom)'],
       ['drill', 'backup-script-cron', '백업 스크립트를 cron 에 (실전 cron)'],
       ['drill', 'ssh-port-change', 'SSH 포트 안전하게 바꾸기 (실전 ssh)'],
+      ['learn', 'ssl-certificate-renewal', 'SSL 인증서 갱신 순서 전체'],
       ['drill', 'ssl-cert-renew', 'SSL 인증서 교체와 짝 확인 (실전 cert)'],
     ],
   },
