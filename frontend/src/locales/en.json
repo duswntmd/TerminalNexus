@@ -4462,7 +4462,7 @@
   "commands": {
     "title": "Linux command reference",
     "meta_title": "Linux command reference with field examples | TerminalNexus",
-    "meta_desc": "84 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
+    "meta_desc": "87 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
     "subtitle": "{{n}} commands you actually type on servers (Rocky/RHEL 9). Each shows common forms, field pitfalls, and the runbooks, drills and articles that use it. Descriptions are in Korean.",
     "search": "Search by command or task (e.g. port, disk, log)",
     "cats": "Categories",
