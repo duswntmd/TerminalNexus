@@ -35,6 +35,7 @@
 - 01-02 dev: 새 페이지 /incident(장애 대응 실전 모드 안내: 11가지 상황·힌트 접기·바로 시작·모의고사·내 기록, 사전 렌더링·sitemap, 메뉴 학습·도구 '장애 대응 실전', 오프라인 저장 목록)
 - 01-02 dev: incident report — 해결한 장애의 처리 보고서 초안(접수·완료 시각, 증상=접수 문구, 원인·재발 방지=상황별 report, 친 명령을 확인/조치로 나눔, > 파일 저장 가능). 11개 상황 모두 cause·prevent 작성
 - 01-02 dev: 실전 12번째 cron(윈도에서 고친 백업 스크립트가 CRLF → cron 이 bad interpreter, /var/log/cron·backup.log 로 추적, 고친 뒤 직접 돌려 오늘 백업이 생겨야 해결). 셸: CRLF 스크립트 직접 실행 시 /bin/bash^M: bad interpreter(126), bash 로 돌리면 $'\\r' 오류, cat -A/-E/-v/-T, file 의 CRLF 표시, printf \\r, dos2unix·unix2dos(패키지 dos2unix), 도움말 행
+- 01-02 dev: 학습 글 incident-response-report(장애 연락 첫 10분: 묻기·상태 보기·증거 남기기·우회와 해결 구분·검증, 처리 보고서 양식), first-server 경로 끝에 추가 (52편)
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

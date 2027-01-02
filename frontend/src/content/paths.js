@@ -47,6 +47,7 @@ export const PATHS = [
       ['drill', 'port-not-reachable', '"접속이 안 돼요" 방화벽과 듣는 주소 가르기'],
       ['drill', 'shell-script-case-function', 'start·stop·status 제어 스크립트를 case 와 함수로'],
       ['drill', 'backup-script-cron', '설정 백업을 자동으로, 복원까지 시험'],
+      ['learn', 'incident-response-report', '장애 연락을 받았을 때의 순서와 처리 보고서'],
     ],
   },
   {
