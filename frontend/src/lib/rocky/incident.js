@@ -36,6 +36,20 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    port: {
+      up: () => {
+        sh('dnf install -y nginx httpd', 'systemctl disable --now nginx httpd', 'systemctl reset-failed');
+        const html = mkdirp(['usr', 'share', 'nginx', 'html']); S.incidentNginxIndex = html.children['index.html']?.content ?? null;
+        html.children['index.html'] = { type: 'file', content: '<h1>example shop</h1>\n<p>봄 맞이 할인 중</p>', mode: '644', owner: 'root', mtime: now() };
+        sh('systemctl enable nginx', 'systemctl enable --now httpd', 'systemctl start nginx');
+        S.services.nginx.since = S.services.httpd.since = Date.now() - 9 * 3600000;
+      },
+      down: () => {
+        sh('systemctl disable --now nginx httpd', 'systemctl reset-failed');
+        const idx = getNode('/usr/share/nginx/html/index.html'); if (idx && S.incidentNginxIndex != null) idx.content = S.incidentNginxIndex;
+        delete S.incidentNginxIndex;
+      },
+    },
     sudo: {
       up: () => {
         addUser({ name: 'deploy', uid: 1101, gid: 1101, home: '/home/deploy', shell: '/bin/bash', groups: ['deploy'] });
@@ -308,6 +322,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'port') {
+      const ng = S.services.nginx; const ht = S.services.httpd;
+      if (!ng?.active) return { ok: false, why: 'nginx 가 아직 떠 있지 않아요.' };
+      if (!ng.enabled) return { ok: false, why: 'nginx 는 떴지만 자동 시작(enabled)이 아니에요. 다음 점검 재부팅 때 또 안 뜹니다.' };
+      if (ht?.enabled && (ht.port || 80) === (ng.port || 80)) return { ok: false, why: 'httpd 가 아직 부팅 때 자동으로 뜨게 되어 있어요. 다음 재부팅에 같은 일이 생깁니다 (systemctl disable httpd).' };
+      const server = plain(runLine('curl -sI localhost').lines.find((l) => /^Server:/.test(plain(l))) || '');
+      if (!/nginx/.test(server)) return { ok: false, why: `curl -I localhost 의 응답이 아직 nginx 가 아니에요 (${server || '응답 없음'}).` };
+      return { ok: true, note: '재부팅 뒤에는 "떠 있나" 만이 아니라 "맞는 프로그램이 그 포트를 잡았나" 까지 봐야 합니다. 안 쓰는 httpd 는 dnf remove 로 지워 두면 다시 실수로 켜질 일이 없습니다. 점검 전후로 systemctl list-units --state=failed 를 비교하는 습관도 좋습니다.' };
+    }
     if (name === 'sudo') {
       const txt = (r) => (r.lines || []).map(plain).join('\n');
       const chk = runLine('visudo -c');
@@ -527,6 +550,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

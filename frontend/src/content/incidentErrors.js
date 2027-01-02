@@ -15,6 +15,7 @@ export const INCIDENT_BY_ERROR = {
   'permission-denied': ['perm', 'root 로 한 번 돌린 뒤 서비스가 안 뜸'],
   'sudoers-parse-error': ['sudo', 'sudoers 고친 뒤 아무도 sudo 가 안 됨'],
   'not-in-sudoers': ['sudo', 'sudoers 고친 뒤 아무도 sudo 가 안 됨'],
+  'address-already-in-use': ['port', '점검 재부팅 뒤 홈페이지 대신 테스트 페이지가 나옴'],
   'too-many-open-files': ['nofile', '접속이 몰리면 게이트웨이가 죽음'],
   'bad-interpreter': ['cron', '새벽 백업이 사흘째 안 생김'],
   'ssl-certificate-problem': ['cert', '홈페이지에 인증서 경고가 뜸'],

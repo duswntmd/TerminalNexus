@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 17, '상황 17개');
+  check(ok(s, 'incident list').split('\n').length === 18, '상황 18개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    port: ['systemctl disable --now httpd', 'systemctl enable --now nginx'],
     sudo: ["printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy", 'chmod 440 /etc/sudoers.d/deploy'],
     nofile: ['mkdir -p /etc/systemd/system/gateway.service.d', "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf", 'systemctl daemon-reload', 'systemctl restart gateway'],
     lvm: ['pvcreate /dev/sdc', 'vgextend datavg /dev/sdc', 'lvextend -r -l +100%FREE /dev/datavg/data'],
@@ -909,6 +910,21 @@ for (const d of DRILLS) {
   check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
   check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
   ok(s, 'incident giveup');
+}
+// ---------- 실전: 포트 충돌 (httpd 가 80 을 먼저 잡음) ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start port');
+  check(/bind\(\) to 0\.0\.0\.0:80 failed \(98: Address already in use\)/.test(ok(s, 'journalctl -u nginx')), 'nginx bind 실패 로그');
+  check(/Active: failed/.test(text(s.exec('systemctl status nginx').lines)), 'nginx failed 상태');
+  check(/Apache/.test(ok(s, 'curl -sI localhost')), '지금은 httpd 가 응답 (-sI 묶음 옵션)');
+  check(/"httpd"/.test(ok(s, 'ss -tlnp')), 'ss 로 80 잡은 프로세스');
+  ok(s, 'systemctl stop httpd'); ok(s, 'systemctl start nginx');
+  bad(s, 'incident check', /disable httpd/, 'httpd 자동 시작이 남으면 해결 아님');
+  ok(s, 'dnf remove -y httpd');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'httpd 제거로도 해결');
+  ok(s, 'incident giveup');
+  check(/Welcome to nginx/.test(ok(s, 'cat /usr/share/nginx/html/index.html')), '치우면 nginx 기본 페이지 원래대로');
 }
 // ---------- 실전: sudoers 문법 오류 ----------
 {
@@ -1055,7 +1071,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

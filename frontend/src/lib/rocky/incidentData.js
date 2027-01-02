@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  port: {
+    title: '점검 재부팅 뒤 홈페이지 대신 테스트 페이지가 나옴',
+    level: 1,
+    ticket: [
+      '[장애 접수] 마케팅팀',
+      '"어젯밤 정기 점검으로 서버를 재부팅한 뒤부터 홈페이지 주소로 들어가면 우리 사이트 대신 영문 테스트 페이지가 나와요. 사이트는 nginx 로 돌린다고 들었습니다."',
+      '대상 서버: 지금 접속한 서버 (웹 서버 nginx, 사이트 파일 /usr/share/nginx/html)',
+    ],
+    hints: [
+      'systemctl status nginx 로 상태를 보고, journalctl -u nginx 로 왜 못 떴는지 봅니다. 그리고 curl -I localhost 의 Server: 줄로 지금 누가 응답하는지',
+      '80 번을 누가 잡고 있는지: ss -tlnp | grep :80. 같은 포트는 한 프로그램만 쓸 수 있습니다. systemctl is-enabled 로 재부팅 때 누가 먼저 뜨게 되어 있는지도 봅니다',
+      'systemctl disable --now httpd (필요 없는 쪽을 끄고 부팅 때도 안 뜨게), systemctl enable --now nginx, curl -I localhost',
+    ],
+    drill: 'port-not-reachable',
+    report: { cause: '테스트용으로 설치된 httpd 가 부팅 자동 시작(enabled)으로 80 번을 먼저 잡아, nginx 가 bind() 실패(98: Address already in use)로 기동하지 못함', prevent: 'httpd 중지·자동 시작 해제, nginx 기동·자동 시작 확인. 점검 재부팅 뒤 확인 목록에 curl -I 로 Server 헤더 확인 추가, 안 쓰는 패키지는 제거' },
+  },
   sudo: {
     title: 'sudoers 고친 뒤 아무도 sudo 가 안 됨',
     level: 2,

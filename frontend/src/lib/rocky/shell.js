@@ -1066,7 +1066,11 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
         if (sub === 'reload' && !s.active) { err.push(`${n}.service is not active, cannot reload.`); code = 1; continue; }
         if (s.port && Object.entries(S.services).some(([o, x]) => o !== n && x.active && x.port === s.port)) {
           err.push(`Job for ${n}.service failed because the control process exited with error code.`, `See "systemctl status ${n}.service" and "journalctl -xeu ${n}.service" for details.`);
-          log(n, `(98)Address already in use: could not bind to address 0.0.0.0:${s.port}`); code = 1; continue;
+          if (n === 'nginx') log('nginx[' + (3000 + s.port) + ']', `nginx: [emerg] bind() to 0.0.0.0:${s.port} failed (98: Address already in use)`);
+          else log(n, `(98)Address already in use: could not bind to address 0.0.0.0:${s.port}`);
+          s.active = false; s.failCode = '1/FAILURE'; s.failResult = 'exit-code'; s.failed = true;
+          log('systemd[1]', `${n}.service: Control process exited, code=exited, status=1/FAILURE`); log('systemd[1]', `${n}.service: Failed with result 'exit-code'.`);
+          code = 1; continue;
         }
         if (s.custom) { if (sub === 'reload') { err.push(`Failed to reload ${n}.service: Job type reload is not applicable for unit ${n}.service.`); code = 1; continue; } const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
         s.active = true; s.failCode = null; s.failResult = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000); log('systemd[1]', `Started ${s.desc}.`);
@@ -1219,7 +1223,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   C.curl = (a) => {
     const url = a.filter((x) => !x.startsWith('-')).pop();
     if (!url) return E("curl: try 'curl --help' or 'curl --manual' for more information", 2);
-    const head = a.includes('-I') || a.includes('--head');
+    const head = a.some((x) => /^-[a-zA-Z]*I[a-zA-Z]*$/.test(x)) || a.includes('--head');
     const m = url.match(/^(?:https?:\/\/)?(localhost|127\.0\.0\.1|192\.168\.10\.50)(?::(\d+))?/);
     if (!m) return E(`curl: (6) Could not resolve host: ${url.replace(/^https?:\/\//, '').split('/')[0]}`, 6, [{ t: '(체험판은 외부 인터넷에 접속하지 않아요. curl localhost 로 내 웹서버를 확인해 보세요)', c: 'dim' }]);
     const port = +(m[2] || 80);
