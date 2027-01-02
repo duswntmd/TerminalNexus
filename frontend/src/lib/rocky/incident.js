@@ -36,6 +36,25 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    lvm: {
+      up: () => {
+        // 빈 디스크 sdb·sdc 가 필요하다. 다른 연습으로 써 버렸을 수 있어 LVM·마운트·fstab 을 통째로 저장했다가 되돌린다.
+        S.incidentLvm = JSON.stringify({ lvm: S.lvm, mounts: S.mounts, fstab: getNode('/etc/fstab').content });
+        // ops.js 가 S.lvm 객체를 붙잡고 있으므로 바꿔 끼우지 않고 안을 채운다
+        const fill = (o) => { S.lvm.disks = o.disks; S.lvm.vgs = o.vgs; };
+        fill({ disks: { sdb: { size: 20480, pv: false, fs: null }, sdc: { size: 10240, pv: false, fs: null } }, vgs: {} });
+        S.mounts = (S.mounts || []).filter((m) => !/^\/dev\/(sd[bc]|mapper|[a-z]+vg)/.test(m.src || ''));
+        sh('pvcreate /dev/sdb', 'vgcreate datavg /dev/sdb', 'lvcreate -n data -l 100%FREE datavg', 'mkfs.xfs /dev/datavg/data', 'mkdir -p /data/upload', 'mount /dev/datavg/data /data',
+          "echo '/dev/mapper/datavg-data /data xfs defaults 0 0' >> /etc/fstab", 'mkdir -p /data/upload/2026', "echo '(연습용 자료)' > /data/upload/2026/report-12.pdf");
+        const lv = S.lvm.vgs.datavg?.lvs?.data; if (lv) lv.fsUsed = lv.fsSize - 12;
+        log('kernel', 'XFS (dm-2): Filesystem has run out of space');
+      },
+      down: () => {
+        sh('umount /data');
+        if (S.incidentLvm) { const o = JSON.parse(S.incidentLvm); S.lvm.disks = o.lvm.disks; S.lvm.vgs = o.lvm.vgs; S.mounts = o.mounts; getNode('/etc/fstab').content = o.fstab; delete S.incidentLvm; }
+        const root = getNode('/'); if (root?.children.data) delete root.children.data;
+      },
+    },
     cert: {
       up: () => {
         sh('dnf install -y httpd mod_ssl', 'echo "example shop" > /var/www/html/index.html', `rm -f ${WEB_CONF}`, 'systemctl enable --now httpd');
@@ -250,6 +269,16 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'lvm') {
+      const lv = S.lvm?.vgs?.datavg?.lvs?.data;
+      if (!lv) return { ok: false, why: 'datavg 의 data LV 가 없어졌어요. 자료가 있는 볼륨은 지우면 안 됩니다.' };
+      if (!(S.mounts || []).some((m) => m.target === '/data')) return { ok: false, why: '/data 가 마운트되어 있지 않아요. mount -a 로 다시 붙이세요.' };
+      if (lv.size > lv.fsSize + 8) return { ok: false, why: 'LV 는 늘었지만 파일시스템은 그대로예요. xfs_growfs /data (또는 다음부터 lvextend -r).' };
+      const pct = Math.round((lv.fsUsed / lv.fsSize) * 100);
+      if (pct >= 85) return { ok: false, why: `/data 사용률이 아직 ${pct}% 예요. 새 디스크를 datavg 에 넣고 늘리세요.` };
+      if (!/^\S*datavg-data\s+\/data\s/m.test(getNode('/etc/fstab')?.content || '')) return { ok: false, why: 'fstab 의 /data 줄이 사라졌어요. 재부팅하면 안 붙습니다.' };
+      return { ok: true, note: `사용률 ${pct}% 로 내려갔습니다. xfs 는 늘릴 수만 있고 줄일 수 없으니 필요한 만큼만 늘리는 것이 원칙입니다. 그리고 무엇이 얼마나 빨리 느는지(du -sh /data/*) 보고 다음 증설 시점과 보관 정책을 정해 두세요.` };
+    }
     if (name === 'cert') {
       const conf = getNode('/etc/httpd/conf.d/ssl.conf');
       if (!conf) return { ok: false, why: 'ssl.conf 가 없어졌어요. https 를 끄는 건 해결이 아닙니다.' };
@@ -433,6 +462,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|cert|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

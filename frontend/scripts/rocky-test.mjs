@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 14, '상황 14개');
+  check(ok(s, 'incident list').split('\n').length === 15, '상황 15개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -797,6 +797,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    lvm: ['pvcreate /dev/sdc', 'vgextend datavg /dev/sdc', 'lvextend -r -l +100%FREE /dev/datavg/data'],
     cert: ['cp /root/renew/www.example.com.crt /etc/pki/tls/certs/', 'cp /root/renew/www.example.com.key /etc/pki/tls/private/', 'systemctl restart httpd'],
     perm: ['chown -R shop:shop /var/log/shopapi /var/lib/shopapi', 'systemctl restart shopapi'],
     cron: ["sed -i 's/\\r$//' /opt/backup/backup.sh", '/opt/backup/backup.sh'],
@@ -886,6 +887,23 @@ for (const d of DRILLS) {
   ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
   bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
 }
+// ---------- 실전: /data 꽉 참 → LVM 확장 ----------
+{
+  const s = sh(); ok(s, 'sudo -i'); ok(s, 'pvcreate /dev/sdc');
+  ok(s, 'incident start lvm');
+  check(/100% \/data/.test(ok(s, 'df -h /data')), '/data 100%');
+  bad(s, 'echo x > /data/upload/a.txt', /No space left on device/, '꽉 찬 곳에 쓰기 실패');
+  bad(s, 'cp /etc/hosts /data/upload/', /No space left on device/, 'cp 도 실패');
+  ok(s, 'pvcreate /dev/sdc'); ok(s, 'vgextend datavg /dev/sdc'); ok(s, 'lvextend -l +100%FREE /dev/datavg/data');
+  bad(s, 'incident check', /파일시스템은 그대로/, 'LV 만 늘리면 해결 아님');
+  ok(s, 'xfs_growfs /data');
+  check(/6\d% \/data/.test(ok(s, 'df -h /data')), '늘린 뒤 사용률');
+  ok(s, 'echo x > /data/upload/a.txt');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'LVM 확장으로 해결');
+  ok(s, 'incident giveup');
+  check(/\/dev\/sdc\s+lvm2/.test(ok(s, 'pvs')) && !/datavg/.test(ok(s, 'vgs')), '치우면 LVM 원래대로 (전에 만든 PV 유지)');
+  check(!/datavg/.test(ok(s, 'cat /etc/fstab')), '치우면 fstab 원래대로');
+}
 // ---------- 실전: 인증서 만료 ----------
 {
   const s = sh(); ok(s, 'sudo -i');
@@ -974,7 +992,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

@@ -680,7 +680,7 @@
     },
     "incident": {
       "name": "Incident mode",
-      "desc": "Fix real-looking incidents with no step guide, 14 scenarios and a mock exam"
+      "desc": "Fix real-looking incidents with no step guide, 15 scenarios and a mock exam"
     }
   },
   "home": {
@@ -4385,7 +4385,7 @@
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area.",
     "incident_title": "Incident mode",
-    "incident_desc": "Take one incident with no step guide and find the cause yourself. 14 scenarios: DNS, full disk, firewall and bind address, clock drift on a closed network, slow server, SELinux 403, locked account, fstab, config typo, SSH port change, an expired SSL certificate, service account file ownership, a failing cron backup, and out-of-memory. Up to 3 hints; the shell checks the real state. The mock exam runs 3 in a row.",
+    "incident_desc": "Take one incident with no step guide and find the cause yourself. 15 scenarios: DNS, full disk, LVM extend, firewall and bind address, clock drift on a closed network, slow server, SELinux 403, locked account, fstab, config typo, SSH port change, an expired SSL certificate, service account file ownership, a failing cron backup, and out-of-memory. Up to 3 hints; the shell checks the real state. The mock exam runs 3 in a row.",
     "incident_go": "Start incident mode",
     "incident_solved": "{{n}}/{{total}} solved",
     "incident_exam": "Mock exam (3 in a row)",
@@ -4523,8 +4523,8 @@
   },
   "incident": {
     "title": "Incident response mode",
-    "meta_title": "Linux incident response practice: 14 scenarios incl. DNS, disk, SELinux, OOM | TerminalNexus",
-    "meta_desc": "Get an incident in a Rocky Linux shell in your browser with no step guide and fix it yourself: DNS, full disk, firewall, clock drift, SELinux 403, locked account, fstab, config typo, SSH port, expired certificate, file ownership, cron backup, out of memory. The shell checks the real state.",
+    "meta_title": "Linux incident response practice: 15 scenarios incl. DNS, disk, SELinux, OOM | TerminalNexus",
+    "meta_desc": "Get an incident in a Rocky Linux shell in your browser with no step guide and fix it yourself: DNS, full disk, LVM extend, firewall, clock drift, SELinux 403, locked account, fstab, config typo, SSH port, expired certificate, file ownership, cron backup, out of memory. The shell checks the real state.",
     "subtitle": "You only see a ticket written like a real user report, and fix it in a Rocky Linux shell in your browser. No steps are given. The shell checks the real state (df, firewall, SELinux, service status and more), and workarounds that only hide the symptom (disabling SELinux, a hosts-file patch, runtime-only changes) do not count.",
     "how_1": "Starting opens the practice shell with the incident prepared as root.",
     "how_2": "Stuck? incident hint shows one hint at a time (up to 3). incident giveup shows the solution.",

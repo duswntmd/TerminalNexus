@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  lvm: {
+    title: '/data 가 꽉 차서 파일이 안 올라감',
+    level: 2,
+    ticket: [
+      '[장애 접수] 업무팀',
+      '"자료실에 파일을 올리면 저장 공간이 부족하다고 나와요. 자료는 지우면 안 되는 거라 정리는 어렵습니다. 스토리지 담당자가 오늘 아침 서버에 10G 디스크를 하나 더 붙여 줬다고 합니다."',
+      '대상 서버: 지금 접속한 서버 (/data, 볼륨 그룹 datavg)',
+    ],
+    hints: [
+      '어디가 찼는지: df -h /data. 그 파일시스템이 어떤 LV 인지는 df 의 장치 이름(/dev/mapper/datavg-data)이나 lsblk',
+      '새 디스크 찾기: lsblk 에서 아무 데도 안 쓰는 디스크(마운트·파티션 없음). 그리고 vgs 로 datavg 에 남은 공간(VFree) 확인',
+      'pvcreate /dev/sdc, vgextend datavg /dev/sdc, lvextend -r -l +100%FREE /dev/datavg/data (-r 이 xfs_growfs 까지), 그다음 df -h /data',
+    ],
+    drill: 'lvm-add-extend',
+    report: { cause: '/data(datavg-data, xfs) 사용률 100% 로 업로드 실패. 보관 자료라 삭제 불가', prevent: '새 디스크(/dev/sdc)를 datavg 에 넣고 LV·파일시스템 확장. 사용률 80% 경보 설정, 자료 증가 추세를 보고 다음 증설 시점 미리 계획' },
+  },
   cert: {
     title: '홈페이지에 인증서 경고가 뜸',
     level: 2,

@@ -53,7 +53,7 @@ export const PATHS = [
   {
     slug: 'incident-ready',
     title: '장애 대응 실전 준비',
-    desc: '장애 대응 실전 모드(/incident)의 14가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
+    desc: '장애 대응 실전 모드(/incident)의 15가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
     level: '실무',
     steps: [
       ['learn', 'incident-response-report', '연락을 받았을 때의 순서와 보고서 양식부터'],
@@ -61,6 +61,7 @@ export const PATHS = [
       ['drill', 'port-not-reachable', '방화벽과 듣는 주소 가르기 (실전 net)'],
       ['learn', 'disk-full-troubleshooting', '디스크가 찼을 때 찾는 순서'],
       ['drill', 'disk-full-deleted-file', '지웠는데 안 줄어드는 공간 (실전 disk)'],
+      ['drill', 'lvm-add-extend', '새 디스크로 LV 늘리기 (실전 lvm)'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
       ['drill', 'selinux-web-403', '웹 폴더를 옮긴 뒤 403 (실전 web)'],
       ['drill', 'httpd-config-typo', '설정 오타로 서비스가 안 뜰 때 (실전 conf)'],

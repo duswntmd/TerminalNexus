@@ -2,6 +2,7 @@
 // incident.js 는 크기가 커서 오류 화면에서 바로 불러오지 않고, 이 작은 표만 쓴다.
 export const INCIDENT_BY_ERROR = {
   'no-space-left-on-device': ['disk', '주문 저장 실패'],
+  'lvm-insufficient-free-space': ['lvm', '/data 가 꽉 차서 파일이 안 올라감'],
   'could-not-resolve-host': ['dns', '내부 서버 이름이 안 풀림'],
   'connection-refused': ['net', '다른 PC 에서 접속 불가'],
   'no-route-to-host': ['net', '다른 PC 에서 접속 불가'],

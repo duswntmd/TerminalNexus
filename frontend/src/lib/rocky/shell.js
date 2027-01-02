@@ -191,6 +191,15 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Seoul' });
   }
   let diskFull = () => false; // installDisk 가 바꾼다
+  // LV 로 마운트한 곳이 꽉 찼는지 (fsUsed 를 정해 둔 LV 만: 실전 lvm 상황)
+  const lvFull = (parts) => {
+    const p = `/${parts.join('/')}`;
+    const m = (S.mounts || []).filter((x) => p === x.target || p.startsWith(`${x.target}/`)).sort((a, b) => b.target.length - a.target.length)[0];
+    if (!m) return false;
+    const g = String(m.src).match(/^\/dev\/mapper\/([^-]+)-(.+)$/) || String(m.src).match(/^\/dev\/([^/]+)\/([^/]+)$/);
+    const lv = g && S.lvm?.vgs?.[g[1]]?.lvs?.[g[2]];
+    return !!(lv && lv.fsUsed != null && lv.fsSize - lv.fsUsed < 64);
+  };
   function writeFile(parts, content, append = false) {
     const name = parts[parts.length - 1];
     const dirParts = parts.slice(0, -1);
@@ -200,7 +209,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (ex && ex.type === 'dir') return `${toPath(parts)}: Is a directory`;
     if (ex ? !(isRoot() || (permBits(ex) & 2) || (ex.owner === cur().user)) : !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
     if (!ex && !canWriteDir(dirParts)) return `${toPath(parts)}: Permission denied`;
-    if (content && diskFull() && parts[0] !== 'boot' && parts[0] !== 'dev') return `${toPath(parts)}: No space left on device`;
+    if (content && ((diskFull() && parts[0] !== 'boot' && parts[0] !== 'dev') || lvFull(parts))) return `${toPath(parts)}: No space left on device`;
     if (ex) { ex.content = append ? (ex.content ? ex.content + '\n' : '') + content : content; ex.mtime = now(); if (!append) delete ex.size; else if (ex.size != null) ex.size += content.length + 1; }
     else dir.children[name] = { type: 'file', content, mode: '644', owner: cur().user, mtime: now() };
     return null;
@@ -703,6 +712,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       if (!canWriteDir(target.slice(0, -1)) || (move && !canWriteDir(sParts.slice(0, -1)))) { err.push(`${cmd}: cannot create regular file '${dest}': Permission denied`); return; }
       const parent = getNode(target.slice(0, -1));
       if (!parent || parent.type !== 'dir') { err.push(`${cmd}: cannot create regular file '${dest}': No such file or directory`); return; }
+      if (!move && lvFull(target)) { err.push(`cp: error writing '${toPath(target)}': No space left on device`); return; }
       const copy = clone(sNode); if (!move) { copy.owner = cur().user; copy.mtime = now(); }
       parent.children[target[target.length - 1]] = copy;
       if (move) delete getNode(sParts.slice(0, -1)).children[sParts[sParts.length - 1]];

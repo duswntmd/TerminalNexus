@@ -378,7 +378,7 @@ export function installOps(ctx) {
       const name = m.loop ? loopName(m) : m.src;
       if (m.type === 'iso9660') { r.out.push(h ? `${pad(name, 20)} 11G   11G     0 100% ${m.target}` : `${pad(name, 19)} 10695680 10695680         0 100% ${m.target}`); return; }
       if (m.nfs) { r.out.push(h ? `${pad(name, 20)} 35G  2.1G   33G   6% ${m.target}` : `${pad(name, 19)} 36636672 2201564  34435108   6% ${m.target}`); return; }
-      const o = blk(m.src)?.obj; const size = o ? o.fsSize : 0; const used = Math.max(33, Math.round(size * 0.01));
+      const o = blk(m.src)?.obj; const size = o ? o.fsSize : 0; const used = o && o.fsUsed != null ? Math.min(o.fsUsed, size) : Math.max(33, Math.round(size * 0.01));
       const pct = String(Math.max(1, Math.round((used / size) * 100))).padStart(3);
       r.out.push(h ? `${pad(name, 20)} ${dfh(size).padStart(4)} ${dfh(used).padStart(5)} ${dfh(size - used).padStart(5)} ${pct}% ${m.target}` : `${pad(name, 19)} ${String(size * 1024).padStart(9)} ${String(used * 1024).padStart(7)} ${String((size - used) * 1024).padStart(9)} ${pct}% ${m.target}`);
     });
