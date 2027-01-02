@@ -449,6 +449,7 @@ export function installOps(ctx) {
           if (kv[1] === 'name') cur.name = kv[2].replace(/\$releasever/g, '9').replace(/\$basearch/g, 'x86_64');
           if (kv[1] === 'enabled') cur.enabled = kv[2] !== '0';
           if (kv[1] === 'baseurl') cur.baseurl = kv[2];
+          if (kv[1] === 'mirrorlist' || kv[1] === 'metalink') cur.mirror = kv[2].replace(/\$releasever/g, '9').replace(/\$basearch/g, 'x86_64').replace(/\$rltype/g, '');
           if (kv[1] === 'gpgcheck') cur.gpgcheck = kv[2];
         }
       });
@@ -474,6 +475,15 @@ export function installOps(ctx) {
   };
   const metaErrors = (repos) => {
     const out = [];
+    // 폐쇄망(S.offline): 인터넷 저장소는 이름 풀이부터 실패한다. 첫 번째 것에서 멈춘다 (실제 dnf 도 그렇다)
+    const online = S.offline ? repos.filter((r) => r.on && !(r.baseurl || '').startsWith('file://')) : [];
+    const net = online.find((r) => r.id === 'baseos') || online[0];
+    if (net) {
+      const url = net.mirror || net.baseurl || 'https://mirrors.rockylinux.org/mirrorlist';
+      const host = url.replace(/^\w+:\/\//, '').split('/')[0];
+      out.push(`${net.name}${' '.repeat(Math.max(1, 46 - net.name.length))}0.0  B/s |   0  B     00:00`, `Errors during downloading metadata for repository '${net.id}':`, `  - Curl error (6): Couldn't resolve host name for ${url} [Could not resolve host: ${host}]`, `Error: Failed to download metadata for repo '${net.id}': Cannot prepare internal mirrorlist: Curl error (6): Couldn't resolve host name for ${url} [Could not resolve host: ${host}]`);
+      return out;
+    }
     repos.filter((r) => r.on && r.baseurl && r.baseurl.startsWith('file://')).forEach((r) => {
       const p = r.baseurl.replace(/^file:\/\//, '').replace(/\/$/, '');
       if (!getNode([...p.split('/').filter(Boolean), 'repodata', 'repomd.xml'])) {

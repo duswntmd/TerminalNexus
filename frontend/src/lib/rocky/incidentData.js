@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  repo: {
+    title: '폐쇄망 서버에 패키지 설치가 안 됨',
+    level: 3,
+    ticket: [
+      '[장애 접수] 보안관제팀',
+      '"인터넷이 막힌 운영망 서버에서 패킷을 떠 봐야 해서 tcpdump 를 설치하려는데 dnf 가 에러만 내요. 서버 가상 DVD 드라이브에 설치 ISO 는 넣어 뒀습니다."',
+      '대상 서버: 지금 접속한 서버 (외부 인터넷 안 됨, /dev/sr0 에 Rocky 9 설치 DVD)',
+    ],
+    hints: [
+      'dnf install -y tcpdump 의 에러를 끝까지 읽습니다: Curl error (6) Could not resolve host 는 인터넷 저장소에 못 간다는 뜻. dnf repolist all 로 켜진 저장소를 봅니다',
+      'DVD 를 붙여 로컬 저장소로 씁니다: mkdir -p /mnt/iso, mount /dev/sr0 /mnt/iso, ls /mnt/iso (BaseOS 와 AppStream 두 개). 인터넷 저장소는 꺼야 dnf 가 매번 헤매지 않습니다',
+      "/etc/yum.repos.d/local.repo 에 [local-baseos] baseurl=file:///mnt/iso/BaseOS 와 [local-appstream] baseurl=file:///mnt/iso/AppStream (gpgcheck=1, gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9), dnf config-manager --set-disabled baseos appstream extras, dnf repolist, dnf install -y tcpdump",
+    ],
+    drill: 'local-repo-iso',
+    report: { cause: '외부 인터넷이 없는 망에서 기본 인터넷 저장소(mirrorlist)만 켜져 있어 dnf 메타데이터 다운로드 실패(Curl error 6)', prevent: '설치 DVD 를 /mnt/iso 에 붙여 로컬 저장소(BaseOS·AppStream) 구성, 인터넷 저장소 비활성화 후 tcpdump 설치. 폐쇄망 서버 표준 구성에 로컬 저장소(또는 사내 미러)와 fstab 마운트 포함' },
+  },
   port: {
     title: '점검 재부팅 뒤 홈페이지 대신 테스트 페이지가 나옴',
     level: 1,

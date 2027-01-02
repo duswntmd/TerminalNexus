@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 18, '상황 18개');
+  check(ok(s, 'incident list').split('\n').length === 19, '상황 19개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
     port: ['systemctl disable --now httpd', 'systemctl enable --now nginx'],
     sudo: ["printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy", 'chmod 440 /etc/sudoers.d/deploy'],
     nofile: ['mkdir -p /etc/systemd/system/gateway.service.d', "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf", 'systemctl daemon-reload', 'systemctl restart gateway'],
@@ -910,6 +911,24 @@ for (const d of DRILLS) {
   check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
   check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
   ok(s, 'incident giveup');
+}
+// ---------- 실전: 폐쇄망 로컬 저장소 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start repo');
+  const e = text(s.exec('dnf install -y tcpdump').lines);
+  check(/repository 'baseos'/.test(e) && /Curl error \(6\).*repo=BaseOS-9/.test(e), '인터넷 저장소 Curl error (6), baseos 먼저');
+  check(s.exec('dnf repolist').lines.length > 1 && /Could not resolve host/.test(text(s.exec('dnf repolist').lines)), 'repolist 도 에러');
+  ok(s, 'mkdir -p /mnt/iso'); s.exec('mount /dev/sr0 /mnt/iso');
+  ok(s, "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo");
+  ok(s, 'dnf install -y tcpdump --disablerepo=* --enablerepo=local-*');
+  bad(s, 'incident check', /repolist/, '인터넷 저장소를 안 끄면 해결 아님');
+  ok(s, 'dnf config-manager --set-disabled baseos appstream extras');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '로컬 저장소로 해결');
+  ok(s, 'incident giveup');
+  check(!/local/.test(ok(s, 'ls /etc/yum.repos.d')) && /baseos/.test(ok(s, 'dnf repolist')), '치우면 저장소 원래대로 (인터넷 다시 됨)');
+  bad(s, 'rpm -q tcpdump', /not installed/, '치우면 tcpdump 원래대로');
+  check(!/\/mnt\/iso/.test(ok(s, 'mount')), '치우면 DVD 마운트 해제');
 }
 // ---------- 실전: 포트 충돌 (httpd 가 80 을 먼저 잡음) ----------
 {
@@ -1071,7 +1090,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

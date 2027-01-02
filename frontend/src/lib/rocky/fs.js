@@ -72,7 +72,7 @@ export function initialFs(user = 'guest') {
       ssh: d({ sshd_config: f('# To modify the system-wide sshd configuration, create a  *.conf  file under\n#  /etc/ssh/sshd_config.d/  which will be automatically included below\nInclude /etc/ssh/sshd_config.d/*.conf\n\n#Port 22\n#ListenAddress 0.0.0.0\nPermitRootLogin prohibit-password\nPasswordAuthentication yes\nSubsystem sftp /usr/libexec/openssh/sftp-server', '600') }),
       'yum.repos.d': d({
         'rocky.repo': f('[baseos]\nname=Rocky Linux $releasever - BaseOS\nmirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=$basearch&repo=BaseOS-$releasever$rltype\ngpgcheck=1\nenabled=1\n\n[appstream]\nname=Rocky Linux $releasever - AppStream\nmirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=$basearch&repo=AppStream-$releasever$rltype\ngpgcheck=1\nenabled=1'),
-        'rocky-extras.repo': f('[extras]\nname=Rocky Linux $releasever - Extras\ngpgcheck=1\nenabled=1'),
+        'rocky-extras.repo': f('[extras]\nname=Rocky Linux $releasever - Extras\nmirrorlist=https://mirrors.rockylinux.org/mirrorlist?arch=$basearch&repo=extras-$releasever$rltype\ngpgcheck=1\nenabled=1'),
       }),
       NetworkManager: d({ 'system-connections': d({
         'ens18.nmconnection': f('[connection]\nid=ens18\ntype=ethernet\ninterface-name=ens18\n\n[ipv4]\naddress1=192.168.10.50/24,192.168.10.1\ndns=8.8.8.8;\nmethod=manual\n\n[ipv6]\nmethod=disabled', '600'),

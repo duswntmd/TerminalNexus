@@ -53,7 +53,7 @@ export const PATHS = [
   {
     slug: 'incident-ready',
     title: '장애 대응 실전 준비',
-    desc: '장애 대응 실전 모드(/incident)의 18가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
+    desc: '장애 대응 실전 모드(/incident)의 19가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
     level: '실무',
     steps: [
       ['learn', 'incident-response-report', '연락을 받았을 때의 순서와 보고서 양식부터'],
@@ -75,6 +75,7 @@ export const PATHS = [
       ['learn', 'linux-dns-resolv-conf', '이름 풀이 순서와 resolv.conf (실전 dns)'],
       ['drill', 'closed-network-dns', '폐쇄망 DNS 를 nmcli 로'],
       ['drill', 'closed-network-chrony', '폐쇄망 시간 맞추기 (실전 ntp)'],
+      ['drill', 'local-repo-iso', 'ISO 로 로컬 저장소 만들기 (실전 repo)'],
       ['learn', 'load-average-vmstat', '느릴 때 load 와 vmstat 읽기'],
       ['drill', 'slow-server-triage', '부하를 건 범인 잡기 (실전 slow)'],
       ['drill', 'swap-file', 'swap 만들고 fstab 에 남기기 (실전 oom)'],

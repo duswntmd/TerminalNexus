@@ -36,6 +36,25 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    repo: {
+      up: () => {
+        const d = getNode('/etc/yum.repos.d');
+        S.incidentRepo = JSON.stringify({ files: d ? d.children : {}, off: S.repoOff || [], had: S.installed.includes('tcpdump') });
+        if (S.installed.includes('tcpdump')) sh('dnf remove -y tcpdump');
+        S.offline = true;
+        log('dnf[2210]', "Curl error (6): Couldn't resolve host name for https://mirrors.rockylinux.org/mirrorlist?arch=x86_64&repo=BaseOS-9 [Could not resolve host: mirrors.rockylinux.org]");
+      },
+      down: () => {
+        S.offline = false;
+        if (S.incidentRepo) {
+          const o = JSON.parse(S.incidentRepo); const d = getNode('/etc/yum.repos.d');
+          if (d) d.children = o.files; S.repoOff = o.off;
+          if (!o.had && S.installed.includes('tcpdump')) sh('dnf remove -y tcpdump');
+          delete S.incidentRepo;
+        }
+        if ((S.mounts || []).some((m) => m.target === '/mnt/iso')) sh('umount /mnt/iso');
+      },
+    },
     port: {
       up: () => {
         sh('dnf install -y nginx httpd', 'systemctl disable --now nginx httpd', 'systemctl reset-failed');
@@ -322,6 +341,12 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'repo') {
+      if (!S.installed.includes('tcpdump')) return { ok: false, why: 'tcpdump 가 아직 설치되지 않았어요 (rpm -q tcpdump).' };
+      runLine('dnf repolist');
+      if (S.last) return { ok: false, why: 'tcpdump 는 깔렸지만 dnf repolist 가 아직 에러를 내요. 인터넷 저장소를 꺼 두지 않으면 다음 작업자도 같은 에러를 봅니다.' };
+      return { ok: true, note: 'mount 는 재부팅하면 풀립니다. 이 서버에서 계속 DVD 저장소를 쓸 거면 fstab 에 /dev/sr0 /mnt/iso iso9660 ro,nofail 0 0 을 넣고, 여러 대라면 한 대에 사내 미러(createrepo_c + httpd)를 두는 편이 낫습니다. DVD 에 없는 패키지(EPEL 등)는 인터넷 되는 PC 에서 dnf download --resolve 로 받아 옮깁니다.' };
+    }
     if (name === 'port') {
       const ng = S.services.nginx; const ht = S.services.httpd;
       if (!ng?.active) return { ok: false, why: 'nginx 가 아직 떠 있지 않아요.' };
@@ -550,6 +575,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }
