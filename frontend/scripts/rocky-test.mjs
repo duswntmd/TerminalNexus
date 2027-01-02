@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 12, '상황 12개');
+  check(ok(s, 'incident list').split('\n').length === 13, '상황 13개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -797,6 +797,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    perm: ['chown -R shop:shop /var/log/shopapi /var/lib/shopapi', 'systemctl restart shopapi'],
     cron: ["sed -i 's/\\r$//' /opt/backup/backup.sh", '/opt/backup/backup.sh'],
     oom: ["sed -i 's/^#\\/dev\\/mapper\\/rl-swap/\\/dev\\/mapper\\/rl-swap/' /etc/fstab", 'swapon -a', 'systemctl restart reportd'],
   };
@@ -851,6 +852,26 @@ for (const d of DRILLS) {
   ok(s, 'incident giveup');
   check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
 }
+// ---------- 실전: 서비스 계정 파일 주인 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start perm');
+  check(/Permission denied/.test(ok(s, 'journalctl -u shopapi')), '권한 오류 로그');
+  check(/root\s+root.*app\.log$/m.test(ok(s, 'ls -l /var/log/shopapi')), 'root 소유 로그 파일');
+  ok(s, 'chmod 666 /var/log/shopapi/app.log'); ok(s, 'chmod 777 /var/lib/shopapi/cache'); ok(s, 'systemctl restart shopapi');
+  check(ok(s, 'systemctl is-active shopapi') === 'active', '누구나 쓰게 열면 뜨기는 함');
+  bad(s, 'incident check', /누구나 쓸 수 있게/, '777 은 해결 아님');
+  ok(s, 'chmod 644 /var/log/shopapi/app.log'); ok(s, 'chmod 755 /var/lib/shopapi/cache');
+  ok(s, "sed -i 's/^User=shop/User=root/' /etc/systemd/system/shopapi.service"); ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart shopapi');
+  bad(s, 'incident check', /root 로 돌리게/, 'User=root 는 해결 아님');
+  ok(s, "sed -i 's/^User=root/User=shop/' /etc/systemd/system/shopapi.service"); ok(s, 'systemctl daemon-reload');
+  ok(s, 'chown -R shop:shop /var/log/shopapi /var/lib/shopapi');
+  check(/shop\s+shop.*index\.bin/.test(ok(s, 'ls -l /var/lib/shopapi/cache')), 'chown -R 이 안쪽까지');
+  ok(s, 'systemctl restart shopapi');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '주인 바꾸면 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'id shop', /no such user/, '치우면 shop 계정 삭제');
+}
 // ---------- 윈도 줄 끝(CRLF) ----------
 {
   const s = sh(); ok(s, 'sudo -i');
@@ -899,7 +920,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

@@ -159,6 +159,21 @@ const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  perm: {
+    title: 'root 로 한 번 돌린 뒤 서비스가 안 뜸',
+    ticket: [
+      '[장애 접수] 개발팀',
+      '"어젯밤 배포 담당자가 급해서 서버에서 shopapi 를 root 로 직접 한 번 실행해 보고 갔대요. 오늘 아침 서비스를 재시작했더니 안 올라옵니다. 코드는 안 바꿨어요."',
+      '대상 서버: 지금 접속한 서버 (shopapi 서비스, 실행 계정 shop)',
+    ],
+    hints: [
+      '왜 안 뜨는지 봅니다: systemctl status shopapi, journalctl -u shopapi -n 20 (Permission denied 가 어느 파일인지)',
+      '그 파일과 폴더의 주인을 봅니다: ls -l /var/log/shopapi, ls -ld /var/lib/shopapi/cache. 서비스 계정은 grep User /etc/systemd/system/shopapi.service',
+      'root 로 실행하면서 root 소유로 생긴 파일을 돌려줍니다: chown -R shop:shop /var/log/shopapi /var/lib/shopapi, 그다음 systemctl restart shopapi',
+    ],
+    drill: 'systemd-unit-create',
+    report: { cause: '배포 담당자가 shopapi 를 root 로 직접 실행하면서 로그 파일과 캐시 폴더가 root 소유로 만들어져, 서비스 계정(shop)이 쓰지 못해 시작 실패', prevent: '수동 시험은 sudo -u shop 으로 실행, 배포 절차에 파일 소유자 확인 추가, 777 같은 권한 완화 금지' },
+  },
   cron: {
     title: '새벽 백업이 사흘째 안 생김',
     ticket: [
@@ -198,7 +213,7 @@ export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(
 /** 안내 화면용 공개 정보 */
 export const INCIDENT_LIST = Object.entries(SCENARIOS).map(([key, v]) => ({ key, title: v.title, ticket: v.ticket, hints: v.hints, drill: v.drill }));
 
-export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns, mkdirp }) {
+export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns, mkdirp, addUser = () => {}, delUser = () => {}, now = () => new Date().toString() }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const cur = () => S.incident || null;
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${s % 60}초`; };
@@ -222,10 +237,34 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    perm: {
+      up: () => {
+        const f = (content, mode, owner) => ({ type: 'file', content, mode, owner, mtime: now() });
+        const d = (children, mode, owner) => ({ type: 'dir', children, mode, owner, mtime: now() });
+        addUser({ name: 'shop', uid: 985, gid: 985, home: '/opt/shopapi', shell: '/sbin/nologin', groups: ['shop'] });
+        mkdirp(['opt']).children.shopapi = d({ bin: d({ shopapi: f('#!/bin/bash\n# 쇼핑 API (연습용)\nexec java -jar /opt/shopapi/shopapi.jar', '755', 'root') }, '755', 'root'), 'shopapi.jar': f('(jar, 연습용)', '644', 'root') }, '755', 'root');
+        mkdirp(['var', 'log']).children.shopapi = d({
+          'app.log': f('2027-01-01 23:41:07 INFO  Started ShopApi in 4.2 seconds (run by root)', '644', 'root'),
+          'app.log.1': f('2026-12-31 09:00:02 INFO  Started ShopApi in 4.0 seconds', '644', 'shop'),
+        }, '755', 'shop');
+        mkdirp(['var', 'lib']).children.shopapi = d({ cache: d({ 'index.bin': f('(캐시, 연습용)', '644', 'root') }, '755', 'root') }, '755', 'shop');
+        const unit = ['[Unit]', 'Description=Shop API', 'After=network.target', '', '[Service]', 'User=shop', 'ExecStart=/opt/shopapi/bin/shopapi', 'Restart=on-failure', '', '[Install]', 'WantedBy=multi-user.target', ''].join('\n');
+        mkdirp(['etc', 'systemd', 'system']).children['shopapi.service'] = f(unit, '644', 'root');
+        S.services.shopapi = { active: false, enabled: true, custom: true, pkg: 'systemd', src: unit, desc: 'Shop API', exec: '/opt/shopapi/bin/shopapi', user: 'shop', failCode: '1/FAILURE', failed: true, writes: ['/var/log/shopapi/app.log', '/var/lib/shopapi/cache'] };
+        log('shopapi[4122]', 'Exception in thread "main" java.io.FileNotFoundException: /var/log/shopapi/app.log (Permission denied)');
+        log('systemd[1]', 'shopapi.service: Main process exited, code=exited, status=1/FAILURE');
+        log('systemd[1]', "shopapi.service: Failed with result 'exit-code'.");
+      },
+      down: () => {
+        delete S.services.shopapi;
+        [['/opt', 'shopapi'], ['/var/log', 'shopapi'], ['/var/lib', 'shopapi'], ['/etc/systemd/system', 'shopapi.service']].forEach(([p, k]) => { const n = getNode(p); if (n?.children?.[k]) delete n.children[k]; });
+        delUser('shop');
+      },
+    },
     cron: {
       up: () => {
         const CRON = '30 2 * * * /opt/backup/backup.sh >> /var/log/backup.log 2>&1';
-        const f = (content, mode = '644') => ({ type: 'file', content, mode, owner: 'root', mtime: new Date().toString() });
+        const f = (content, mode = '644') => ({ type: 'file', content, mode, owner: 'root', mtime: now() });
         mkdirp(['opt', 'backup']).children['backup.sh'] = f(['#!/bin/bash', '# 매일 백업 (연습용, 협력사 수정본)', 'mkdir -p /backup', 'touch /backup/db-$(date +%F).sql.gz', 'echo "backup done $(date +%F)"', ''].join('\r\n'), '755');
         if (!S.crontabs) S.crontabs = {};
         S.incidentCron = S.crontabs.root ?? null;
@@ -250,7 +289,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
     },
     oom: {
       up: () => {
-        mkdirp(['opt', 'report', 'bin']).children.reportd = { type: 'file', content: '#!/bin/bash\n# 보고서 배치 (연습용)', mode: '755', owner: 'root', mtime: new Date().toString() };
+        mkdirp(['opt', 'report', 'bin']).children.reportd = { type: 'file', content: '#!/bin/bash\n# 보고서 배치 (연습용)', mode: '755', owner: 'root', mtime: now() };
         S.services.reportd = { active: false, enabled: true, pkg: 'bash', desc: 'Nightly Report Batch', pid: 3821, user: 'root', exec: '/opt/report/bin/reportd --heap 3g', failCode: '9/KILL', failResult: 'oom-kill', failed: true };
         const n = getNode('/etc/fstab'); S.incidentFstab = n.content; n.content = n.content.replace(/^(\/dev\/mapper\/rl-swap\s)/m, '#$1');
         S.noPartSwap = true; S.swaps = [];
@@ -382,6 +421,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'perm') {
+      const s = S.services.shopapi;
+      if (!s) return { ok: false, why: 'shopapi 서비스가 사라졌어요.' };
+      if (s.user !== 'shop') return { ok: false, why: 'shopapi 를 root 로 돌리게 바꾸면 뜨긴 하지만, 앱에 구멍이 생기면 서버 전체가 넘어갑니다. User=shop 으로 두고 파일 주인을 고치세요.' };
+      const loose = ['/var/log/shopapi', '/var/log/shopapi/app.log', '/var/lib/shopapi/cache'].find((p) => { const n = getNode(p); return n && +String(n.mode).slice(-1) & 2; });
+      if (loose) return { ok: false, why: `${loose} 를 누구나 쓸 수 있게(777/666) 열었어요. 증상은 사라지지만 보안 점검에서 지적됩니다. 권한은 되돌리고 주인을 shop 으로 바꾸세요.` };
+      if (!s.active) return { ok: false, why: 'shopapi 가 아직 안 떠 있어요. 고친 뒤 systemctl restart shopapi' };
+      return { ok: true, note: '서비스 계정으로 도는 앱을 시험할 때는 sudo -u shop /opt/shopapi/bin/shopapi 처럼 같은 계정으로 실행하세요. root 로 한 번 돌리면 그때 생긴 로그·캐시·PID 파일이 root 소유로 남아 다음 정상 기동을 막습니다.' };
     }
     if (name === 'cron') {
       if (!/^\S+(\s+\S+){4}\s+\/opt\/backup\/backup\.sh/m.test(S.crontabs?.root || '')) return { ok: false, why: 'root 의 crontab 에서 백업 줄이 사라졌어요. 스크립트를 고쳐야지 일정을 지우면 안 됩니다.' };
@@ -540,6 +588,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

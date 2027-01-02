@@ -1,6 +1,6 @@
 // 설정 검사 명령: visudo -c, firewall-cmd --check-config, systemd-analyze verify
 // 고친 설정을 적용하기 전에 문법만 읽어 보는 명령들. 실제와 같은 출력과 종료 코드를 낸다.
-export function installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser }) {
+export function installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser, now = () => new Date().toString() }) {
   const split = (p) => p.split('/').filter(Boolean);
   const fileAt = (p) => { const n = getNode(split(p)); return n && n.type === 'file' ? n : null; };
 
@@ -161,7 +161,7 @@ export function installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo
       if (!isRoot() && n.owner !== curUser()) { err.push(`${name}: Failed to open temporary output file: Permission denied`); return; }
       const lf = (n.content || '').replace(/\r(\n|$)/g, '$1');
       n.content = toUnix ? lf : lf.replace(/\n/g, '\r\n');
-      n.mtime = new Date().toString();
+      n.mtime = now();
       err.push(`${name}: converting file ${p} to ${toUnix ? 'Unix' : 'DOS'} format...`);
     });
     return { out, err, code: err.some((l) => /No such|Skipping|Failed/.test(l)) ? 2 : 0 };

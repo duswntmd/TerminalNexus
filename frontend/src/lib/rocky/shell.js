@@ -732,12 +732,13 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     return { out: [], err, code: err.length ? 1 : 0 };
   };
   C.chown = (a) => {
-    const [, rest] = flagsOf(a); if (rest.length < 2) return E('chown: missing operand');
+    const [fl, rest] = flagsOf(a); if (rest.length < 2) return E('chown: missing operand');
     if (!isRoot()) return E(`chown: changing ownership of '${rest[1]}': Operation not permitted`);
     const owner = rest[0].split(/[:.]/)[0];
     if (owner && !userInfo(owner)) return E(`chown: invalid user: '${rest[0]}'`);
     const err = [];
-    rest.slice(1).forEach((p) => { const n = getNode(resolve(p)); if (!n) err.push(`chown: cannot access '${p}': No such file or directory`); else if (owner) n.owner = owner; });
+    const set = (n) => { if (owner) n.owner = owner; if (fl.has('R') && n.type === 'dir') Object.values(n.children || {}).forEach(set); };
+    rest.slice(1).forEach((p) => { const n = getNode(resolve(p)); if (!n) err.push(`chown: cannot access '${p}': No such file or directory`); else set(n); });
     return { out: [], err, code: err.length ? 1 : 0 };
   };
   C.stat = (a) => {
@@ -952,6 +953,12 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     return 'ok';
   }
   // 직접 만든 서비스 시작: 실제 systemd 처럼 Type=simple 은 시작 명령이 성공으로 끝나고, 실패는 status 에서 보인다
+  const writableAs = (nd, user) => {
+    if (user === 'root') return true;
+    const u = userInfo(user); const m = String(nd.mode).slice(-3);
+    const bit = nd.owner === user ? m[0] : u && u.groups.includes(nd.group || nd.owner) ? m[1] : m[2];
+    return !!(+bit & 2);
+  };
   function startCustom(n, s) {
     const exe = (s.exec.replace(/^[-@+!:]+/, '').split(/\s+/)[0]) || '';
     const fail = (code, msg) => { s.active = false; s.failCode = code; log(`${n}.service`.replace('.service', '[' + (3000 + (Date.now() % 900)) + ']'), msg); log('systemd[1]', `${n}.service: Main process exited, code=exited, status=${code}`); log('systemd[1]', `${n}.service: Failed with result 'exit-code'.`); };
@@ -962,6 +969,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     const node = getNode(resolve(exe));
     if (!node || node.type !== 'file') { fail('203/EXEC', `${n}.service: Failed to locate executable ${exe}: No such file or directory`); return null; }
     if (!/x/.test(modeStr(node).slice(1, 10))) { fail('203/EXEC', `${n}.service: Failed to execute ${exe}: Permission denied`); return null; }
+    // 앱이 쓰는 파일·폴더(s.writes)를 서비스 계정이 쓸 수 있어야 뜬다
+    const denied = (s.writes || []).find((p) => { const nd = getNode(resolve(p)); return nd && !writableAs(nd, s.user); });
+    if (denied) { fail('1/FAILURE', `Exception in thread "main" java.io.FileNotFoundException: ${denied} (Permission denied)`); return null; }
     s.active = true; s.failCode = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000);
     return null;
   }
@@ -1369,8 +1379,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
-  ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user }));
-  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns, mkdirp });
+  ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user, now }));
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns, mkdirp,
+    addUser: (u) => { if (!userInfo(u.name)) S.users.push(u); syncPasswd(); }, delUser: (name) => { S.users = S.users.filter((u) => u.name !== name); syncPasswd(); }, now });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
