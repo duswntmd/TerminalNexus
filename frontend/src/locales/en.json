@@ -4542,6 +4542,10 @@
     "level_1": "Beginner",
     "level_2": "Intermediate",
     "level_3": "Advanced",
-    "path": "Prep path (learn and drill)"
+    "path": "Prep path (learn and drill)",
+    "filter_all": "All",
+    "filter_todo": "Unsolved",
+    "filter_label": "Filter by level",
+    "filter_empty": "All solved. Try the mock exam against the clock."
   }
 }

@@ -21,7 +21,12 @@ const IncidentPage = () => {
     window.addEventListener(CHANGE_EVENT, re); window.addEventListener('tn-learn-merged', re);
     return () => { window.removeEventListener(CHANGE_EVENT, re); window.removeEventListener('tn-learn-merged', re); };
   }, []);
+  const [filter, setFilter] = useState('all');
   const solved = INCIDENT_LIST.filter((x) => rec[x.key]).length;
+  // 쉬운 것부터. 필터: all | 1 | 2 | 3 | todo(안 푼 것)
+  const shown = [...INCIDENT_LIST].sort((a, b) => a.level - b.level)
+    .filter((x) => filter === 'all' || (filter === 'todo' ? !rec[x.key] : x.level === +filter));
+  const FILTERS = [['all', t('incident.filter_all')], ['1', t('incident.level_1')], ['2', t('incident.level_2')], ['3', t('incident.level_3')], ['todo', t('incident.filter_todo')]];
   return (
     <div className="ic-page">
       <Helmet>
@@ -47,8 +52,16 @@ const IncidentPage = () => {
         </div>
         {rec.exam && <p className="ic-exam-rec">{t('incident.exam_rec', { time: fmt(rec.exam.ms), hints: rec.exam.hints, n: rec.exam.n })}</p>}
       </header>
+      <div className="ic-filter" role="group" aria-label={t('incident.filter_label')}>
+        {FILTERS.map(([k, label]) => (
+          <button key={k} type="button" className={filter === k ? 'on' : ''} aria-pressed={filter === k} onClick={() => setFilter(k)}>
+            {label} <span className="ic-filter-n">{k === 'all' ? INCIDENT_LIST.length : k === 'todo' ? INCIDENT_LIST.length - solved : INCIDENT_LIST.filter((x) => x.level === +k).length}</span>
+          </button>
+        ))}
+      </div>
+      {!shown.length && <p className="ic-empty">{t('incident.filter_empty')}</p>}
       <ul className="ic-list">
-        {INCIDENT_LIST.map((x) => {
+        {shown.map((x) => {
           const r = rec[x.key];
           return (
             <li key={x.key} className={r ? 'ic-card done' : 'ic-card'}>
