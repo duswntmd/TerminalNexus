@@ -330,7 +330,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (+(s.nofile || 0) < 65535) return { ok: false, why: '파일에는 적었지만 systemd 가 아직 모릅니다. systemctl daemon-reload 를 하세요.' };
       if (!s.active) return { ok: false, why: '한도는 바뀌었지만 gateway 가 아직 멈춰 있어요. systemctl restart gateway' };
       const viaDrop = Object.values(dir?.children || {}).some((x) => /LimitNOFILE/.test(x.content || ''));
-      return { ok: true, note: `${viaDrop ? '' : '원본 unit 을 직접 고쳤네요. 패키지가 설치한 unit(/usr/lib/systemd/system)은 업데이트 때 덮어써지니, 바꿀 때는 drop-in(systemctl edit)을 쓰는 습관을 들이세요. '}limits.conf 는 ssh 로 로그인한 세션(ulimit -n)에만 먹습니다. 서비스가 실제로 받은 한도는 systemctl show -p LimitNOFILE,LimitNOFILESoft 로 확인하세요.` };
+      return { ok: true, note: `${viaDrop ? '' : '원본 unit 을 직접 고쳤네요. 패키지가 설치한 unit(/usr/lib/systemd/system)은 업데이트 때 덮어써지니, 바꿀 때는 drop-in(systemctl edit)을 쓰는 습관을 들이세요. '}limits.conf 는 ssh 로 로그인한 세션(ulimit -n)에만 먹습니다. 서비스가 실제로 받은 한도는 cat /proc/$(pidof gateway)/limits 로, 지금 연 개수는 ls /proc/$(pidof gateway)/fd | wc -l 로 확인하세요.` };
     }
     if (name === 'lvm') {
       const lv = S.lvm?.vgs?.datavg?.lvs?.data;

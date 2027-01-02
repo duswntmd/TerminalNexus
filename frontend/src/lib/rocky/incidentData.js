@@ -191,7 +191,7 @@ export const SCENARIOS = {
       '대상 서버: 지금 접속한 서버 (gateway 서비스, 실행 계정 gw)',
     ],
     hints: [
-      'journalctl -u gateway -n 20 으로 오류를 보고, 서비스가 실제로 받은 한도를 봅니다: systemctl show gateway -p LimitNOFILE,LimitNOFILESoft (앱이 보통 부딪히는 건 soft 값 1024)',
+      'journalctl -u gateway -n 20 으로 오류를 보고, 서비스가 실제로 받은 한도를 봅니다: systemctl show gateway -p LimitNOFILE,LimitNOFILESoft (앱이 보통 부딪히는 건 soft 값 1024). 떠 있는 프로세스는 cat /proc/$(pidof gateway)/limits',
       'limits.conf 는 로그인(PAM) 세션에만 적용되고 systemd 서비스에는 먹지 않습니다. 서비스 한도는 unit 의 LimitNOFILE 로 정하고, 원본 unit 대신 drop-in(systemctl edit)으로 덧붙입니다',
       "mkdir -p /etc/systemd/system/gateway.service.d, printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf, systemctl daemon-reload, systemctl restart gateway, 그리고 systemctl show gateway -p LimitNOFILE",
     ],
