@@ -179,7 +179,7 @@ export const SCENARIOS = {
       '(13: Permission denied) 인데 파일이 아니라 네트워크 연결이면 SELinux 를 의심합니다: ausearch -m avc -ts recent, 또는 ausearch -m avc | audit2why. name_connect 거부가 보입니다',
       'SELinux 는 끄지 않습니다: setsebool -P httpd_can_network_connect on (-P 가 있어야 재부팅 뒤에도 유지), getsebool httpd_can_network_connect, curl -I localhost',
     ],
-    drill: 'selinux-web-403',
+    drill: 'nginx-reverse-proxy-selinux',
     report: { cause: 'SELinux 정책상 nginx(httpd_t)가 8080(http_cache_port_t)으로 나가는 연결이 막혀(name_connect 거부) upstream 연결이 13: Permission denied 로 실패, 502 응답', prevent: 'setsebool -P httpd_can_network_connect on 으로 허용(영구). 리버스 프록시 구성 절차서에 SELinux boolean 확인 항목 추가, setenforce 0 같은 우회는 금지' },
   },
   sshkey: {

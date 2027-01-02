@@ -69,6 +69,7 @@ export const PATHS = [
       ['drill', 'sudoers-limited-command', '필요한 명령만 sudo 허용 (실전 sudo)'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
       ['drill', 'selinux-web-403', '웹 폴더를 옮긴 뒤 403 (실전 web)'],
+      ['drill', 'nginx-reverse-proxy-selinux', 'nginx 프록시 502 와 SELinux boolean (실전 proxy)'],
       ['drill', 'httpd-config-typo', '설정 오타로 서비스가 안 뜰 때 (실전 conf)'],
       ['drill', 'systemd-unit-create', '서비스 계정과 unit 파일 (실전 perm)'],
       ['drill', 'account-lock-policy', '잠긴 계정 풀기 (실전 lock)'],
