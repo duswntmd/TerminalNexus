@@ -179,7 +179,7 @@ export const SCENARIOS = {
       'limits.conf 는 로그인(PAM) 세션에만 적용되고 systemd 서비스에는 먹지 않습니다. 서비스 한도는 unit 의 LimitNOFILE 로 정하고, 원본 unit 대신 drop-in(systemctl edit)으로 덧붙입니다',
       "mkdir -p /etc/systemd/system/gateway.service.d, printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf, systemctl daemon-reload, systemctl restart gateway, 그리고 systemctl show gateway -p LimitNOFILE",
     ],
-    drill: 'systemd-unit-create',
+    drill: 'systemd-limit-dropin',
     report: { cause: 'gateway 서비스의 열린 파일 한도가 systemd 기본값(soft 1024)이라 접속이 몰리면 Too many open files 로 종료. limits.conf 변경은 systemd 서비스에 적용되지 않아 효과 없었음', prevent: 'drop-in(override.conf)으로 LimitNOFILE=65535 적용, 서비스 한도 변경은 systemctl show 로 확인하는 절차 추가, 열린 파일 수 모니터링' },
   },
   lvm: {

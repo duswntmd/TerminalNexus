@@ -63,6 +63,7 @@ export const PATHS = [
       ['drill', 'disk-full-deleted-file', '지웠는데 안 줄어드는 공간 (실전 disk)'],
       ['learn', 'lvm-extend-guide', 'LVM 늘리는 순서: 새 디스크와 VMware 디스크 키우기'],
       ['drill', 'lvm-add-extend', '새 디스크로 LV 늘리기 (실전 lvm)'],
+      ['drill', 'systemd-limit-dropin', '서비스 열린 파일 한도 (실전 nofile)'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],
       ['drill', 'selinux-web-403', '웹 폴더를 옮긴 뒤 403 (실전 web)'],
       ['drill', 'httpd-config-typo', '설정 오타로 서비스가 안 뜰 때 (실전 conf)'],
