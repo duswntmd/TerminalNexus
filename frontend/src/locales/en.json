@@ -741,7 +741,8 @@
     "practice_dr_tag": "Drill",
     "today_cmd": "Command of the day",
     "today_all": "All commands",
-    "today_more": "More about {{name}}"
+    "today_more": "More about {{name}}",
+    "incident_desc": "Take one incident with no step guide and fix it yourself: full disk, unreachable service, SELinux 403, locked account, broken fstab and more. The shell checks the real state to confirm the fix."
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",

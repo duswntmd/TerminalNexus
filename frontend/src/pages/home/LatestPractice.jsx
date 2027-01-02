@@ -56,6 +56,13 @@ const LatestPractice = () => {
             </li>
           ))}
         </ul>
+        <div className="hm-incident">
+          <div>
+            <b>{t('drill.incident_title')}</b>
+            <span>{t('home.incident_desc')}</span>
+          </div>
+          <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')}</Link>
+        </div>
       </div>
     </section>
   );
