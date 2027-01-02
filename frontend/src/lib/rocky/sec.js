@@ -292,6 +292,24 @@ export function installSec(ctx) {
   };
 
   const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  // 비밀번호 나이 만료: chage 로 정한 마지막 변경일 + 최대일이 지났거나 -d 0 으로 강제된 계정
+  const pwExpired = (name) => {
+    const g = S.aging?.[name]; if (!g) return null;
+    if (g.last === 'password must be changed') return 'root enforced';
+    if (g.expire && g.expire !== 'never' && new Date(g.expire) < new Date()) return 'account';
+    if (+g.max < 0 || +g.max >= 99999) return null;
+    const d = new Date(g.last); d.setDate(d.getDate() + +g.max);
+    return d < new Date() ? 'password aged' : null;
+  };
+  ctx.pwExpired = pwExpired;
+  const origSu = C.su;
+  C.su = (a, stdin) => {
+    const target = a.filter((x) => x !== '-' && x !== '-l' && x !== '--login')[0] || 'root';
+    const why = target !== 'root' && pwExpired(target);
+    if (why === 'account') return E(['Your account has expired; please contact your system administrator.', 'su: User account has expired'], 1);
+    if (why) return E([`You are required to change your password immediately (${why})`, `Changing password for ${target}.`, 'su: Authentication token is no longer valid; new one required', '(체험판: 새 비밀번호를 묻는 단계에서 멈춘 것과 같습니다. 사람 계정은 passwd, 서비스 계정은 chage 로 만료 정책을 봅니다)'], 1);
+    return origSu(a, stdin);
+  };
   C.chage = (a) => {
     const name = a.filter((x, i) => !x.startsWith('-') && !/^-[mMWIE]$/.test(a[i - 1] || '')).pop();
     if (!name) return E('Usage: chage [options] LOGIN  (-l 조회, -M 최대일, -m 최소일, -W 경고일, -E 만료일, -d 0 다음 로그인 때 변경)');
@@ -301,7 +319,7 @@ export function installSec(ctx) {
     const g = S.aging[name] ||= { last: 'Oct 28, 2026', max: def('PASS_MAX_DAYS', '99999'), min: def('PASS_MIN_DAYS', '0'), warn: def('PASS_WARN_AGE', '7'), inactive: '-1', expire: 'never' };
     if (a.includes('-l')) {
       if (!isRoot() && name !== ctx.curUser()) return E('chage: Permission denied.');
-      const exp = g.last === 'password must be changed' || +g.max >= 99999 ? (g.last === 'password must be changed' ? 'password must be changed' : 'never') : (() => { const d = new Date(g.last); d.setDate(d.getDate() + +g.max); return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }); })();
+      const exp = g.last === 'password must be changed' || +g.max >= 99999 || +g.max < 0 ? (g.last === 'password must be changed' ? 'password must be changed' : 'never') : (() => { const d = new Date(g.last); d.setDate(d.getDate() + +g.max); return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }); })();
       return R([
         `Last password change\t\t\t\t\t: ${g.last}`, `Password expires\t\t\t\t\t: ${exp}`, `Password inactive\t\t\t\t\t: ${g.inactive === '-1' ? 'never' : g.inactive}`,
         `Account expires\t\t\t\t\t\t: ${g.expire}`, `Minimum number of days between password change\t\t: ${g.min}`,

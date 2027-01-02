@@ -37,6 +37,33 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    expire: {
+      up: () => {
+        const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
+        addUser({ name: 'batch', uid: 983, gid: 983, home: '/home/batch', shell: '/bin/bash', groups: ['batch'] });
+        const h = mkdirp(['home', 'batch']); h.owner = 'batch'; h.mode = '700';
+        const b = mkdirp(['home', 'batch', 'bin']); b.owner = 'batch';
+        b.children['daily_report.sh'] = f('#!/bin/bash\n# 정산 리포트: 전날 거래를 모아 /data/report 에 CSV 로 만든다\n/opt/settle/bin/report --date yesterday --out /data/report\n', '750', 'batch');
+        S.crontabs = S.crontabs || {};
+        S.crontabs.batch = '# 정산 리포트 (매일 02:00)\n0 2 * * * /home/batch/bin/daily_report.sh >> /home/batch/report.log 2>&1';
+        const defs = getNode('/etc/login.defs');
+        if (defs) { S.incidentDefs = defs.content; defs.content = defs.content.replace(/^PASS_MAX_DAYS\s+\d+/m, 'PASS_MAX_DAYS\t90').replace(/^PASS_MIN_DAYS\s+\d+/m, 'PASS_MIN_DAYS\t1'); }
+        const last = new Date(Date.now() - 91 * 86400000).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+        S.aging = S.aging || {};
+        S.aging.batch = { last, max: '90', min: '1', warn: '7', inactive: '-1', expire: 'never' };
+        const logDir = mkdirp(['var', 'log']);
+        const stamp = (h2) => `${new Date(Date.now() - 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${h2}`;
+        const add = (name, lines) => { const n = logDir.children[name] || (logDir.children[name] = f('', '600')); n.content = `${(n.content || '').replace(/\n*$/, '')}${n.content ? '\n' : ''}${lines.join('\n')}`; };
+        add('cron', [`${stamp('01:01:01')} ${S.hostname} CROND[20311]: (root) CMD (run-parts /etc/cron.hourly)`, `${stamp('02:00:01')} ${S.hostname} crond[20402]: (batch) PAM ERROR (Authentication token is no longer valid; new one required)`, `${stamp('02:00:01')} ${S.hostname} crond[20402]: (batch) FAILED to authorize user with PAM (Authentication token is no longer valid; new one required)`]);
+        add('secure', [`${stamp('02:00:01')} ${S.hostname} crond[20402]: pam_unix(crond:account): expired password for user batch (password aged)`]);
+      },
+      down: () => {
+        delete S.crontabs?.batch; delete S.aging?.batch;
+        const defs = getNode('/etc/login.defs'); if (defs && S.incidentDefs != null) defs.content = S.incidentDefs; delete S.incidentDefs;
+        const home = getNode('/home'); if (home?.children?.batch) delete home.children.batch;
+        delUser('batch');
+      },
+    },
     inode: {
       up: () => {
         const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
@@ -439,6 +466,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'expire') {
+      if (!S.crontabs?.batch || !/daily_report/.test(S.crontabs.batch)) return { ok: false, why: 'batch 의 crontab 이 없어졌어요. 배치는 그대로 두고 계정 만료만 풀어야 합니다.' };
+      if (!/^PASS_MAX_DAYS\s+90\b/m.test(getNode('/etc/login.defs')?.content || '')) return { ok: false, why: '/etc/login.defs 의 PASS_MAX_DAYS 를 바꿔 전체 정책을 풀었어요. 사람 계정은 90일 정책을 지키고 서비스 계정만 예외로 둡니다. 되돌리세요: PASS_MAX_DAYS 90' };
+      const chk = runLine('chage -l batch').lines.map(plain).join('\n');
+      const expTxt = (chk.match(/Password expires\s*:\s*(.+)/) || [])[1] || '';
+      if (/password must be changed/.test(chk) || (expTxt !== 'never' && new Date(expTxt) < new Date())) return { ok: false, why: '아직 만료 상태예요. chage -l batch 로 Password expires 를 보세요.' };
+      if (!/Password expires\s*:\s*never/.test(chk)) return { ok: false, why: '지금은 풀렸지만 만료일이 정해져 있어 다시 멈춥니다(chage -l batch 의 Password expires). 사람이 로그인하지 않는 서비스 계정은 chage -M 99999 batch 로 만료에서 뺍니다.' };
+      return { ok: true, note: 'cron 이 안 돌면 스크립트보다 /var/log/cron 부터 봅니다. PAM ERROR 는 계정 문제(만료·잠김·access.conf), "ORPHAN" 은 없는 계정, 아무 줄도 없으면 crond 가 죽었거나 시간 표기가 틀린 것입니다. 점검 기준의 "비밀번호 최대 사용 기간" 은 사람 계정 대상이고, 서비스 계정은 로그인을 막고(/sbin/nologin, passwd -l) 만료는 빼는 것이 보통입니다. 예외는 사유와 함께 보고서에 남깁니다.' };
+    }
     if (name === 'inode') {
       const df = runLine('df -i /').lines.map(plain).join('\n');
       const use = +((df.match(/(\d+)% \/$/m) || [])[1] || 100);
@@ -715,6 +751,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|inode|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|proxy|inode|expire|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

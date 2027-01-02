@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 23, '상황 23개');
+  check(ok(s, 'incident list').split('\n').length === 24, '상황 24개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
     proxy: ['setsebool -P httpd_can_network_connect on'],
+    expire: ['chage -M 99999 batch'],
     inode: ['find /var/spool/notifier/queue -type f -mtime +7 -delete', 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean'],
     sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
     journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
@@ -984,6 +985,27 @@ for (const d of DRILLS) {
   ok(s, 'incident start inode'); ok(s, 'rm -rf /var/spool/notifier/queue');
   bad(s, 'incident check', /큐 폴더/, '큐 폴더째 지우면 해결 아님');
   ok(s, 'incident giveup');
+}
+// ---------- 비밀번호 만료와 실전 expire ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start expire');
+  check(/PAM ERROR/.test(ok(s, 'tail -2 /var/log/cron')) && /password aged/.test(ok(s, 'tail -1 /var/log/secure')), 'cron·secure 에 만료 기록');
+  bad(s, 'su - batch', /password aged/, '만료 계정은 su 도 막힘');
+  ok(s, "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 99999/' /etc/login.defs");
+  bad(s, 'incident check', /login\.defs/, '전체 정책을 풀면 해결 아님');
+  ok(s, "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 90/' /etc/login.defs");
+  ok(s, 'chage -d 0 batch');
+  check(/password must be changed/.test(ok(s, 'chage -l batch')), 'chage -d 0');
+  bad(s, 'su - batch', /root enforced/, '-d 0 이면 root enforced');
+  ok(s, 'chage -d 2027-01-01 batch');
+  bad(s, 'incident check', /chage -M 99999/, '변경일만 바꾸면 해결 아님');
+  ok(s, 'chage -M -1 batch');
+  check(/Password expires\s*:\s*never/.test(ok(s, 'chage -l batch')), 'chage -M -1 은 never');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'expire 해결');
+  ok(s, 'su - batch'); check(ok(s, 'whoami') === 'batch', '풀리면 su 됨'); ok(s, 'exit');
+  ok(s, 'incident giveup');
+  check(/PASS_MAX_DAYS\s+99999/.test(ok(s, 'grep PASS_MAX /etc/login.defs')), '치우면 login.defs 원래대로');
 }
 // ---------- 직접 만든 서비스의 포트 감지·충돌 ----------
 {
@@ -1233,7 +1255,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode', 'expire'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

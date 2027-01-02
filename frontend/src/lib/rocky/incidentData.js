@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  expire: {
+    title: '보안 점검 뒤 야간 배치가 안 돎',
+    level: 1,
+    ticket: [
+      '[장애 접수] 정산팀',
+      '"지난달 보안 점검 조치(비밀번호 90일 변경) 이후로 매일 새벽 도는 정산 리포트가 어제부터 안 만들어져요. 스크립트는 아무도 안 건드렸습니다."',
+      '대상 서버: 지금 접속한 서버 (batch 계정의 crontab)',
+    ],
+    hints: [
+      'cron 이 왜 안 돌렸는지는 /var/log/cron 과 /var/log/secure 에 남습니다: tail /var/log/cron, tail /var/log/secure. su - batch 로 그 계정이 되어 보는 것도 방법입니다',
+      'password aged 는 비밀번호 나이(최대 사용일)가 지났다는 뜻입니다: chage -l batch. 90일 정책을 적용한 날부터 계산해 어제 만료됐습니다. 만료된 계정은 cron 도 PAM 에서 막힙니다',
+      '사람이 로그인하지 않는 서비스 계정은 만료 대상에서 뺍니다: chage -M 99999 batch (또는 -1). 전체 정책(/etc/login.defs PASS_MAX_DAYS 90)은 그대로 두고, 예외 계정 목록을 점검 보고서에 남깁니다',
+    ],
+    drill: 'account-lock-policy',
+    report: { cause: '보안 조치로 PASS_MAX_DAYS 90 을 batch 계정에도 적용(chage -M 90)해 90일째 비밀번호가 만료, crond 의 PAM account 단계에서 거부되어 정산 배치가 실행되지 않음', prevent: '서비스 계정(batch)은 chage -M 99999 로 만료 제외하고 예외 목록과 사유를 점검 보고서에 기록. 정책 적용 전 cron·서비스를 돌리는 계정 목록 확인, /var/log/cron 의 PAM ERROR 감시' },
+  },
   inode: {
     title: '공간은 남았는데 파일을 못 만듦',
     level: 2,

@@ -53,7 +53,7 @@ export const PATHS = [
   {
     slug: 'incident-ready',
     title: '장애 대응 실전 준비',
-    desc: '장애 대응 실전 모드(/incident)의 23가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
+    desc: '장애 대응 실전 모드(/incident)의 24가지 상황에 나오는 원인을 하나씩 배우고 연습합니다. 다 보고 나면 실전 모드에서 안내 없이 풀고, 모의고사로 3개를 이어 풀어 보세요.',
     level: '실무',
     steps: [
       ['learn', 'incident-response-report', '연락을 받았을 때의 순서와 보고서 양식부터'],
@@ -73,7 +73,7 @@ export const PATHS = [
       ['drill', 'nginx-reverse-proxy-selinux', 'nginx 프록시 502 와 SELinux boolean (실전 proxy)'],
       ['drill', 'httpd-config-typo', '설정 오타로 서비스가 안 뜰 때 (실전 conf)'],
       ['drill', 'systemd-unit-create', '서비스 계정과 unit 파일 (실전 perm)'],
-      ['drill', 'account-lock-policy', '잠긴 계정 풀기 (실전 lock)'],
+      ['drill', 'account-lock-policy', '잠긴 계정 풀기 (실전 lock, expire)'],
       ['drill', 'fstab-check', '재부팅 전 fstab 점검 (실전 fstab)'],
       ['learn', 'linux-dns-resolv-conf', '이름 풀이 순서와 resolv.conf (실전 dns)'],
       ['drill', 'closed-network-dns', '폐쇄망 DNS 를 nmcli 로'],

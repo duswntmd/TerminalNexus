@@ -18,6 +18,7 @@ export const INCIDENT_BY_ERROR = {
   'address-already-in-use': ['port', '점검 재부팅 뒤 홈페이지 대신 테스트 페이지가 나옴'],
   'dnf-cannot-download-repomd': ['repo', '폐쇄망 서버에 패키지 설치가 안 됨'],
   'ssh-permission-denied-publickey': ['sshkey', '배포 계정 키 로그인이 갑자기 안 됨'],
+  'password-aged-token-no-longer-valid': ['expire', '보안 점검 뒤 야간 배치가 안 돎'],
   'argument-list-too-long': ['inode', '공간은 남았는데 파일을 못 만듦'],
   'nginx-connect-upstream-refused': ['proxy', 'nginx 를 앞에 붙였더니 502 Bad Gateway'],
   'too-many-open-files': ['nofile', '접속이 몰리면 게이트웨이가 죽음'],
