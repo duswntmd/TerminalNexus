@@ -151,7 +151,7 @@ export const ERRORS = [
     checks: [['file deploy.sh', '`with CRLF line terminators` 가 있는지'], ['head -1 deploy.sh | cat -A', '줄 끝에 `^M$` 가 보이는지'], ['findmnt -T .', '옵션에 noexec 가 있는지']],
     fix: [['줄바꿈을 리눅스 방식으로 바꿉니다. .bak 에 원본이 남습니다.', 'sed -i.bak \'s/\\r$//\' deploy.sh'], ['해석기 경로가 다르면 실제 위치를 첫 줄에 적습니다.', 'command -v python3'], ['Git 에서 다시 생기지 않게 막습니다.', 'echo "*.sh text eol=lf" >> .gitattributes']],
     tip: '같은 원인으로 설정 파일이나 환경 변수 파일의 값 끝에도 `\\r` 이 붙습니다. 비밀번호가 맞는데 로그인이 안 되면 `cat -A` 로 한 번 보세요.',
-    links: ['learn/shell-script-basics', 'drill/shell-script-first', 'learn/sed-config-edit'], see: ['no-such-file-or-directory', 'bash-syntax-error'] },
+    links: ['learn/shell-script-basics', 'drill/shell-script-first', 'learn/sed-config-edit', 'drill/backup-script-cron'], see: ['no-such-file-or-directory', 'bash-syntax-error'] },
 
   { slug: 'bash-syntax-error', cat: 'shell', msg: 'syntax error near unexpected token', ko: '스크립트의 짝이나 순서가 문법에 맞지 않습니다.',
     re: [/syntax error near unexpected token/i, /syntax error: unexpected end of file/i, /unexpected EOF while looking for matching/i, /예기치 않은 토큰/], sample: ['deploy.sh: line 12: syntax error near unexpected token `fi\'', 'deploy.sh: line 30: syntax error: unexpected end of file'],

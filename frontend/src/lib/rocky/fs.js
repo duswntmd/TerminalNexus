@@ -161,6 +161,7 @@ export const PACKAGES = {
   htop: ['3.3.0-1.el9', '173 k', 'Interactive process viewer', false, 'epel'],
   'docker-ce': ['28.1.1-1.el9', '22 M', 'The open-source application container engine', false, 'docker-ce-stable'],
   tcpdump: ['4.99.0-9.el9', '542 k', 'A network traffic monitoring tool', false, 'appstream'],
+  dos2unix: ['7.4.2-4.el9', '254 k', 'Text file format converters', false, 'baseos'],
   lsof: ['4.94.0-3.el9', '237 k', 'A utility which lists open files on a Linux/UNIX system', false, 'baseos'],
   createrepo_c: ['0.20.1-2.el9', '73 k', 'Creates a common metadata repository', false, 'appstream'],
 };

@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 11, '상황 11개');
+  check(ok(s, 'incident list').split('\n').length === 12, '상황 12개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -797,6 +797,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    cron: ["sed -i 's/\\r$//' /opt/backup/backup.sh", '/opt/backup/backup.sh'],
     oom: ["sed -i 's/^#\\/dev\\/mapper\\/rl-swap/\\/dev\\/mapper\\/rl-swap/' /etc/fstab", 'swapon -a', 'systemctl restart reportd'],
   };
   const keyOf = (out) => Object.keys(INCIDENT_TITLES).find((k) => out.includes(`■ ${INCIDENT_TITLES[k]}`));
@@ -850,6 +851,28 @@ for (const d of DRILLS) {
   ok(s, 'incident giveup');
   check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
 }
+// ---------- 윈도 줄 끝(CRLF) ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "printf '#!/bin/bash\\r\\necho hi\\r\\n\\r\\n' > /root/w.sh"); ok(s, 'chmod +x /root/w.sh');
+  bad(s, '/root/w.sh', /\/bin\/bash\^M: bad interpreter/, 'CRLF 스크립트 직접 실행');
+  check(/\$'\\r': command not found/.test(text(s.exec('bash /root/w.sh').lines)), 'bash 로 실행하면 빈 줄 오류');
+  check(/^#!\/bin\/bash\^M\$$/m.test(ok(s, 'cat -A /root/w.sh')), 'cat -A 가 ^M$ 표시');
+  check(/with CRLF line terminators/.test(ok(s, 'file /root/w.sh')), 'file 이 CRLF 알림');
+  bad(s, 'dos2unix /root/w.sh', /command not found/, 'dos2unix 는 설치 필요');
+  ok(s, 'dnf install -y dos2unix');
+  check(/converting file \/root\/w.sh to Unix format/.test(text(s.exec('dos2unix /root/w.sh').lines)), 'dos2unix 변환');
+  check(ok(s, '/root/w.sh') === 'hi', '고친 뒤 실행');
+  s.exec('unix2dos /root/w.sh'); ok(s, "sed -i 's/\\r$//' /root/w.sh");
+  check(!/CRLF/.test(ok(s, 'file /root/w.sh')), "sed 's/\\r$//' 로도 고침");
+  ok(s, 'incident start cron');
+  ok(s, "sed -i 's/\\r$//' /opt/backup/backup.sh");
+  bad(s, 'incident check', /직접 돌려/, '고친 뒤 직접 실행해 확인해야 해결');
+  ok(s, 'crontab -r'); ok(s, '/opt/backup/backup.sh');
+  bad(s, 'incident check', /백업 줄이 사라졌어요/, 'crontab 지우면 해결 아님');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /backup', /No such file/, '치우면 /backup 없어짐');
+}
 // ---------- 실전: 장애 처리 보고서 ----------
 {
   const s = sh(); ok(s, 'sudo -i');
@@ -876,7 +899,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

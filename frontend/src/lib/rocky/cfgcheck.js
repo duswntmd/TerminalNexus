@@ -149,5 +149,25 @@ export function installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo
     }
     return { out: [], err, code: fatal ? 1 : 0 };
   };
+  // ---------- dos2unix / unix2dos: 줄 끝 CRLF <-> LF ----------
+  const conv = (name, toUnix) => (a) => {
+    const files = a.filter((x) => !x.startsWith('-'));
+    if (!files.length) return E(`${name}: 파일 이름을 주세요 (예: ${name} backup.sh)`);
+    const out = []; const err = [];
+    files.forEach((p) => {
+      const n = getNode(resolve(p));
+      if (!n) { err.push(`${name}: ${p}: No such file or directory`, `${name}: Skipping ${p}, not a regular file.`); return; }
+      if (n.type !== 'file') { err.push(`${name}: Skipping ${p}, not a regular file.`); return; }
+      if (!isRoot() && n.owner !== curUser()) { err.push(`${name}: Failed to open temporary output file: Permission denied`); return; }
+      const lf = (n.content || '').replace(/\r(\n|$)/g, '$1');
+      n.content = toUnix ? lf : lf.replace(/\n/g, '\r\n');
+      n.mtime = new Date().toString();
+      err.push(`${name}: converting file ${p} to ${toUnix ? 'Unix' : 'DOS'} format...`);
+    });
+    return { out, err, code: err.some((l) => /No such|Skipping|Failed/.test(l)) ? 2 : 0 };
+  };
+  C.dos2unix = conv('dos2unix', true);
+  C.unix2dos = conv('unix2dos', false);
+
   return { sudoCheck };
 }

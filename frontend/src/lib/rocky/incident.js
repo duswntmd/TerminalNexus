@@ -159,6 +159,21 @@ const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  cron: {
+    title: '새벽 백업이 사흘째 안 생김',
+    ticket: [
+      '[장애 접수] 운영팀',
+      '"매일 새벽 2시 30분에 도는 백업 파일이 사흘째 안 생겼어요. 협력사가 자기 윈도 PC에서 백업 스크립트를 조금 고쳐서 다시 올렸다고 합니다."',
+      '대상 서버: 지금 접속한 서버 (root 의 crontab, /opt/backup/backup.sh)',
+    ],
+    hints: [
+      'cron 이 실행은 했는지부터 봅니다: crontab -l, grep backup /var/log/cron, 그리고 결과를 남기는 로그 cat /var/log/backup.log',
+      '직접 실행해 봅니다: /opt/backup/backup.sh. "bad interpreter" 에 ^M 이 붙어 있으면 윈도 줄 끝(CRLF) 입니다. cat -A 나 file 로 확인',
+      "sed -i 's/\\r$//' /opt/backup/backup.sh (또는 dnf install -y dos2unix 후 dos2unix 파일) 로 줄 끝을 고치고, 한 번 직접 돌려 /backup 에 파일이 생기는지 확인",
+    ],
+    drill: 'backup-script-cron',
+    report: { cause: '윈도에서 고친 백업 스크립트가 CRLF 줄 끝으로 올라와 첫 줄이 /bin/bash^M 이 되어 cron 실행이 매번 실패함', prevent: '스크립트를 올린 뒤 file·cat -A 로 줄 끝 확인(배포 점검표), 편집기 줄 끝을 LF 로 설정, 백업 파일이 안 생기면 알림이 오도록 모니터링' },
+  },
   oom: {
     title: '밤마다 배치가 죽어 있음',
     ticket: [
@@ -206,6 +221,32 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    cron: {
+      up: () => {
+        const CRON = '30 2 * * * /opt/backup/backup.sh >> /var/log/backup.log 2>&1';
+        const f = (content, mode = '644') => ({ type: 'file', content, mode, owner: 'root', mtime: new Date().toString() });
+        mkdirp(['opt', 'backup']).children['backup.sh'] = f(['#!/bin/bash', '# 매일 백업 (연습용, 협력사 수정본)', 'mkdir -p /backup', 'touch /backup/db-$(date +%F).sql.gz', 'echo "backup done $(date +%F)"', ''].join('\r\n'), '755');
+        if (!S.crontabs) S.crontabs = {};
+        S.incidentCron = S.crontabs.root ?? null;
+        S.crontabs.root = [S.crontabs.root, CRON].filter(Boolean).join('\n');
+        const days = [3, 2, 1].map((d) => new Date(Date.now() - d * 86400000 + 9 * 3600000).toISOString().slice(5, 10));
+        const mon = (md) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+md.slice(0, 2) - 1] + ' ' + String(+md.slice(3)).padStart(2);
+        const logDir = mkdirp(['var', 'log']);
+        S.incidentCronLog = logDir.children.cron ? logDir.children.cron.content : null;
+        logDir.children.cron = f([...(S.incidentCronLog ? [S.incidentCronLog] : []), ...days.flatMap((md, i) => [`${mon(md)} 02:01:01 rocky CROND[${40100 + i * 311}]: (root) CMD (run-parts /etc/cron.hourly)`, `${mon(md)} 02:30:01 rocky CROND[${40122 + i * 311}]: (root) CMD (/opt/backup/backup.sh >> /var/log/backup.log 2>&1)`])].join('\n'), '600');
+        logDir.children['backup.log'] = f([...['2026-12-27', '2026-12-28', '2026-12-29'].map((d) => `backup done ${d}`), ...days.map(() => '/bin/sh: /opt/backup/backup.sh: /bin/bash^M: bad interpreter: No such file or directory')].join('\n'));
+        mkdirp(['backup']).children = { 'db-2026-12-29.sql.gz': f('(압축된 백업, 연습용)') };
+      },
+      down: () => {
+        if (S.crontabs) { if (S.incidentCron) S.crontabs.root = S.incidentCron; else delete S.crontabs.root; }
+        delete S.incidentCron;
+        const opt = getNode('/opt'); if (opt?.children.backup) delete opt.children.backup;
+        const logDir = getNode('/var/log');
+        if (logDir) { if (S.incidentCronLog) logDir.children.cron.content = S.incidentCronLog; else delete logDir.children.cron; delete logDir.children['backup.log']; }
+        delete S.incidentCronLog;
+        const root = getNode('/'); if (root?.children.backup) delete root.children.backup;
+      },
     },
     oom: {
       up: () => {
@@ -341,6 +382,17 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'cron') {
+      if (!/^\S+(\s+\S+){4}\s+\/opt\/backup\/backup\.sh/m.test(S.crontabs?.root || '')) return { ok: false, why: 'root 의 crontab 에서 백업 줄이 사라졌어요. 스크립트를 고쳐야지 일정을 지우면 안 됩니다.' };
+      const sc = getNode('/opt/backup/backup.sh');
+      if (!sc) return { ok: false, why: '/opt/backup/backup.sh 가 없어요.' };
+      if (sc.content.includes('\r')) return { ok: false, why: '스크립트에 아직 윈도 줄 끝(\\r, cat -A 에서 ^M)이 남아 있어요.' };
+      if (!/^[1357]$/.test(sc.mode.slice(-3, -2))) return { ok: false, why: '스크립트에 실행 권한이 없어요. cron 이 직접 실행하므로 chmod +x 가 필요합니다.' };
+      if (!sc.content.startsWith('#!/bin/bash')) return { ok: false, why: '스크립트 첫 줄(#!/bin/bash)이 바뀌었어요.' };
+      const today = new Date(Date.now() + (S.clockSkew || 0) * 1000 + 9 * 3600000).toISOString().slice(0, 10);
+      if (!getNode(`/backup/db-${today}.sql.gz`)) return { ok: false, why: '고친 스크립트를 한 번 직접 돌려 오늘 날짜 백업(/backup/db-오늘.sql.gz)이 생기는지 확인하세요. 새벽까지 기다리지 않고 확인하는 게 실무 습관입니다.' };
+      return { ok: true, note: 'cron 이 결과를 /var/log/backup.log 로 남겨 둔 덕에 원인을 바로 찾았습니다. 스크립트에 >> 로그 2>&1 을 붙여 두는 습관, 그리고 윈도에서 고친 파일은 올린 뒤 file 로 줄 끝을 확인하는 습관을 들이세요.' };
     }
     if (name === 'oom') {
       const swapOn = !S.noPartSwap || (S.swaps || []).length > 0;
@@ -488,6 +540,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

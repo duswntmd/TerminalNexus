@@ -28,7 +28,7 @@ const lpad = (s, n) => String(s).padStart(n);
 const CMD_PKG = {
   tree: 'tree', ifconfig: 'net-tools', netstat: 'net-tools', route: 'net-tools',
   dig: 'bind-utils', nslookup: 'bind-utils', host: 'bind-utils', wget: 'wget', git: 'git',
-  htop: 'htop', lsof: 'lsof', tcpdump: 'tcpdump', mysql: 'mariadb-server', docker: 'docker-ce',
+  htop: 'htop', lsof: 'lsof', dos2unix: 'dos2unix', unix2dos: 'dos2unix', tcpdump: 'tcpdump', mysql: 'mariadb-server', docker: 'docker-ce',
   createrepo_c: 'createrepo_c', createrepo: 'createrepo_c', exportfs: 'nfs-utils', showmount: 'nfs-utils',
 };
 
@@ -58,6 +58,7 @@ export const HELP = [
   ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['스크립트', 'bash 파일  ./파일  if for while [ ] [[ ]] $(( )) read seq test basename dirname tr'],
+  ['윈도 줄 끝(CRLF)', "file 파일  cat -A 파일 (^M 보이면 CRLF)  sed -i 's/\\r$//' 파일  dos2unix 파일 (dnf install -y dos2unix)"],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
 
@@ -513,7 +514,11 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       else if (!canRead(n) || !canTraverse(resolve(p))) err.push(`cat: ${p}: Permission denied`);
       else if (n.content !== '') out.push(...n.content.split('\n'));
     });
-    const res = fl.has('n') ? out.map((l, i) => `${lpad(i + 1, 6)}\t${l}`) : out;
+    // -A = -vET, -e = -vE, -t = -vT: 줄 끝 $, 탭 ^I, 캐리지 리턴 ^M
+    const A = fl.has('A'); const showE = A || fl.has('E') || fl.has('e'); const showT = A || fl.has('T') || fl.has('t'); const showV = A || fl.has('v') || fl.has('e') || fl.has('t');
+    const vis = (l) => { let s = l; if (showV) s = s.replace(/\r/g, '^M'); if (showT) s = s.replace(/\t/g, '^I'); return showE ? `${s}$` : s; };
+    const shown = showE || showT || showV ? out.map(vis) : out;
+    const res = fl.has('n') ? shown.map((l, i) => `${lpad(i + 1, 6)}\t${l}`) : shown;
     return { out: res, err, code: err.length ? 1 : 0 };
   };
   const readInput = (files, stdin, cmd) => {
@@ -755,7 +760,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       `Device: fd00h/64768d    Inode: ${100000 + p.length * 37}      Links: 1`, `Access: (0${n.mode.slice(-3)}/${modeStr(n).slice(0, 10)})  Uid: (${lpad(u.uid, 5)}/${lpad(n.owner, 8)})   Gid: (${lpad(u.uid, 5)}/${lpad(n.owner, 8)})`,
       `Context: ${n.owner === 'root' ? 'system_u:object_r:etc_t:s0' : 'unconfined_u:object_r:user_home_t:s0'}`, `Modify: 2026-10-28 09:00:00.000000000 +0900`]);
   };
-  C.file = (a) => R(a.map((p) => { const n = getNode(resolve(p)); if (!n) return `${p}: cannot open \`${p}' (No such file or directory)`; if (n.type === 'dir') return `${p}: directory`; if (!n.content) return `${p}: empty`; if (n.content.startsWith('#!')) return `${p}: Bourne-Again shell script, ASCII text executable`; return `${p}: ${/[^\t\n\r -~]/.test(n.content) ? 'Unicode text, UTF-8 text' : 'ASCII text'}`; }));
+  C.file = (a) => R(a.map((p) => { const n = getNode(resolve(p)); if (!n) return `${p}: cannot open \`${p}' (No such file or directory)`; if (n.type === 'dir') return `${p}: directory`; if (!n.content) return `${p}: empty`; const crlf = n.content.includes('\r\n') ? ', with CRLF line terminators' : ''; if (n.content.startsWith('#!')) return `${p}: Bourne-Again shell script, ASCII text executable${crlf}`; return `${p}: ${/[^\t\n\r -~]/.test(n.content) ? 'Unicode text, UTF-8 text' : 'ASCII text'}${crlf}`; }));
   // du: -s·-h·-c·-x(무시)·-a·--max-depth=N / -d N, 여러 경로. 체험판 파일 외에 시스템 폴더(/usr 등)는 실제 서버와 비슷한 크기를 더한다
   const SYS_KB = { usr: 1782580, var: 241660, etc: 25600 };
   const duH = (k) => { const u = ['K', 'M', 'G', 'T']; let v = k; let i = 0; while (v >= 1024 && i < 3) { v /= 1024; i++; } return (v < 10 && i ? (Math.ceil(v * 10) / 10).toFixed(1) : String(Math.ceil(v))) + u[i]; };
@@ -1327,14 +1332,20 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   };
   C['tn-reset'] = () => ({ out: [], err: [], code: 0, ask: { prompt: '모든 파일·설정을 처음 상태로 되돌릴까요? [y/N]: ', handle: (x) => { if (!/^y/i.test(x)) return E('취소했어요.'); S = fresh(); syncPasswd(); return R(['초기화했어요.'], 0, { clear: true, reboot: true }); } } });
 
-  function runScript(path, depth, args = [], sourced = false) {
+  function runScript(path, depth, args = [], sourced = false, viaShell = false) {
     const parts = resolve(path); const n = getNode(parts);
     if (!n) return E(`-bash: ${path}: No such file or directory`, 127);
     if (n.type === 'dir') return E(`-bash: ${path}: Is a directory`, 126);
     if (!canRead(n)) return E(`-bash: ${path}: Permission denied`, 126);
     if (depth > 3) return E('-bash: 재귀 실행은 3단계까지만 돼요');
+    // 윈도에서 고친 스크립트(CRLF): 직접 실행하면 해석기 이름 끝에 \r 이 붙어 못 찾는다
+    const first = (n.content || '').split('\n')[0];
+    if (!sourced && !viaShell && first.startsWith('#!') && first.endsWith('\r')) return E(`-bash: ${path}: ${first.slice(2, -1)}^M: bad interpreter: No such file or directory`, 126);
     const catching = piping; const keep = pipedOuter; pipedOuter = pipedOuter || piping;
-    let r; try { r = script.runFile(path, n.content, args, depth, sourced); } finally { pipedOuter = keep; }
+    let content = n.content || ''; const crErr = [];
+    if (content.includes('\r')) content = content.split('\n').map((l, i) => { if (l === '\r') { crErr.push({ t: `${path}: line ${i + 1}: $'\\r': command not found`, c: 'err' }); return ''; } return l.replace(/\r$/, ''); }).join('\n');
+    let r; try { r = script.runFile(path, content, args, depth, sourced); } finally { pipedOuter = keep; }
+    if (crErr.length) { r = { ...r, lines: [...crErr, ...r.lines] }; S.last = S.last || 127; }
     const isErr = (l) => l && typeof l === 'object' && !Array.isArray(l) && l.c === 'err';
     const extra = { clear: r.clear, reboot: r.reboot, noNl: r.noNl };
     // 화면으로 나갈 때는 결과와 오류의 순서를 지키고, 파일·파이프로 나갈 때는 두 갈래로 나눈다
@@ -1377,7 +1388,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     }
     if ((cmd === 'bash' || cmd === 'sh') && args[0] === '-c') { const r = script.runFile('bash', args[1] || '', args.slice(3), depth, false); return { out: r.lines, err: [], code: S.last }; }
     if ((cmd === 'bash' || cmd === 'sh') && args[0] === '-n' && args[1]) { const n = getNode(resolve(args[1])); if (!n) return E(`bash: ${args[1]}: No such file or directory`, 127); const e = script.check(n.content || ''); return e ? E(`${args[1]}: line ${e.line}: ${e.error}`, 2) : R(); }
-    if ((cmd === 'bash' || cmd === 'sh' || cmd === 'source' || cmd === '.') && args[0]) return runScript(args[0], depth, args.slice(1), cmd === 'source' || cmd === '.');
+    if ((cmd === 'bash' || cmd === 'sh' || cmd === 'source' || cmd === '.') && args[0]) return runScript(args[0], depth, args.slice(1), cmd === 'source' || cmd === '.', true);
     if (cmd === 'bash' || cmd === 'sh') return R([{ t: '(새 셸 대신 현재 셸을 계속 사용해요)', c: 'dim' }]);
     if (CMD_PKG[cmd] && !installed(CMD_PKG[cmd])) return E(`-bash: ${cmd}: command not found`, 127);
     const fn = Object.prototype.hasOwnProperty.call(C, cmd) ? C[cmd] : null;

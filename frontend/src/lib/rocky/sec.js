@@ -453,7 +453,7 @@ export function installSec(ctx) {
   C.printf = (a) => {
     if (!a.length) return E('printf: usage: printf format [arguments]', 2);
     const [fmt, ...args] = a; let out = ''; let i = 0;
-    const once = () => fmt.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/%(-?\d*)([sdq%])/g, (m, w, t) => {
+    const once = () => fmt.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '\r').replace(/%(-?\d*)([sdq%])/g, (m, w, t) => {
       if (t === '%') return '%';
       let v = args[i++] ?? (t === 'd' ? '0' : '');
       if (t === 'd') v = String(parseInt(v, 10) || 0);
