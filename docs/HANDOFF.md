@@ -2,7 +2,7 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2027-01-01)
+## 지금 상태 (2027-01-02)
 
 - 운영: `main` `0319e7b` (2027-01-02 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
 - 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
@@ -20,6 +20,12 @@
 - 01-01 dev: 장애 대응 실전 모드 — 셸 incident start/hint/check/giveup/list(lib/rocky/incident.js, 기존 disk·net·ntp·slow-demo 재사용, 켜진 연습만 멈춤), 연습 목록 위 시작 버튼(/play/linux?cmd=sudo -i; incident start)
 - 01-01 dev: 실전 모드 상황 7개(web: SELinux 403·끄면 불합격·chcon 만 쓰면 주의, lock: faillock+passwd -l 두 원인, fstab: 오타·없는 장치·멀쩡한 줄 지우면 실패·백업 확인). 셸에 passwd -l/-u/-S·usermod -L/-U. incident.js 의 getNode 가 문자열 경로를 못 읽어 logrotate·chrony.conf 확인이 늘 '없음'이던 것 수정
 - 01-01 dev: 실전 기록 — 해결하면 상황별 횟수·최고 시간·최소 힌트를 tn.incident 에 저장(lib/incidentRecord.js, 셸 hooks.onSolved·records, 서버 KEY 추가), incident list 에 ✓ 기록, 내 학습 '장애 대응 실전 기록'
+- 01-02 dev: 홈 "현장에서 바로 쓰는 실무" 아래 장애 대응 실전 모드 띠(home.incident_desc)
+- 01-02 dev: 실전 모드 8번째 상황 conf(설정 오타로 httpd 멈춤, 파일을 지우면 불합격). httpd 설정 지시어 오타 검사(Invalid command, 알려진 지시어와 두 글자 이내만), 설정 실패 시 status failed. 연습 httpd-config-typo(웹 배포 경로)
+- 01-02 dev: incident start(이름 없이)는 안 푼 상황부터, 연습 목록 실전 상자에 "푼 상황 n/8"
+- 01-02 dev: 학습 글 config-syntax-check(서비스별 설정 검사 명령, 안전한 순서, 잡는 것과 못 잡는 것, 웹 배포 경로), 50편
+- 01-02 dev: 셸 설정 검사 명령(lib/rocky/cfgcheck.js): visudo -c/-cf(문법·0440 권한, /etc/sudoers.d 추가), firewall-cmd --check-config, systemd-analyze verify(모르는 키는 경고, 실행 파일 없으면 오류)
+- 01-02 dev: sudo 가 /etc/sudoers·sudoers.d 규칙을 실제로 따름(명령·인자 단위 허용, Sorry ... not allowed, 문법 오류면 wheel 도 parse error), sudo -l / -l -U. 연습 sudoers-limited-command(보안 점검 경로), 오류 사전 sudoers-parse-error. 명령 연습 37개
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)
