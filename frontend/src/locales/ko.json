@@ -737,7 +737,10 @@
     "today_cmd": "오늘의 명령어",
     "today_all": "명령어 사전 전체",
     "today_more": "{{name}} 더 보기",
-    "incident_desc": "단계 안내 없이 장애 하나를 받아 직접 풀어 보세요. DNS, 디스크 꽉 참, 접속 불가, SELinux 403, 계정 잠김, fstab 실수 등 9가지 중 하나가 나오고, 해결 여부는 셸이 실제 상태로 확인합니다."
+    "incident_desc": "단계 안내 없이 장애 하나를 받아 직접 풀어 보세요. DNS, 디스크 꽉 참, 접속 불가, SELinux 403, 계정 잠김, fstab 실수 등 9가지 중 하나가 나오고, 해결 여부는 셸이 실제 상태로 확인합니다.",
+    "incident_today": "오늘의 장애:",
+    "incident_today_go": "오늘의 장애 풀기",
+    "incident_random": "무작위로 받기"
   },
   "tools": {
     "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",
