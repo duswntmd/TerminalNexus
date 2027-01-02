@@ -742,7 +742,7 @@
     "today_cmd": "Command of the day",
     "today_all": "All commands",
     "today_more": "More about {{name}}",
-    "incident_desc": "Take one incident with no step guide and fix it yourself: full disk, unreachable service, SELinux 403, locked account, broken fstab and more. The shell checks the real state to confirm the fix."
+    "incident_desc": "Take one incident with no step guide and fix it yourself: DNS, full disk, unreachable service, SELinux 403, locked account, broken fstab and more. The shell checks the real state to confirm the fix."
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
@@ -4378,7 +4378,7 @@
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area.",
     "incident_title": "Incident mode",
-    "incident_desc": "Get one random incident with no step guide and find the cause yourself: full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, a broken fstab before a reboot, or a web service down after a config typo. Up to 3 hints; the shell checks the real state to confirm the fix.",
+    "incident_desc": "Get one random incident with no step guide and find the cause yourself: internal names not resolving (DNS), full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, a broken fstab before a reboot, or a web service down after a config typo. Up to 3 hints; the shell checks the real state to confirm the fix.",
     "incident_go": "Start incident mode",
     "incident_solved": "{{n}}/{{total}} solved"
   },

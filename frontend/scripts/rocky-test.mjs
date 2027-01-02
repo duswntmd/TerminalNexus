@@ -622,7 +622,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 8, '상황 8개');
+  check(ok(s, 'incident list').split('\n').length === 9, '상황 9개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -737,6 +737,36 @@ for (const d of DRILLS) {
   ok(s, 'echo hi > /tmp/x');
   bad(s, 'sudo cat /etc/shadow', /parse error in \/etc\/sudoers.d\/deploy near line 1/, '파일·줄 번호');
 }
+// ---------- DNS ----------
+{
+  const s = sh();
+  check(/142\.250/.test(ok(s, 'getent hosts google.com')), '평소에는 외부 이름 풀림');
+  ok(s, 'sudo -i'); ok(s, 'incident start dns');
+  bad(s, 'ping -c1 repo.corp.example', /Temporary failure in name resolution/, 'DNS 에 닿지 않음');
+  bad(s, 'dig repo.corp.example', /command not found/, 'dig 는 bind-utils');
+  ok(s, 'dnf install -y bind-utils');
+  bad(s, 'dig repo.corp.example', /no servers could be reached/, 'dig 시간 초과');
+  check(ok(s, 'dig @192.0.2.53 repo.corp.example +short') === '192.0.2.20', '사내 DNS 에 직접');
+  bad(s, 'host google.com 192.0.2.53', /NXDOMAIN/, '사내 DNS 는 외부 이름 모름');
+  ok(s, 'echo "192.0.2.20 repo.corp.example" >> /etc/hosts');
+  check(/192\.0\.2\.20/.test(ok(s, 'getent hosts repo.corp.example')), 'getent 는 hosts 를 봄');
+  bad(s, 'host repo.corp.example', /timed out/, 'host 는 hosts 를 안 봄');
+  bad(s, 'incident check', /\/etc\/hosts 에 적어/, 'hosts 로 때우면 해결 아님');
+  ok(s, "sed -i '/repo.corp/d' /etc/hosts");
+  ok(s, 'echo "nameserver 192.0.2.53" > /etc/resolv.conf');
+  bad(s, 'incident check', /NetworkManager 가/, 'resolv.conf 만 고치면 해결 아님');
+  ok(s, 'nmcli con up ens18');
+  check(/8\.8\.8\.8/.test(ok(s, 'cat /etc/resolv.conf')), 'con up 하면 되돌아감');
+  ok(s, 'nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example'); ok(s, 'nmcli con up ens18');
+  check(/search corp\.example/.test(ok(s, 'cat /etc/resolv.conf')), '검색 도메인');
+  check(/db01\.corp\.example/.test(ok(s, 'getent hosts db01')), '짧은 이름');
+  check(/200 OK/.test(ok(s, 'curl -I http://repo.corp.example/')), '이름으로 접속');
+  check(/재부팅해도 유지/.test(ok(s, 'incident check')), 'DNS 해결');
+  ok(s, 'incident giveup');
+  check(/nameserver 8\.8\.8\.8/.test(ok(s, 'cat /etc/resolv.conf')), '치우면 처음대로');
+  ok(s, 'nmcli con mod ens18 +ipv4.dns 1.1.1.1');
+  check(/ipv4\.dns: +8\.8\.8\.8,1\.1\.1\.1/.test(ok(s, 'nmcli con show ens18')), '+ipv4.dns 는 덧붙임');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};
@@ -745,7 +775,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['disk', 'net', 'ntp', 'web', 'lock', 'fstab'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

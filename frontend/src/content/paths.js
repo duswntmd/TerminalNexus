@@ -82,6 +82,7 @@ export const PATHS = [
       ['drill', 'offline-kernel-patch', '커널 패치 명령 순서 연습'],
       ['playbook', 'closed-network-ntp', '내부 NTP 로 시간 맞추기'],
       ['drill', 'closed-network-chrony', 'chrony 설정을 직접 바꿔 시간 맞추기'],
+      ['drill', 'closed-network-dns', '내부 이름이 안 풀릴 때 DNS 고치기'],
     ],
   },
   {

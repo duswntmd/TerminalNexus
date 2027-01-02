@@ -62,11 +62,12 @@ export function installOps(ctx) {
       setFile(path, file(lines.join('\n'), '444'));
     });
   }
-  const KEYS = ['type', 'con-name', 'ifname', 'port-type', 'slave-type', 'controller', 'master', 'bond.options', 'mode', 'miimon', 'ipv4.addresses', 'ipv4.gateway', 'ipv4.dns', 'ipv4.method', 'autoconnect', 'connection.autoconnect-ports', 'connection.autoconnect-slaves', 'ip4', 'gw4'];
+  const KEYS = ['type', 'con-name', 'ifname', 'port-type', 'slave-type', 'controller', 'master', 'bond.options', 'mode', 'miimon', 'ipv4.addresses', 'ipv4.gateway', 'ipv4.dns', 'ipv4.dns-search', 'ipv4.ignore-auto-dns', 'ipv4.method', 'autoconnect', 'connection.autoconnect-ports', 'connection.autoconnect-slaves', 'ip4', 'gw4'];
   const parseKV = (args) => {
     const kv = {}; const bad = [];
     for (let i = 0; i < args.length; i++) {
       const k = args[i].replace(/^\+/, '');
+      if (args[i].startsWith('+')) (kv.__plus ||= []).push(k);
       if (!KEYS.includes(k)) { bad.push(args[i]); continue; }
       kv[k] = args[++i] ?? '';
     }
@@ -75,7 +76,10 @@ export function installOps(ctx) {
   const applyIp = (c, kv) => {
     if (kv['ipv4.addresses'] !== undefined || kv.ip4) c.addr = kv['ipv4.addresses'] ?? kv.ip4;
     if (kv['ipv4.gateway'] !== undefined || kv.gw4) c.gw = kv['ipv4.gateway'] ?? kv.gw4;
-    if (kv['ipv4.dns'] !== undefined) c.dns = kv['ipv4.dns'].replace(/[ ,]+/g, ',');
+    const add = (cur, v, k) => { const x = v.replace(/[ ,]+/g, ','); return (kv.__plus || []).includes(k) && cur ? [...new Set([...cur.split(','), ...x.split(',')])].join(',') : x; };
+    if (kv['ipv4.dns'] !== undefined) c.dns = add(c.dns, kv['ipv4.dns'], 'ipv4.dns');
+    if (kv['ipv4.dns-search'] !== undefined) c.search = add(c.search, kv['ipv4.dns-search'], 'ipv4.dns-search');
+    if (kv['ipv4.ignore-auto-dns'] !== undefined) c.ignoreAuto = /^(yes|true|1)$/i.test(kv['ipv4.ignore-auto-dns']);
     if (kv['ipv4.method'] !== undefined) c.method = kv['ipv4.method'];
     if (kv['bond.options'] !== undefined) c.opts = kv['bond.options'];
     if (kv.mode) c.opts = `mode=${kv.mode}${kv.miimon ? `,miimon=${kv.miimon}` : ',miimon=100'}`;
@@ -126,7 +130,7 @@ export function installOps(ctx) {
         const out = [`connection.id:                          ${c.name}`, `connection.uuid:                        ${c.uuid}`, `connection.type:                        ${c.type === 'bond' ? 'bond' : '802-3-ethernet'}`, `connection.interface-name:              ${c.ifname}`, 'connection.autoconnect:                 yes'];
         if (c.controller) out.push(`connection.controller:                  ${c.controller}`, 'connection.port-type:                   bond');
         if (c.type === 'bond') out.push(`bond.options:                           ${c.opts}`);
-        if (!c.controller) out.push(`ipv4.method:                            ${c.method}`, `ipv4.dns:                               ${c.dns || '--'}`, `ipv4.addresses:                         ${c.addr || '--'}`, `ipv4.gateway:                           ${c.gw || '--'}`);
+        if (!c.controller) out.push(`ipv4.method:                            ${c.method}`, `ipv4.dns:                               ${c.dns || '--'}`, `ipv4.dns-search:                        ${c.search || '--'}`, `ipv4.ignore-auto-dns:                   ${c.ignoreAuto ? 'yes' : 'no'}`, `ipv4.addresses:                         ${c.addr || '--'}`, `ipv4.gateway:                           ${c.gw || '--'}`);
         out.push(`GENERAL.STATE:                          ${c.active ? 'activated' : '--'}`);
         return R(out);
       }

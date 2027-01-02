@@ -1,9 +1,24 @@
 // 장애 대응 실전 모드: incident start 로 연습 상황 하나를 안내 없이 받는다.
 // - 고객 말투의 접수 내용만 보여 주고, incident hint 로 힌트를 하나씩 연다.
 // - incident check 는 실제 상태(df, 원격 curl, chrony, 부하)를 보고 해결됐는지 판단한다.
-// - 상황은 기존 연습 상황 명령(disk-demo, net-demo, ntp-demo, slow-demo)을 쓰거나, 셸 명령으로 직접 꾸민다(web, lock, fstab).
+// - 상황은 기존 연습 상황 명령(disk-demo, net-demo, ntp-demo, slow-demo, dns-demo)을 쓰거나, 셸 명령으로 직접 꾸민다(web, lock, fstab).
 
 const SCENARIOS = {
+  dns: {
+    demo: 'dns-demo',
+    title: '내부 서버 이름이 안 풀림',
+    ticket: [
+      '[장애 접수] 인프라팀',
+      '"폐쇄망에 새로 설치한 서버에서 사내 저장소 repo.corp.example 에 접속이 안 돼요. IP(192.0.2.20)로는 된대요."',
+      '참고: 사내 DNS 서버 192.0.2.53, 영역 corp.example',
+    ],
+    hints: [
+      'IP 로는 되고 이름으로 안 되면 이름 풀이 문제입니다: getent hosts repo.corp.example, cat /etc/resolv.conf (dig·host 는 bind-utils 패키지)',
+      '지금 DNS 서버가 닿는지, 사내 DNS 에 직접 물으면 되는지 비교합니다: dig @192.0.2.53 repo.corp.example (없으면 nslookup repo.corp.example 192.0.2.53)',
+      'resolv.conf 는 NetworkManager 가 다시 씁니다. 연결 설정을 바꿉니다: nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example 그리고 nmcli con up ens18',
+    ],
+    drill: 'closed-network-dns',
+  },
   disk: {
     demo: 'disk-demo',
     title: '주문 저장 실패',
@@ -127,7 +142,7 @@ const SITE_CONF = '/etc/httpd/conf.d/site.conf';
 
 export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
 
-export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {} }) {
+export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const cur = () => S.incident || null;
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${s % 60}초`; };
@@ -174,7 +189,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       down: () => { const n = fstabNode(); if (S.incidentFstab != null) n.content = S.incidentFstab; delete S.incidentFstab; },
     },
   };
-  const ACTIVE = { disk: () => !!S.diskDemo, net: () => !!S.netDemo, ntp: () => !!S.ntp?.demo, slow: () => !!S.perfDemo };
+  const ACTIVE = { dns: () => !!S.dnsDemo, disk: () => !!S.diskDemo, net: () => !!S.netDemo, ntp: () => !!S.ntp?.demo, slow: () => !!S.perfDemo };
   // 켜져 있는 연습만 멈춘다 (ntp-demo stop 은 chrony.conf 를 기본값으로 되돌리므로)
   const stopDemo = (name) => {
     if (SETUP[name]) { if (S.incident?.name === name) { try { SETUP[name].down(); } catch { /* 이미 치움 */ } } return; }
@@ -184,6 +199,19 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
 
   /** 해결 여부와 덧붙일 말 */
   const judge = (name) => {
+    if (name === 'dns') {
+      const q = dns.query('repo.corp.example');
+      if (!q.ip) {
+        const h = dns.lookup('repo.corp.example');
+        return { ok: false, why: h.hosts ? '/etc/hosts 에 적어 이 이름 하나만 맞췄어요. 다른 내부 이름(ntp, db01 등)은 여전히 안 풀립니다. DNS 서버 설정을 고치세요.' : `DNS 로 아직 안 풀려요 (${q.error === 'TIMEOUT' ? '지금 DNS 서버에 닿지 않음' : '찾을 수 없음'}).` };
+      }
+      const con = (S.net?.cons || []).find((c) => c.active && !c.controller && c.type === 'ethernet');
+      if (!con || !(con.dns || '').split(',').includes('192.0.2.53')) return { ok: false, why: '지금은 풀리지만 /etc/resolv.conf 만 고쳤어요. nmcli con up 이나 재부팅 때 NetworkManager 가 연결 설정(ipv4.dns)으로 다시 써서 되돌아갑니다.' };
+      const notes = [];
+      if (q.skipped > 0) notes.push('닿지 않는 외부 DNS 가 앞에 남아 있어 이름을 풀 때마다 몇 초씩 기다립니다. 폐쇄망에서는 빼세요.');
+      if (!(con.search || '').split(',').includes('corp.example')) notes.push('ipv4.dns-search corp.example 을 넣으면 repo 처럼 짧은 이름도 풀립니다.');
+      return { ok: true, note: notes.join(' ') || '연결 설정에 넣어서 재부팅해도 유지되고, 짧은 이름도 풀립니다.' };
+    }
     if (name === 'disk') {
       const use = rootUse(); const svc = S.services.orderapi;
       if (use >= 90) return { ok: false, why: `아직 / 사용량이 ${use}% 입니다.` };
@@ -307,6 +335,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [disk|net|ntp|slow|web|lock|fstab|conf] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

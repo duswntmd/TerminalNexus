@@ -10,6 +10,7 @@ import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
 import { installSelCtx } from './selctx.js';
 import { installCfgCheck } from './cfgcheck.js';
+import { installDns } from './dns.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
 import { installIncident } from './incident.js';
@@ -46,6 +47,7 @@ export const HELP = [
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl chronyc whoami id groups w who free df lsblk lscpu nproc dmesg'],
   ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
+  ['이름 풀이(DNS)', 'getent hosts 이름, dig·host·nslookup (bind-utils), nmcli con mod ens18 ipv4.dns   (연습 상황: sudo -i 후 dns-demo start)'],
   ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident giveup 풀이)'],
   ['디스크/마운트', 'tar gzip gunzip zcat truncate mount umount findmnt lsblk blkid df free dd fallocate mkswap swapon swapoff mkfs.xfs mkfs.ext4 xfs_growfs resize2fs wipefs'],
   ['LVM', 'pvcreate vgcreate vgextend lvcreate lvextend lvreduce lvremove vgremove pvs vgs lvs vgdisplay   (새 디스크: /dev/sdb 20G, /dev/sdc 10G)'],
@@ -1157,7 +1159,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   C.ping = (a) => {
     const host = a.filter((x) => !x.startsWith('-') && !/^\d+$/.test(x)).pop();
     if (!host) return E('ping: usage error: Destination address required', 2);
-    const ci = a.indexOf('-c'); const n = Math.min(ci >= 0 ? +a[ci + 1] || 4 : 4, 10);
+    const cj = a.findIndex((x) => /^-c\d+$/.test(x)); const ci = cj >= 0 ? cj : a.indexOf('-c'); const n = Math.min(ci >= 0 ? +(cj >= 0 ? a[cj].slice(2) : a[ci + 1]) || 4 : 4, 10);
     const ip = /^\d+\.\d+\.\d+\.\d+$/.test(host) ? host : host === 'localhost' ? '127.0.0.1' : ({ 'google.com': '142.250.206.238', 'naver.com': '223.130.200.219', 'tnhub.kr': '211.36.148.7' })[host] || `203.0.113.${(host.length * 17) % 250}`;
     const t = () => (host === 'localhost' || ip.startsWith('127.') ? 0.03 : ip.startsWith('192.168.') ? 0.4 : 8 + Math.random() * 6).toFixed(ip.startsWith('127.') ? 3 : 1);
     const out = [`PING ${host} (${ip}) 56(84) bytes of data.`];
@@ -1352,8 +1354,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
+  const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user }));
-  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks });
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {
