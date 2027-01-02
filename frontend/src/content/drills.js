@@ -879,7 +879,7 @@ export const DRILLS = [
     desc: '설정 파일 한 줄을 고치고 재시작했더니 httpd 가 멈춘 상황입니다. systemctl status 로 실패를 확인하고, journalctl 로 파일과 줄 번호를 찾고, httpd -t 로 고친 결과를 재시작 전에 검사하는 순서를 직접 해 봅니다.',
     area: 'service',
     shell: true,
-    related: { playbook: 'nginx-config-change', learn: ['systemd-service'], tools: [] },
+    related: { playbook: 'nginx-config-change', learn: ['config-syntax-check', 'systemd-service'], tools: [] },
     steps: [
       {cmd: "sudo -i",desc: "관리자(root)로 전환"},
       {cmd: "dnf install -y httpd",desc: "웹 서버 설치 (이미 있으면 그대로)"},

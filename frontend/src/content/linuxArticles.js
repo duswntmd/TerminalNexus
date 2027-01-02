@@ -914,4 +914,79 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "config-syntax-check",
+    "title": "재시작 전에 설정 검사부터: httpd -t, nginx -t, sshd -t, visudo -c 등 서비스별 검사 명령",
+    "desc": "설정 파일 한 글자 오타로 잘 돌던 서비스가 멈추는 일은 흔합니다. 서비스를 건드리지 않고 설정만 읽어 보는 검사 명령을 서비스별로 모으고, 검사가 잡는 것과 못 잡는 것, 안전하게 바꾸는 순서를 정리합니다.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "설정을 고친 뒤 바로 restart 하면, 새 설정이 틀렸을 때 서비스가 다시 켜지지 못하고 그대로 멈춥니다. 대부분의 서비스에는 서비스를 건드리지 않고 설정 파일만 읽어 보는 검사 명령이 있습니다. 고친 뒤 검사, 통과하면 적용, 적용 뒤 확인을 한 묶음으로 하는 습관 하나로 이런 장애 대부분을 막을 수 있습니다."
+      },
+      {
+        "h": "서비스별 검사 명령"
+      },
+      {
+        "list": [
+          "Apache(httpd): httpd -t 또는 apachectl configtest. 통과하면 Syntax OK, 틀리면 파일 이름과 줄 번호가 나옵니다. httpd -S 는 가상 호스트가 어떻게 잡혔는지 보여 줍니다",
+          "nginx: nginx -t. 인증서 파일이 없거나 include 한 파일이 없어도 여기서 걸립니다. nginx -T 는 include 까지 합친 전체 설정을 출력해, 실제로 어떤 값이 읽히는지 볼 때 씁니다",
+          "sshd: sshd -t. 통과하면 아무것도 출력하지 않습니다. sshd -T 는 적용될 최종 값을 보여 주므로 grep -i permitrootlogin 처럼 확인할 수 있습니다",
+          "sudo: visudo -c (전체), visudo -cf /etc/sudoers.d/파일 (파일 하나). sudoers 가 틀리면 sudo 자체가 안 돼서 root 로 고칠 길이 막힐 수 있으니 직접 vi 로 고치지 말고 visudo 로 엽니다",
+          "fstab: findmnt --verify, 그다음 mount -a. Rocky·RHEL 9 에서는 fstab 을 고친 뒤 systemctl daemon-reload 도 해야 systemd 가 새 내용을 씁니다",
+          "systemd 유닛: systemd-analyze verify /etc/systemd/system/앱.service, 그리고 systemctl daemon-reload",
+          "방화벽(firewalld): firewall-cmd --check-config",
+          "DNS(BIND): named-checkconf, named-checkzone example.com /var/named/example.com.zone",
+          "HAProxy: haproxy -c -f /etc/haproxy/haproxy.cfg",
+          "Postfix: postfix check, Samba: testparm",
+          "Docker Compose: docker compose config -q (틀리면 오류, 맞으면 조용히 끝남)",
+          "JSON 파일: python3 -m json.tool 파일 > /dev/null"
+        ]
+      },
+      {
+        "h": "안전하게 바꾸는 순서"
+      },
+      {
+        "code": "cp -p /etc/httpd/conf.d/site.conf /root/site.conf.$(date +%Y%m%d)   # 1. 백업\nvi /etc/httpd/conf.d/site.conf                                      # 2. 수정\nhttpd -t && systemctl reload httpd                                  # 3. 검사가 통과할 때만 적용\ncurl -I localhost                                                   # 4. 실제로 확인"
+      },
+      {
+        "p": "&& 는 앞 명령이 성공했을 때만 뒤 명령을 실행합니다. 검사가 실패하면 적용 단계로 넘어가지 않으므로, 돌던 서비스는 예전 설정으로 계속 돕니다."
+      },
+      {
+        "p": "백업 파일은 conf.d 밖에 둡니다. Apache 와 nginx 는 conf.d 안의 *.conf 를 모두 읽기 때문에, site-old.conf 처럼 .conf 로 끝나는 백업을 그 안에 두면 같은 설정이 두 번 읽혀 충돌합니다."
+      },
+      {
+        "h": "검사가 잡는 것과 못 잡는 것"
+      },
+      {
+        "p": "검사 명령은 철자, 괄호·블록의 짝, 값의 형식, 일부 파일의 존재처럼 \"읽을 수 있는 설정인가\"를 봅니다. 설정이 의도대로 동작하는지는 보지 않습니다."
+      },
+      {
+        "list": [
+          "잡는 것: 지시어 오타(Invalid command), 닫히지 않은 <Directory> 블록, 빠진 세미콜론(nginx), 없는 인증서 파일, 잘못된 옵션 이름(sshd)",
+          "못 잡는 것: 다른 포트를 이미 쓰는 프로그램(시작할 때 Address already in use), SELinux·파일 권한 문제(열어 볼 때 403), 잘못된 경로로 가는 프록시, 방화벽",
+          "그래서 적용 뒤에는 curl, ss -tlnp, journalctl -u 서비스 로 실제 동작을 한 번 더 봅니다"
+        ]
+      },
+      {
+        "h": "restart 와 reload"
+      },
+      {
+        "p": "reload 는 프로세스를 살려 둔 채 설정만 다시 읽게 합니다. nginx 는 reload 때 새 설정이 틀리면 기존 프로세스가 예전 설정으로 계속 돌아서 restart 보다 안전합니다. 하지만 서비스마다 동작이 다르고, 포트 변경처럼 reload 로는 적용되지 않는 항목도 있습니다. reload 든 restart 든 검사를 먼저 하는 것은 같습니다."
+      },
+      {
+        "h": "SSH 설정은 한 번 더 조심"
+      },
+      {
+        "p": "sshd 설정이 틀린 채 재시작하면 원격으로 다시 들어갈 수 없습니다. sshd -t 로 검사한 뒤 재시작하고, 지금 붙어 있는 세션은 닫지 말고 새 창으로 접속이 되는지 먼저 확인합니다. 접속이 되는 것을 본 뒤에 기존 세션을 닫습니다."
+      },
+      {
+        "q": "검사는 통과했는데 서비스가 안 뜹니다. 어디를 보나요?",
+        "a": "systemctl status 서비스 와 journalctl -xeu 서비스 로 시작할 때 난 오류를 봅니다. 포트를 다른 프로그램이 쓰고 있으면 Address already in use, SELinux 가 막았으면 Permission denied 와 함께 ausearch -m avc 에 기록이 남습니다."
+      },
+      {
+        "q": "검사 명령이 없는 프로그램은 어떻게 하나요?",
+        "a": "설정 파일을 복사해 시험용 서버나 컨테이너에서 먼저 띄워 보거나, 바꾸기 전 파일과 diff 로 바뀐 줄만 다시 읽어 봅니다. 그리고 되돌릴 백업 파일과 되돌리는 명령을 미리 적어 둔 뒤 적용합니다."
+      }
+    ]
+  },
 ];
