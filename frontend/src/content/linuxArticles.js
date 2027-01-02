@@ -1381,4 +1381,80 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "too-many-open-files-limit",
+    "title": "Too many open files 해결: limits.conf 를 고쳐도 서비스에 안 먹는 이유",
+    "desc": "열린 파일 한도(nofile)가 무엇인지, 로그인 셸과 systemd 서비스의 한도가 왜 다른지, 서비스가 실제로 받은 한도 확인법, drop-in 으로 LimitNOFILE 올리기, 그리고 한도만 올리면 안 되는 경우까지.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "접속이 몰릴 때 Java·Node·nginx 로그에 \"Too many open files\" 가 찍히고 서비스가 죽거나 새 연결을 못 받는다면 열린 파일 한도(nofile)에 걸린 것입니다. 리눅스는 파일뿐 아니라 네트워크 연결(소켓)도 파일 하나로 세기 때문에, 동시 접속이 많은 서비스는 기본값 1024 를 금방 넘깁니다."
+      },
+      {
+        "h": "먼저 알아야 할 것: 한도는 두 군데서 정해진다"
+      },
+      {
+        "list": [
+          "로그인 세션(ssh, 콘솔): /etc/security/limits.conf 와 limits.d/*.conf 가 PAM 을 통해 적용됩니다. ulimit -n 으로 보는 값이 이것입니다",
+          "systemd 서비스: limits.conf 를 읽지 않습니다. unit 의 LimitNOFILE 값(정하지 않으면 soft 1024)으로 시작합니다",
+          "soft 는 지금 적용되는 값, hard 는 soft 를 올릴 수 있는 천장입니다. 앱이 부딪히는 건 soft 입니다"
+        ]
+      },
+      {
+        "p": "그래서 \"limits.conf 에 nofile 65535 를 넣었는데 그대로 죽어요\" 가 흔합니다. ssh 로 들어가 ulimit -n 을 보면 65535 라 고쳐진 것처럼 보이지만, systemctl 로 띄운 서비스는 여전히 1024 입니다."
+      },
+      {
+        "h": "1. 서비스가 실제로 받은 한도 보기"
+      },
+      {
+        "code": "systemctl show app -p LimitNOFILE,LimitNOFILESoft   # unit 기준 hard·soft\npidof java                                        # 실행 중인 PID\ncat /proc/<PID>/limits | grep \"open files\"         # 그 프로세스가 지금 가진 값\nls /proc/<PID>/fd | wc -l                          # 지금 연 개수"
+      },
+      {
+        "p": "/proc/PID/limits 가 가장 정확합니다. 한도는 프로세스가 시작할 때 정해지므로 설정을 바꿔도 재시작 전에는 그대로입니다."
+      },
+      {
+        "h": "2. drop-in 으로 LimitNOFILE 올리기"
+      },
+      {
+        "p": "패키지가 설치한 /usr/lib/systemd/system/*.service 를 직접 고치면 업데이트 때 덮어써집니다. 바꿀 줄만 drop-in 파일로 덧붙이는 것이 정석입니다."
+      },
+      {
+        "code": "systemctl edit app\n# 편집기가 열리면 아래만 적고 저장\n[Service]\nLimitNOFILE=65535\n\n# 편집기 없이 하려면\nmkdir -p /etc/systemd/system/app.service.d\nprintf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/app.service.d/override.conf\nsystemctl daemon-reload\nsystemctl restart app\nsystemctl show app -p LimitNOFILE\nsystemctl status app        # Drop-In: 줄에 override.conf 가 보임"
+      },
+      {
+        "list": [
+          "[Service] 섹션 이름을 빼면 systemd 가 그 줄을 무시합니다",
+          "daemon-reload 를 빼면 restart 해도 옛 설정으로 뜹니다",
+          "LimitNOFILE=65535 처럼 숫자 하나면 soft·hard 둘 다, 65535:131072 처럼 쓰면 soft:hard 로 나눠 정합니다"
+        ]
+      },
+      {
+        "h": "3. 로그인 세션 한도 (필요할 때만)"
+      },
+      {
+        "p": "cron 이나 ssh 로 직접 돌리는 배치, 로그인해서 띄우는 프로그램이라면 limits.d 에 적습니다. 다시 로그인해야 적용됩니다."
+      },
+      {
+        "code": "cat > /etc/security/limits.d/90-app.conf <<EOF\nappuser  soft  nofile  65535\nappuser  hard  nofile  65535\nEOF\n# 새로 로그인한 뒤\nulimit -n"
+      },
+      {
+        "h": "4. 한도만 올리면 안 되는 경우"
+      },
+      {
+        "p": "65535 로 올려도 곧 다시 차면 한도가 아니라 앱이 파일이나 연결을 닫지 않는 누수일 수 있습니다. 시간을 두고 연 개수를 몇 번 재서 계속 늘기만 하는지 봅니다."
+      },
+      {
+        "code": "ls /proc/<PID>/fd | wc -l                 # 몇 분 간격으로 몇 번\nlsof -p <PID> | awk '{print $5}' | sort | uniq -c | sort -rn | head   # 종류별 (REG 파일, IPv4 소켓 등)\nss -tan state close-wait | wc -l           # 닫히지 않고 남은 연결"
+      },
+      {
+        "p": "CLOSE-WAIT 연결이 계속 쌓이면 앱이 상대가 끊은 연결을 닫지 않는 것입니다. 이때는 개발팀에 그 수치를 함께 넘기는 것이 맞는 조치입니다. 서버 전체 한도(fs.file-max)는 요즘 기본값이 충분히 커서 건드릴 일이 드뭅니다."
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 실무 명령 연습 \"서비스 열린 파일 한도 올리기\" 에서 show 로 확인하고 drop-in 을 붙이는 순서를 그대로 칠 수 있습니다. 장애 대응 실전 모드(/incident)의 \"접속이 몰리면 게이트웨이가 죽음\" 은 limits.conf 만 고쳐 둔 상태에서 직접 원인을 찾는 상황입니다."
+      }
+    ]
+  },
 ];

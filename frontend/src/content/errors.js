@@ -68,7 +68,7 @@ export const ERRORS = [
     checks: [['cat /proc/2310/limits | grep "open files"', '그 프로세스에 실제로 적용된 한도'], ['ls /proc/2310/fd | wc -l', '지금 열고 있는 개수'], ['lsof -p 2310 | awk \'{print $5}\' | sort | uniq -c', '무엇을 많이 열었는지(소켓·파일)']],
     fix: [['systemd 서비스는 유닛에 한도를 적습니다.', 'systemctl edit app\n# [Service]\n# LimitNOFILE=65535'], ['적용은 재시작해야 됩니다.', 'systemctl daemon-reload && systemctl restart app'], ['로그인 사용자는 limits.d 에 적습니다.', 'echo "appuser - nofile 65535" > /etc/security/limits.d/90-app.conf']],
     tip: '한도만 올리면 닫지 않는 프로그램은 며칠 뒤 같은 장애를 냅니다. 한 시간 간격으로 개수를 재서 계속 늘기만 하는지 확인하세요.',
-    links: ['learn/systemd-service', 'learn/linux-process-ps-top-kill', 'tools/systemd'], see: ['cannot-allocate-memory', 'mysql-too-many-connections'] },
+    links: ['learn/too-many-open-files-limit', 'drill/systemd-limit-dropin', 'learn/systemd-service', 'tools/systemd'], see: ['cannot-allocate-memory', 'mysql-too-many-connections'] },
 
   { slug: 'target-is-busy', cat: 'disk', msg: 'umount: target is busy', ko: '누군가 그 폴더를 쓰고 있어서 마운트를 풀 수 없습니다.',
     re: [/umount:.*(target is busy|device is busy|대상이 사용 중)/i, /target is busy/i], sample: ['umount: /data: target is busy.'],

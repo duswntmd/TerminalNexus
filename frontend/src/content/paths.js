@@ -63,6 +63,7 @@ export const PATHS = [
       ['drill', 'disk-full-deleted-file', '지웠는데 안 줄어드는 공간 (실전 disk)'],
       ['learn', 'lvm-extend-guide', 'LVM 늘리는 순서: 새 디스크와 VMware 디스크 키우기'],
       ['drill', 'lvm-add-extend', '새 디스크로 LV 늘리기 (실전 lvm)'],
+      ['learn', 'too-many-open-files-limit', 'limits.conf 와 서비스 한도가 다른 이유'],
       ['drill', 'systemd-limit-dropin', '서비스 열린 파일 한도 (실전 nofile)'],
       ['drill', 'sudoers-limited-command', '필요한 명령만 sudo 허용 (실전 sudo)'],
       ['learn', 'selinux-basics-fix-not-disable', 'SELinux 는 끄지 말고 고치기'],

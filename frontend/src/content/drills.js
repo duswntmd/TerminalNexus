@@ -381,7 +381,7 @@ export const DRILLS = [
     desc: 'Too many open files 로 죽는 서비스의 한도를 올립니다. limits.conf 가 아니라 unit 의 LimitNOFILE 이고, 원본 unit 은 그대로 두고 drop-in(override.conf)으로 덧붙이는 것이 핵심입니다.',
     area: 'service',
     shell: true,
-    related: { learn: ['systemd-service'] },
+    related: { learn: ['too-many-open-files-limit', 'systemd-service'] },
     steps: [
       { cmd: 'sudo -i', desc: '관리자(root)로 전환' },
       { cmd: "mkdir -p /opt/app; printf '#!/bin/bash\\nexec sleep infinity\\n' > /opt/app/run.sh; chmod +x /opt/app/run.sh", desc: '연습용 실행 파일 만들기' },
