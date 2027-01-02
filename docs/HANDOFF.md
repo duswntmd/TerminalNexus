@@ -57,6 +57,7 @@
 - 01-02 dev: 실전 18번째 port(입문, 재부팅 뒤 enabled 된 httpd 가 80 을 먼저 잡아 nginx bind 실패). 판정: nginx active·enabled, httpd 자동 시작 해제(또는 제거), curl -I Server nginx. 셸: 포트 충돌 시 nginx 는 [emerg] bind() 문구·failed 상태, curl -sI 같은 묶음 옵션의 -I 인식. 오류 address-already-in-use 연결
 - 01-02 dev: /incident 카드를 쉬운 순으로 정렬, 거르기 버튼(전체·입문·중급·고급·안 푼 것, 개수 표시, 다 풀면 안내)
 - 01-02 dev: 실전 19번째 repo(고급, 폐쇄망 tcpdump 설치: S.offline 이면 인터넷 저장소 Curl error (6), baseos 먼저). 판정: tcpdump 설치 + dnf repolist 에러 없음. 치우면 저장소 파일·repoOff·tcpdump·/mnt/iso 원래대로. extras repo 에 mirrorlist 줄. 오류 dnf-cannot-download-repomd 연결, incident-ready 경로에 local-repo-iso
+- 01-02 dev: 셸 탭 완성에 incident 하위명령·상황 이름, systemctl 동작. systemctl cat(기본 unit 은 /usr/lib 경로로 만들어 보여 주고, 직접 만든 unit·drop-in 은 파일 그대로)
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

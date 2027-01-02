@@ -16,6 +16,7 @@ import { installDns } from './dns.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
 import { installIncident } from './incident.js';
+import { INCIDENT_LIST } from './incidentData.js';
 import { installSec } from './sec.js';
 import { installScript } from './script.js';
 
@@ -1013,6 +1014,19 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     }
     if (['poweroff', 'reboot'].includes(sub)) return C[sub]([]);
     if (sub === 'edit') return E([`(체험판에는 편집기 화면이 없습니다. systemctl edit 이 하는 일을 직접 하세요)`, `mkdir -p /etc/systemd/system/${svcName(units[0] || 'NAME')}.service.d`, `printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/${svcName(units[0] || 'NAME')}.service.d/override.conf`, 'systemctl daemon-reload'], 1);
+    if (sub === 'cat') {
+      if (!units.length) return E('Too few arguments.');
+      const out = []; const err = [];
+      units.forEach((u, i) => {
+        const n = svcName(u); loadCustom(n); const s = S.services[n];
+        if (!s || (!s.custom && !installed(s.pkg))) { err.push(`No files found for ${n}.service.`); return; }
+        if (i) out.push('');
+        if (s.custom) out.push(`# /etc/systemd/system/${n}.service`, ...(getNode([...UNIT_DIR, `${n}.service`])?.content || '').replace(/\n$/, '').split('\n'));
+        else out.push(`# /usr/lib/systemd/system/${n}.service`, '[Unit]', `Description=${s.desc || n}`, 'After=network.target', '', '[Service]', `ExecStart=${s.exec || `/usr/sbin/${n}`}`, '', '[Install]', 'WantedBy=multi-user.target');
+        dropIns(n).forEach((k) => out.push('', `# /etc/systemd/system/${n}.service.d/${k}`, ...(getNode([...UNIT_DIR, `${n}.service.d`, k])?.content || '').replace(/\n$/, '').split('\n')));
+      });
+      return { out, err, code: err.length ? 1 : 0 };
+    }
     if (sub === 'show') {
       const pv = []; const names = [];
       for (let i = 1; i < a.length; i++) { const x = a[i]; if (x === '-p' || x === '--property') pv.push(...(a[++i] || '').split(',')); else if (x.startsWith('--property=')) pv.push(...x.slice(11).split(',')); else if (x.startsWith('-p') && x.length > 2) pv.push(...x.slice(2).split(',')); else if (!x.startsWith('-')) names.push(x); }
@@ -1578,6 +1592,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       const first = !before.trim() || /(\||&&|;|sudo)\s*$/.test(before);
       let cands;
       if (first && !word.includes('/')) cands = [...Object.keys(C).filter((c) => !CMD_PKG[c] || installed(CMD_PKG[c])), ...Object.keys(S.aliases)].filter((c) => c.startsWith(word)).map((c) => c + ' ');
+      else if (/(?:^|\s)incident\s+start\s+$/.test(before)) cands = INCIDENT_LIST.map((x) => x.key).filter((k) => k.startsWith(word)).map((k) => k + ' ');
+      else if (/(?:^|\s)incident\s+$/.test(before)) cands = ['start', 'list', 'hint', 'check', 'report', 'giveup', 'exam', 'status'].filter((k) => k.startsWith(word)).map((k) => k + ' ');
+      else if (/(?:^|\s)systemctl\s+$/.test(before)) cands = ['start', 'stop', 'restart', 'reload', 'status', 'enable', 'disable', 'is-active', 'is-enabled', 'show', 'cat', 'daemon-reload', 'list-units', 'list-unit-files', 'reset-failed', 'mask', 'unmask'].filter((k) => k.startsWith(word)).map((k) => k + ' ');
       else if (/(?:^|\s)(systemctl|service)\s+\S+\s+$/.test(before)) cands = Object.keys(S.services).filter((s) => installed(S.services[s].pkg) && s.startsWith(word)).map((s) => s + ' ');
       else {
         const slash = word.lastIndexOf('/'); const dirW = slash >= 0 ? word.slice(0, slash + 1) : ''; const part = word.slice(slash + 1);

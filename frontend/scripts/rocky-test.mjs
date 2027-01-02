@@ -893,6 +893,20 @@ for (const d of DRILLS) {
   ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
   bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
 }
+// ---------- 탭 완성 (incident·systemctl) 과 systemctl cat ----------
+{
+  const s = sh();
+  check(s.complete('incident ').options.includes('start'), 'incident 하위명령 완성');
+  check(s.complete('incident start lv').value === 'incident start lvm ', '상황 이름 완성');
+  check(s.complete('systemctl daemon-r').value === 'systemctl daemon-reload ', 'systemctl 동작 완성');
+  check(/^# \/usr\/lib\/systemd\/system\/sshd\.service/.test(ok(s, 'systemctl cat sshd')), 'systemctl cat 기본 unit');
+  bad(s, 'systemctl cat nope', /No files found/, 'systemctl cat 없는 unit');
+  ok(s, 'sudo -i'); ok(s, 'incident start nofile');
+  ok(s, 'mkdir -p /etc/systemd/system/gateway.service.d');
+  ok(s, "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf");
+  check(/# \/etc\/systemd\/system\/gateway\.service\.d\/override\.conf\nLimitNOFILE|override\.conf\n\[Service\]\nLimitNOFILE=65535/.test(ok(s, 'systemctl cat gateway')), 'systemctl cat 에 drop-in');
+  ok(s, 'incident giveup');
+}
 // ---------- pidof·pgrep·/proc/PID ----------
 {
   const s = sh();
