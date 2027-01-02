@@ -115,11 +115,12 @@ export function installSec(ctx) {
         if (errors.length || blocked.length === ports.length) {
           log('systemd[1]', 'sshd.service: Main process exited, code=exited, status=255/EXCEPTION');
           log('systemd[1]', 'Failed to start OpenSSH server daemon.');
-          if (S.services.sshd) S.services.sshd.active = false;
+          if (S.services.sshd) Object.assign(S.services.sshd, { active: false, failCode: 255, failed: true });
           return E([`Job for sshd.service failed because the control process exited with error code.`, `See "systemctl status sshd.service" and "journalctl -xeu sshd.service" for details.`]);
         }
       }
       const r = origSystemctl(a);
+      if (r.code === 0 && S.services.sshd) S.services.sshd.failCode = null;
       if (r.code === 0) ports.filter((p) => !blocked.includes(p)).forEach((p) => log(`sshd[${pid}]`, `Server listening on 0.0.0.0 port ${p}.`));
       return r;
     }

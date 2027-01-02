@@ -135,6 +135,20 @@ const SCENARIOS = {
     ],
     drill: 'httpd-config-typo',
   },
+  ssh: {
+    title: 'SSH 포트 바꾼 뒤 접속 불가',
+    ticket: [
+      '[장애 접수] 보안 점검 조치 담당',
+      '"점검 결과대로 SSH 포트를 2222 로 바꾸고 재시작했는데, 그 뒤로 아무도 SSH 로 못 들어와요. 지금은 서버 콘솔(iLO)로 붙어 있습니다."',
+      '요청: 포트는 2222 로 유지하고 접속되게 해 주세요',
+    ],
+    hints: [
+      'sshd 가 떠 있는지, 왜 멈췄는지 봅니다: systemctl status sshd, journalctl -u sshd -n 5 (Cannot bind any address)',
+      '설정 문법이 맞는데 포트에 붙지 못하면 SELinux 포트 표시를 봅니다: semanage port -l | grep ssh (22 만 ssh_port_t)',
+      'semanage port -a -t ssh_port_t -p tcp 2222 → systemctl restart sshd → firewall-cmd --permanent --add-port=2222/tcp 와 --reload, ss -tlnp 로 확인',
+    ],
+    drill: 'ssh-port-change',
+  },
 };
 const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
 const WEB_CONF = '/etc/httpd/conf.d/data.conf';
@@ -165,6 +179,12 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    ssh: {
+      up: () => {
+        sh("sed -i 's/^#\\?Port .*/Port 2222/' /etc/ssh/sshd_config", 'semanage port -d -t ssh_port_t -p tcp 2222', 'firewall-cmd --remove-port=2222/tcp', 'firewall-cmd --permanent --remove-port=2222/tcp', 'systemctl restart sshd');
+      },
+      down: () => sh("sed -i 's/^Port .*/#Port 22/' /etc/ssh/sshd_config", 'semanage port -d -t ssh_port_t -p tcp 2222', 'firewall-cmd --remove-port=2222/tcp', 'firewall-cmd --permanent --remove-port=2222/tcp', 'systemctl reset-failed', 'systemctl restart sshd'),
     },
     conf: {
       up: () => {
@@ -237,6 +257,17 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'ssh') {
+      const cfg = getNode('/etc/ssh/sshd_config')?.content || '';
+      if (!/^Port\s+2222\s*$/m.test(cfg)) return { ok: false, why: '요청은 포트 2222 유지입니다. 설정을 22 로 되돌리면 점검 조치가 취소됩니다.' };
+      if (S.selinux !== 'Enforcing') return { ok: false, why: `SELinux 가 ${S.selinux} 입니다. 끄는 것은 해결로 치지 않아요 (setenforce 1 로 되돌리고 포트 표시를 추가하세요).` };
+      if (!S.services.sshd?.active) return { ok: false, why: 'sshd 가 아직 멈춰 있어요.' };
+      if (!/:2222\s/.test(runLine('ss -tlnp').lines.map(plain).join('\n'))) return { ok: false, why: 'sshd 가 2222 에서 듣고 있지 않아요.' };
+      if (!S.fw.ports.includes('2222/tcp')) return { ok: false, why: '방화벽이 지금 2222 를 막고 있어요 (firewall-cmd --list-ports).' };
+      if (!S.fw.pPorts.includes('2222/tcp')) return { ok: false, why: '방화벽을 지금만 열었어요. 재부팅하면 다시 막힙니다 (--permanent 로 저장).' };
+      const still22 = (S.fw.pServices || []).includes('ssh');
+      return { ok: true, note: still22 ? '새 포트로 접속이 되는 것을 확인했으면 firewall-cmd --permanent --remove-service=ssh 로 22 도 닫아 마무리합니다. 포트를 바꿀 때는 기존 세션을 닫지 말고, 새 창으로 2222 접속부터 확인하세요.' : '22 까지 정리했어요. 다음에는 포트를 바꾸기 전에 SELinux 표시와 방화벽을 먼저 열고 재시작하세요.' };
     }
     if (name === 'conf') {
       const site = getNode(SITE_CONF)?.content;
@@ -335,6 +366,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

@@ -285,6 +285,7 @@ export function installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, in
       return E(['Job for httpd.service failed because the control process exited with error code.', 'See "systemctl status httpd.service" and "journalctl -xeu httpd.service" for details.']);
     }
     const r = origSystemctl(a);
+    if (r.code === 0 && S.services.httpd) S.services.httpd.failCode = null;
     if (r.code === 0) { S.httpdLive = { root: c.root, dirs: c.dirs }; c.warnings.forEach((w) => log('httpd[2290]', w)); }
     return r;
   };

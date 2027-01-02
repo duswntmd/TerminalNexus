@@ -622,7 +622,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 9, '상황 9개');
+  check(ok(s, 'incident list').split('\n').length === 10, '상황 10개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -767,6 +767,22 @@ for (const d of DRILLS) {
   ok(s, 'nmcli con mod ens18 +ipv4.dns 1.1.1.1');
   check(/ipv4\.dns: +8\.8\.8\.8,1\.1\.1\.1/.test(ok(s, 'nmcli con show ens18')), '+ipv4.dns 는 덧붙임');
 }
+// ---------- 실전: SSH 포트 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start ssh');
+  check(/failed \(Result: exit-code\)/.test(text(s.exec('systemctl status sshd').lines)), 'sshd failed');
+  check(/Cannot bind any address/.test(ok(s, 'journalctl -u sshd -n 5')), '바인드 실패 로그');
+  ok(s, "sed -i 's/^Port 2222/Port 22/' /etc/ssh/sshd_config"); ok(s, 'systemctl restart sshd');
+  bad(s, 'incident check', /포트 2222 유지/, '22 로 되돌리면 해결 아님');
+  ok(s, "sed -i 's/^Port 22$/Port 2222/' /etc/ssh/sshd_config");
+  ok(s, 'semanage port -a -t ssh_port_t -p tcp 2222'); ok(s, 'systemctl restart sshd');
+  bad(s, 'incident check', /방화벽이 지금/, '방화벽');
+  ok(s, 'firewall-cmd --permanent --add-port=2222/tcp'); ok(s, 'firewall-cmd --reload');
+  check(/remove-service=ssh/.test(ok(s, 'incident check')), 'SSH 포트 해결');
+  ok(s, 'incident giveup');
+  check(/:22 /.test(ok(s, 'ss -tlnp')) && /#Port 22/.test(ok(s, 'cat /etc/ssh/sshd_config')), '치우면 22 로');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};
@@ -775,7 +791,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }
