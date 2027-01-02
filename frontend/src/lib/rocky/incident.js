@@ -1,3 +1,4 @@
+import { makeCert, makeKey, makeCsr, parsePem } from './tls.js';
 // 장애 대응 실전 모드: incident start 로 연습 상황 하나를 안내 없이 받는다.
 // - 고객 말투의 접수 내용만 보여 주고, incident hint 로 힌트를 하나씩 연다.
 // - incident check 는 실제 상태(df, 원격 curl, chrony, 부하)를 보고 해결됐는지 판단한다.
@@ -169,6 +170,22 @@ const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  cert: {
+    title: '홈페이지에 인증서 경고가 뜸',
+    level: 2,
+    ticket: [
+      '[장애 접수] 고객센터',
+      '"오늘 아침부터 홈페이지(https://www.example.com)에 들어가면 \'연결이 비공개로 설정되어 있지 않습니다\' 경고가 뜬대요. 인증서 갱신 파일은 지난주에 받아서 서버 /root/renew 에 올려 뒀다고 합니다."',
+      '대상 서버: 지금 접속한 서버 (httpd, /etc/hosts 에 www.example.com 이 이 서버로 잡혀 있음)',
+    ],
+    hints: [
+      '오류 문구부터: curl -I https://www.example.com. 지금 쓰는 인증서 파일은 grep SSLCertificate /etc/httpd/conf.d/ssl.conf, 날짜는 openssl x509 -in 그파일 -noout -dates',
+      '새 인증서도 확인합니다: openssl x509 -in /root/renew/www.example.com.crt -noout -subject -dates. 인증서와 키가 짝인지는 modulus 로 비교: openssl x509 -noout -modulus -in 인증서 | openssl md5, openssl rsa -noout -modulus -in 키 | openssl md5',
+      '기존 파일을 .bak 으로 백업하고 새 인증서와 그 짝인 키를 ssl.conf 에 적힌 경로로 복사, 키는 chmod 600. httpd -t 로 확인한 뒤 systemctl restart httpd, 그리고 curl -I https://www.example.com',
+    ],
+    drill: 'ssl-cert-renew',
+    report: { cause: 'www.example.com 인증서가 만료됨. 갱신 인증서는 받아 두었지만 적용하지 않았고, 새 인증서는 새 키로 만든 CSR 로 발급되어 키도 함께 바꿔야 함', prevent: '인증서 만료일을 모니터링(openssl x509 -checkend 2592000), 갱신 일정을 달력에 등록, 적용 절차에 modulus 짝 확인과 curl 확인 추가' },
+  },
   perm: {
     title: 'root 로 한 번 돌린 뒤 서비스가 안 뜸',
     level: 2,
@@ -249,6 +266,35 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    cert: {
+      up: () => {
+        sh('dnf install -y httpd mod_ssl', 'echo "example shop" > /var/www/html/index.html', `rm -f ${WEB_CONF}`, 'systemctl enable --now httpd');
+        const day = 86400000; const t0 = Date.now() + (S.clockSkew || 0) * 1000;
+        const f = (content, mode = '644') => ({ type: 'file', content, mode, owner: 'root', mtime: now() });
+        const san = ['www.example.com', 'example.com'];
+        const oldCrt = makeCert({ cn: 'www.example.com', san, nb: t0 - 366 * day, na: t0 - Math.round(0.4 * day), key: 'www-2026' });
+        const newCrt = makeCert({ cn: 'www.example.com', san, nb: t0 - 6 * day, na: t0 + 359 * day, key: 'www-2027' });
+        const certs = getParts(['etc', 'pki', 'tls', 'certs']) || mkdirp(['etc', 'pki', 'tls', 'certs']);
+        const priv = getParts(['etc', 'pki', 'tls', 'private']) || mkdirp(['etc', 'pki', 'tls', 'private']);
+        certs.children['www.example.com.crt'] = f(oldCrt);
+        priv.children['www.example.com.key'] = f(makeKey('www-2026'), '600');
+        mkdirp(['root', 'renew']).children = {
+          'www.example.com.crt': f(newCrt),
+          'www.example.com.key': f(makeKey('www-2027'), '600'),
+          'www.example.com.csr': f(makeCsr({ cn: 'www.example.com', san, key: 'www-2027' })),
+        };
+        getParts(['etc', 'httpd', 'conf.d']).children['ssl.conf'] = f(['Listen 443 https', '', '<VirtualHost _default_:443>', '    ServerName www.example.com', '    SSLEngine on', '    SSLCertificateFile /etc/pki/tls/certs/www.example.com.crt', '    SSLCertificateKeyFile /etc/pki/tls/private/www.example.com.key', '</VirtualHost>', ''].join('\n'));
+        const hosts = getNode('/etc/hosts'); S.incidentHosts = hosts.content; hosts.content = `${hosts.content.replace(/\n*$/, '')}\n127.0.0.1   www.example.com example.com\n`;
+        sh('systemctl restart httpd');
+      },
+      down: () => {
+        const conf = getNode('/etc/httpd/conf.d'); if (conf?.children['ssl.conf']) delete conf.children['ssl.conf'];
+        ['/etc/pki/tls/certs', '/etc/pki/tls/private'].forEach((p) => { const d = getNode(p); Object.keys(d?.children || {}).filter((k) => k.startsWith('www.example.com')).forEach((k) => delete d.children[k]); });
+        const root = getNode('/root'); if (root?.children.renew) delete root.children.renew;
+        if (S.incidentHosts != null) { getNode('/etc/hosts').content = S.incidentHosts; delete S.incidentHosts; }
+        sh('systemctl reset-failed', 'systemctl restart httpd');
+      },
     },
     perm: {
       up: () => {
@@ -435,6 +481,23 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'cert') {
+      const conf = getNode('/etc/httpd/conf.d/ssl.conf');
+      if (!conf) return { ok: false, why: 'ssl.conf 가 없어졌어요. https 를 끄는 건 해결이 아닙니다.' };
+      const val = (k) => ((conf.content.match(new RegExp(`^\\s*${k}\\s+(\\S+)`, 'm')) || [])[1] || '').replace(/"/g, '');
+      if (!/^\s*SSLEngine\s+on/mi.test(conf.content)) return { ok: false, why: 'SSLEngine on 이 빠졌어요.' };
+      const cn = getNode(val('SSLCertificateFile')); const kn = getNode(val('SSLCertificateKeyFile'));
+      const crt = cn && parsePem(cn.content).find((x) => x.t === 'crt'); const key = kn && parsePem(kn.content).find((x) => x.t === 'key');
+      const t0 = Date.now() + (S.clockSkew || 0) * 1000;
+      if (!crt) return { ok: false, why: 'ssl.conf 에 적힌 인증서 파일을 읽을 수 없어요.' };
+      if (crt.na < t0) return { ok: false, why: '서버에 걸린 인증서가 아직 만료된 인증서예요. /root/renew 의 새 인증서를 확인하세요.' };
+      if (crt.issuer === `CN = ${crt.cn}`) return { ok: false, why: '자체 서명 인증서로 바꿨어요. 브라우저 경고는 그대로 납니다. 받은 갱신 인증서를 쓰세요.' };
+      if (!key || key.key !== crt.key) return { ok: false, why: '인증서와 키가 짝이 아니에요 (modulus 비교). 새 인증서는 새 키로 만든 CSR 로 나왔습니다.' };
+      if (+String(kn.mode).slice(-2) !== 0) return { ok: false, why: `키 파일(${val('SSLCertificateKeyFile')})을 다른 사람도 읽을 수 있어요. chmod 600 으로 막으세요.` };
+      if (!S.services.httpd?.active) return { ok: false, why: 'httpd 가 꺼져 있어요.' };
+      if (!S.tlsLive || S.tlsLive.serial !== crt.serial) return { ok: false, why: '파일은 바꿨지만 httpd 가 아직 옛 인증서를 내보내요. systemctl restart(또는 reload) httpd 를 하세요.' };
+      return { ok: true, note: '다음에는 만료 전에 알 수 있게: openssl x509 -checkend 2592000 -noout -in 인증서 (30일 안에 만료면 "will expire", 종료 코드 1). 이걸 cron 이나 모니터링에 걸어 두세요. 그리고 인증서만 바꾸고 키를 안 바꾸면 httpd 가 AH02565 로 아예 안 뜬다는 것도 기억해 두세요.' };
+    }
     if (name === 'perm') {
       const s = S.services.shopapi;
       if (!s) return { ok: false, why: 'shopapi 서비스가 사라졌어요.' };
@@ -601,6 +664,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|cert|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

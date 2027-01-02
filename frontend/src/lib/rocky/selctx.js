@@ -186,7 +186,7 @@ export function installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, in
 
   // ---------- httpd 설정 읽기 ----------
   // 자주 쓰는 지시어. 이것과 한두 글자만 다른 이름은 오타로 본다 (모르는 지시어 전체를 막지는 않는다)
-  const DIRECTIVES = ['ServerRoot', 'ServerName', 'ServerAdmin', 'DocumentRoot', 'DirectoryIndex', 'ErrorLog', 'CustomLog', 'LogLevel', 'LogFormat', 'Listen', 'Include', 'IncludeOptional', 'Require', 'AllowOverride', 'Options', 'AddDefaultCharset', 'EnableSendfile', 'KeepAlive', 'Timeout', 'Redirect', 'ProxyPass', 'ProxyPassReverse', 'Header', 'RewriteEngine', 'RewriteRule', 'RewriteCond'];
+  const DIRECTIVES = ['SSLEngine', 'SSLCertificateFile', 'SSLCertificateKeyFile', 'SSLCertificateChainFile', 'SSLCACertificateFile', 'SSLProtocol', 'SSLCipherSuite', 'SSLHonorCipherOrder', 'ServerRoot', 'ServerName', 'ServerAdmin', 'DocumentRoot', 'DirectoryIndex', 'ErrorLog', 'CustomLog', 'LogLevel', 'LogFormat', 'Listen', 'Include', 'IncludeOptional', 'Require', 'AllowOverride', 'Options', 'AddDefaultCharset', 'EnableSendfile', 'KeepAlive', 'Timeout', 'Redirect', 'ProxyPass', 'ProxyPassReverse', 'Header', 'RewriteEngine', 'RewriteRule', 'RewriteCond'];
   const near = (a, b) => {
     if (Math.abs(a.length - b.length) > 2) return false;
     const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);

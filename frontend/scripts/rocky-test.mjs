@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 13, '상황 13개');
+  check(ok(s, 'incident list').split('\n').length === 14, '상황 14개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -797,6 +797,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    cert: ['cp /root/renew/www.example.com.crt /etc/pki/tls/certs/', 'cp /root/renew/www.example.com.key /etc/pki/tls/private/', 'systemctl restart httpd'],
     perm: ['chown -R shop:shop /var/log/shopapi /var/lib/shopapi', 'systemctl restart shopapi'],
     cron: ["sed -i 's/\\r$//' /opt/backup/backup.sh", '/opt/backup/backup.sh'],
     oom: ["sed -i 's/^#\\/dev\\/mapper\\/rl-swap/\\/dev\\/mapper\\/rl-swap/' /etc/fstab", 'swapon -a', 'systemctl restart reportd'],
@@ -851,6 +852,56 @@ for (const d of DRILLS) {
   check(/해결했습니다/.test(ok(s, 'incident check')), 'swap 파일로도 해결');
   ok(s, 'incident giveup');
   check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
+}
+// ---------- openssl·https ----------
+{
+  const s = sh(); ok(s, 'sudo -i'); ok(s, 'cd /root');
+  check(/OpenSSL 3/.test(ok(s, 'openssl version')), 'openssl version');
+  ok(s, 'openssl req -new -newkey rsa:2048 -nodes -keyout a.key -out a.csr -subj "/CN=www.example.com"');
+  check(/^-rw-------/.test(ok(s, 'ls -l a.key')), '새 키는 600');
+  check(ok(s, 'openssl req -in a.csr -noout -subject') === 'subject=CN = www.example.com', 'CSR 이름');
+  ok(s, 'openssl req -x509 -key a.key -out a.crt -days 10 -subj "/CN=www.example.com"');
+  const d = ok(s, 'openssl x509 -in a.crt -noout -enddate -subject').split('\n');
+  check(/^notAfter=\w{3} [ \d]\d \d\d:\d\d:\d\d \d{4} GMT$/.test(d[0]) && d[1] === 'subject=CN = www.example.com', 'x509 옵션 순서대로 출력');
+  check(ok(s, 'openssl x509 -noout -modulus -in a.crt | openssl md5') === ok(s, 'openssl rsa -noout -modulus -in a.key | openssl md5'), '같은 키면 modulus 같음');
+  ok(s, 'openssl genrsa -out b.key 2048');
+  check(ok(s, 'openssl rsa -noout -modulus -in b.key | openssl md5') !== ok(s, 'openssl rsa -noout -modulus -in a.key | openssl md5'), '다른 키면 modulus 다름');
+  bad(s, 'openssl x509 -in a.key -noout', /Unable to load certificate/, '키를 인증서로 읽으면 오류');
+  bad(s, 'openssl x509 -checkend 2592000 -noout -in a.crt', /will expire/, '30일 안 만료 checkend');
+  check(/will not expire/.test(ok(s, 'openssl x509 -checkend 86400 -noout -in a.crt')), '하루 안은 안 만료');
+  bad(s, 'openssl foo', /Invalid command 'foo'/, '없는 하위 명령');
+  ok(s, 'dnf install -y httpd'); ok(s, 'systemctl enable --now httpd');
+  ok(s, "printf 'Listen 443 https\\n<VirtualHost _default_:443>\\nServerName www.example.com\\nSSLEngine on\\nSSLCertificateFile /root/a.crt\\nSSLCertificateKeyFile /root/b.key\\n</VirtualHost>\\n' > /etc/httpd/conf.d/t.conf");
+  bad(s, 'httpd -t', /Invalid command 'SSLEngine'/, 'mod_ssl 없으면 SSLEngine 모름');
+  ok(s, 'dnf install -y mod_ssl');
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), 'httpd -t 는 키 짝을 못 잡음');
+  bad(s, 'systemctl restart httpd', /failed/, '짝 아닌 키면 httpd 시작 실패');
+  check(/AH02565/.test(ok(s, 'journalctl -u httpd')), 'AH02565 로그');
+  ok(s, "sed -i 's#/root/b.key#/root/a.key#' /etc/httpd/conf.d/t.conf"); ok(s, 'systemctl restart httpd');
+  bad(s, 'curl -I https://localhost', /self-signed certificate/, '자체 서명 (60)');
+  check(/^HTTP\/1.1 403/.test(ok(s, 'curl -k -I https://localhost')), 'curl -k 로 검증 건너뜀 (첫 화면 없으면 403)');
+  ok(s, 'echo "127.0.0.1 www.example.com" >> /etc/hosts');
+  check(/notAfter=/.test(ok(s, 'openssl s_client -connect www.example.com:443 -servername www.example.com </dev/null | openssl x509 -noout -enddate')), 's_client 에서 인증서 꺼내기');
+  bad(s, 'curl -I https://localhost:80', /wrong version number/, 'http 포트에 https');
+  ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
+  bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
+}
+// ---------- 실전: 인증서 만료 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start cert');
+  bad(s, 'curl -I https://www.example.com', /certificate has expired/, '만료 (60)');
+  ok(s, 'cp /root/renew/www.example.com.crt /etc/pki/tls/certs/');
+  bad(s, 'systemctl restart httpd', /failed/, '인증서만 바꾸면 키 짝 안 맞아 실패');
+  bad(s, 'incident check', /짝이 아니에요/, '키 짝 판정');
+  ok(s, 'cp /root/renew/www.example.com.key /etc/pki/tls/private/'); ok(s, 'chmod 644 /etc/pki/tls/private/www.example.com.key');
+  ok(s, 'systemctl restart httpd');
+  bad(s, 'incident check', /다른 사람도 읽을 수/, '키 권한 644 는 해결 아님');
+  ok(s, 'chmod 600 /etc/pki/tls/private/www.example.com.key');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '인증서·키 교체로 해결');
+  check(/200 OK/.test(ok(s, 'curl -I https://www.example.com')), '갱신 뒤 https 200');
+  ok(s, 'incident giveup');
+  check(!/www\.example\.com/.test(ok(s, 'cat /etc/hosts')), '치우면 hosts 원래대로');
 }
 // ---------- 실전: 서비스 계정 파일 주인 ----------
 {
@@ -923,7 +974,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

@@ -13,6 +13,7 @@ export const INCIDENT_BY_ERROR = {
   'systemd-job-failed': ['conf', '설정 바꾼 뒤 웹 서비스 안 뜸'],
   'permission-denied': ['perm', 'root 로 한 번 돌린 뒤 서비스가 안 뜸'],
   'bad-interpreter': ['cron', '새벽 백업이 사흘째 안 생김'],
+  'ssl-certificate-problem': ['cert', '홈페이지에 인증서 경고가 뜸'],
   'oom-killed-process': ['oom', '밤마다 배치가 죽어 있음'],
   'cannot-allocate-memory': ['oom', '밤마다 배치가 죽어 있음'],
   'java-heap-space': ['oom', '밤마다 배치가 죽어 있음'],

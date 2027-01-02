@@ -147,6 +147,7 @@ export const PACKAGES = {
   'dnf': ['4.14.0-25.el9', '471 k', 'Package manager', true, 'baseos'],
   'sudo': ['1.9.5p2-10.el9_3', '1.0 M', 'Allows restricted root access for specified users', true, 'baseos'],
   httpd: ['2.4.62-4.el9', '45 k', 'Apache HTTP Server', false, 'appstream'],
+  mod_ssl: ['1:2.4.62-4.el9', '108 k', 'SSL/TLS module for the Apache HTTP Server', false, 'appstream'],
   nginx: ['1.20.1-22.el9_6.2', '36 k', 'A high performance web server and reverse proxy server', false, 'appstream'],
   'mariadb-server': ['10.5.27-1.el9_5', '9.6 M', 'The MariaDB server and related files', false, 'appstream'],
   vsftpd: ['3.0.5-6.el9', '165 k', 'Very Secure Ftp Daemon', false, 'appstream'],

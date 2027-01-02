@@ -10,6 +10,7 @@ import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
 import { installSelCtx } from './selctx.js';
 import { installCfgCheck } from './cfgcheck.js';
+import { installTls } from './tls.js';
 import { installDns } from './dns.js';
 import { installChrony } from './chrony.js';
 import { installNetDemo } from './netdemo.js';
@@ -58,6 +59,7 @@ export const HELP = [
   ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['스크립트', 'bash 파일  ./파일  if for while [ ] [[ ]] $(( )) read seq test basename dirname tr'],
+  ['인증서(openssl)', 'openssl x509 -in 인증서 -noout -subject -dates   openssl req -new -newkey rsa:2048 -nodes -keyout 키 -out csr -subj "/CN=이름"   modulus 비교(x509·rsa -noout -modulus | openssl md5)   openssl s_client -connect 이름:443   curl -I https://이름'],
   ['윈도 줄 끝(CRLF)', "file 파일  cat -A 파일 (^M 보이면 CRLF)  sed -i 's/\\r$//' 파일  dos2unix 파일 (dnf install -y dos2unix)"],
   ['', '* 표시는 패키지 설치 후 사용 가능 (예: sudo dnf install -y tree)'],
 ];
@@ -1383,6 +1385,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user, now }));
+  installTls({ S, C, R, E, getNode, resolve, mkdirp, isRoot, canRead, curUser: () => cur().user, log, now, installed });
   installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns, mkdirp,
     addUser: (u) => { if (!userInfo(u.name)) S.users.push(u); syncPasswd(); }, delUser: (name) => { S.users = S.users.filter((u) => u.name !== name); syncPasswd(); }, now });
 
