@@ -882,13 +882,19 @@ export function installOps(ctx) {
     const bytes = (n.size || 0) - 4096;
     return R([`Setting up swapspace version 1, size = ${gibB(n.size || 0)} (${bytes} bytes)`, `no label, UUID=${uuid(p)}`], 0, n.mode !== '600' ? { err: [`mkswap: ${p}: insecure permissions 0${n.mode}, fix with: chmod 0600 ${p}`] } : {});
   };
-  const swapTable = () => ['NAME      TYPE      SIZE USED PRIO', '/dev/dm-1 partition   4G   0B   -2', ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gibB(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)];
+  // 기본 swap 파티션(rl-swap = /dev/dm-1): S.noPartSwap 이 참이면 꺼진 상태
+  const PART = ['/dev/dm-1', '/dev/mapper/rl-swap', '/dev/rl/swap'];
+  const partOn = () => !S.noPartSwap;
+  const swapTable = () => (partOn() || S.swaps.length ? ['NAME      TYPE      SIZE USED PRIO', ...(partOn() ? ['/dev/dm-1 partition   4G   0B   -2'] : []), ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gibB(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)] : []);
   C.swapon = (a) => {
-    if (!a.length || a.includes('--show') || a.includes('-s')) return R(a.includes('-s') ? ['Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority', '/dev/dm-1                               partition\t4153340\t\t0\t\t-2', ...S.swaps.map((s, i) => `${pad(s.path, 40)}file\t\t${Math.round(s.size / 1024)}\t\t0\t\t-${i + 3}`)] : swapTable());
+    if (!a.length || a.includes('--show') || a.includes('-s')) return R(a.includes('-s') ? ['Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority', ...(partOn() ? ['/dev/dm-1                               partition\t4153340\t\t0\t\t-2'] : []), ...S.swaps.map((s, i) => `${pad(s.path, 40)}file\t\t${Math.round(s.size / 1024)}\t\t0\t\t-${i + 3}`)] : swapTable());
     if (!isRoot()) return E(`swapon: ${a[0]}: swapon failed: Operation not permitted`, 1);
-    const paths = a.includes('-a') ? fstabEntries().filter((e) => e[2] === 'swap' && e[0].startsWith('/') && !e[0].startsWith('/dev/')).map((e) => e[0]) : a.filter((x) => !x.startsWith('-'));
+    const all = a.includes('-a');
+    const paths = all ? fstabEntries().filter((e) => e[2] === 'swap' && e[0].startsWith('/')).map((e) => e[0]) : a.filter((x) => !x.startsWith('-'));
     const errs = []; const warns = [];
     paths.forEach((p) => {
+      if (PART.includes(p)) { if (partOn() && !all) errs.push(`swapon: ${p}: swapon failed: Device or resource busy`); S.noPartSwap = false; return; }
+      if (p.startsWith('/dev/')) { if (!all) errs.push(`swapon: cannot open ${p}: No such file or directory`); return; }
       const n = swapFile(p); const abs = '/' + resolve(p).join('/');
       if (!n) { errs.push(`swapon: cannot open ${p}: No such file or directory`); return; }
       if (!n.swap) { errs.push(`swapon: ${p}: read swap header failed. (먼저 mkswap ${p})`); return; }
@@ -901,7 +907,11 @@ export function installOps(ctx) {
   };
   C.swapoff = (a) => {
     if (!isRoot()) return E('swapoff: Not superuser.', 1);
-    const p = a.filter((x) => !x.startsWith('-'))[0]; const abs = '/' + resolve(p || '').join('/');
+    if (a.includes('-a')) { S.swaps = []; S.noPartSwap = true; return R([]); }
+    const p = a.filter((x) => !x.startsWith('-'))[0];
+    if (!p) return E('swapoff: bad usage\nTry \'swapoff --help\' for more information.', 1);
+    if (PART.includes(p)) { if (!partOn()) return E(`swapoff: ${p}: swapoff failed: Invalid argument`, 4); S.noPartSwap = true; return R([]); }
+    const abs = '/' + resolve(p).join('/');
     if (!S.swaps.some((s) => s.path === abs)) return E(`swapoff: ${p}: swapoff failed: Invalid argument`, 4);
     S.swaps = S.swaps.filter((s) => s.path !== abs); return R([]);
   };
@@ -909,9 +919,10 @@ export function installOps(ctx) {
   C.free = (a, stdin) => {
     const r = baseFree(a, stdin);
     const extra = S.swaps.reduce((t, x) => t + x.size, 0);
-    if (!extra) return r;
+    if (!extra && partOn()) return r;
+    const base = partOn() ? 1 : 0;
     const h = a.some((x) => /^-\w*h/.test(x)); const m = a.some((x) => /^-\w*m/.test(x));
-    const total = h ? `${(4.0 + extra / 1024 ** 3).toFixed(1)}Gi` : String(m ? 4055 + Math.round(extra / 1024 ** 2) : 4153340 + Math.round(extra / 1024));
+    const total = h ? (base || extra ? `${(4.0 * base + extra / 1024 ** 3).toFixed(1)}Gi` : '0B') : String(m ? 4055 * base + Math.round(extra / 1024 ** 2) : 4153340 * base + Math.round(extra / 1024));
     r.out = r.out.map((l) => (l.startsWith('Swap:') ? `Swap:   ${total.padStart(12)} ${(h ? '0B' : '0').padStart(11)} ${total.padStart(11)}` : l));
     return r;
   };

@@ -4381,7 +4381,7 @@
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area.",
     "incident_title": "Incident mode",
-    "incident_desc": "Get one random incident with no step guide and find the cause yourself: internal names not resolving (DNS), full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, a broken fstab before a reboot, a web service down after a config typo, or SSH down after a port change. Up to 3 hints; the shell checks the real state to confirm the fix.",
+    "incident_desc": "Get one random incident with no step guide and find the cause yourself: internal names not resolving (DNS), full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, a broken fstab before a reboot, a web service down after a config typo, SSH down after a port change, or a batch job killed by OOM. Up to 3 hints; the shell checks the real state to confirm the fix.",
     "incident_go": "Start incident mode",
     "incident_solved": "{{n}}/{{total}} solved",
     "incident_exam": "Mock exam (3 in a row)"

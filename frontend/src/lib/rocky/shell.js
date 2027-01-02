@@ -869,7 +869,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   C.lscpu = () => R(['Architecture:            x86_64', '  CPU op-mode(s):        32-bit, 64-bit', '  Byte Order:            Little Endian', 'CPU(s):                  2', '  On-line CPU(s) list:   0,1', 'Vendor ID:               GenuineIntel', '  Model name:            Intel(R) Xeon(R) CPU @ 2.20GHz', '    Thread(s) per core:  1', '    Core(s) per socket:  2', '    Socket(s):           1', 'Virtualization features:', '  Hypervisor vendor:     KVM', '  Virtualization type:   full']);
   C.nproc = () => R(['2']);
   C.mount = () => R(['/dev/mapper/rl-root on / type xfs (rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota)', '/dev/sda1 on /boot type xfs (rw,relatime,seclabel,attr2,inode64,logbufs=8,logbsize=32k,noquota)', 'tmpfs on /run type tmpfs (rw,nosuid,nodev,seclabel,size=768720k,nr_inodes=819200,mode=755,inode64)']);
-  C.dmesg = () => (isRoot() ? R([`[    0.000000] Linux version ${KERNEL} (mockbuild@rockylinux.org)`, '[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=/dev/mapper/rl-root ro resume=/dev/mapper/rl-swap rd.lvm.lv=rl/root rd.lvm.lv=rl/swap', '[    0.012000] DMI: QEMU Standard PC (Q35 + ICH9, 2009)', '[    1.204511] XFS (dm-0): Mounting V5 Filesystem', '[    2.101233] SELinux:  policy capability network_peer_controls=1', '[    3.450120] virtio_net virtio0 ens18: renamed from eth0']) : E('dmesg: read kernel buffer failed: Operation not permitted'));
+  // 부팅 메시지 뒤에 이 세션에서 생긴 커널 로그(log('kernel', ...))를 붙인다
+  const kernLines = () => S.journal.filter((l) => / kernel: /.test(l)).map((l, i) => `[${String(86400 + i * 37).padStart(5)}.${String(123456 + i * 7919).slice(0, 6)}] ${l.split(' kernel: ')[1]}`);
+  C.dmesg = () => (isRoot() ? R([`[    0.000000] Linux version ${KERNEL} (mockbuild@rockylinux.org)`, '[    0.000000] Command line: BOOT_IMAGE=(hd0,gpt2)/vmlinuz root=/dev/mapper/rl-root ro resume=/dev/mapper/rl-swap rd.lvm.lv=rl/root rd.lvm.lv=rl/swap', '[    0.012000] DMI: QEMU Standard PC (Q35 + ICH9, 2009)', '[    1.204511] XFS (dm-0): Mounting V5 Filesystem', '[    2.101233] SELinux:  policy capability network_peer_controls=1', '[    3.450120] virtio_net virtio0 ens18: renamed from eth0', ...kernLines()]) : E('dmesg: read kernel buffer failed: Operation not permitted'));
   C.lsmod = () => R(['Module                  Size  Used by', 'xfs                  2465792  2', 'virtio_net             77824  0', 'nf_tables             335872  ' + (S.services.firewalld.active ? 220 : 0), 'virtio_scsi            28672  2', 'dm_mod                258048  9 dm_log,dm_mirror']);
   C.timedatectl = () => R([`               Local time: ${dateStr().replace(/ KST (\d+)$/, ' $1 KST')}`, '                Time zone: Asia/Seoul (KST, +0900)', `System clock synchronized: ${S.services.chronyd.active ? 'yes' : 'no'}`, `              NTP service: ${S.services.chronyd.active ? 'active' : 'inactive'}`, '          RTC in local TZ: no']);
   C.chronyc = (a) => {
@@ -988,8 +990,8 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
         const unitPath = s.custom ? `/etc/systemd/system/${n}.service` : `/usr/lib/systemd/system/${n}.service`;
         out.push([{ t: s.active ? '● ' : s.failCode ? '× ' : '○ ', c: s.active ? 'ok' : s.failCode ? 'err-status' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
           `     Loaded: loaded (${unitPath}; ${s.enabled ? 'enabled' : 'disabled'}; preset: ${INITIAL_SERVICES[n]?.enabled ? 'enabled' : 'disabled'})`,
-          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ' (Result: exit-code)' }] : `     Active: inactive (dead)`);
-        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec || (n === 'httpd' ? '/usr/sbin/httpd $OPTIONS -DFOREGROUND' : `/usr/sbin/${n}`)} (code=exited, status=${s.failCode})`);
+          s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ` (Result: ${s.failResult || 'exit-code'})` }] : `     Active: inactive (dead)`);
+        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec || (n === 'httpd' ? '/usr/sbin/httpd $OPTIONS -DFOREGROUND' : `/usr/sbin/${n}`)} (${s.failResult === 'oom-kill' ? 'code=killed, signal=KILL' : `code=exited, status=${s.failCode}`})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
         if (!s.active) code = 3;
         continue;
@@ -1022,7 +1024,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
           log(n, `(98)Address already in use: could not bind to address 0.0.0.0:${s.port}`); code = 1; continue;
         }
         if (s.custom) { if (sub === 'reload') { err.push(`Failed to reload ${n}.service: Job type reload is not applicable for unit ${n}.service.`); code = 1; continue; } const e = startCustom(n, s); if (e) { err.push(e); code = 1; } continue; }
-        s.active = true; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000); log('systemd[1]', `Started ${s.desc}.`);
+        s.active = true; s.failCode = null; s.failResult = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000); log('systemd[1]', `Started ${s.desc}.`);
       }
       if (sub === 'stop') { s.active = false; s.failCode = null; log('systemd[1]', `Stopped ${s.desc}.`); }
     }
@@ -1037,6 +1039,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     const baseLog = ['Oct 28 09:00:01 rocky systemd[1]: Started OpenSSH server daemon.', 'Oct 28 09:00:01 rocky sshd[1102]: Server listening on 0.0.0.0 port 22.', 'Oct 28 09:00:02 rocky systemd[1]: Started firewalld - dynamic firewall daemon.', 'Oct 28 09:00:03 rocky chronyd[812]: Selected source 203.248.240.140 (2.rocky.pool.ntp.org)', `Oct 28 09:00:05 rocky sshd[1201]: Accepted password for ${S.base} from 192.168.10.2 port 51022 ssh2`].map((l) => l.replace('rocky', S.hostname));
     let lines = [...baseLog, ...S.journal];
     if (unit) lines = lines.filter((l) => l.includes(unit) || l.includes(S.services[unit]?.desc || '@@'));
+    if (a.includes('-k') || a.includes('--dmesg')) lines = lines.filter((l) => / kernel: /.test(l));
     if (!lines.length) return R(['-- No entries --']);
     return R(lines.slice(-n));
   };
@@ -1356,7 +1359,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user }));
-  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns });
+  installIncident({ S, C, R, E, isRoot, getNode, log, runLine: (l) => run(l, true, 1), hooks, dns, mkdirp });
 
   // ---------- 실행기 ----------
   function runSimple(words, stdin, depth) {

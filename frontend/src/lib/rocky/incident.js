@@ -149,6 +149,20 @@ const SCENARIOS = {
     ],
     drill: 'ssh-port-change',
   },
+  oom: {
+    title: '밤마다 배치가 죽어 있음',
+    ticket: [
+      '[장애 접수] 정산팀',
+      '"매일 새벽 도는 보고서 배치(reportd)가 아침에 보면 멈춰 있어요. 재시작하면 돌다가 다음 날 또 죽습니다. 지난주에 누가 서버 설정을 정리했다고 들었어요."',
+      '대상 서버: 지금 접속한 서버 (reportd 서비스)',
+    ],
+    hints: [
+      '왜 멈췄는지 봅니다: systemctl status reportd (Result 가 oom-kill 이면 메모리 부족으로 커널이 죽인 것)',
+      '커널 로그와 메모리를 봅니다: journalctl -k 또는 dmesg | grep -i "out of memory", free -h (Swap 이 0), grep swap /etc/fstab',
+      'fstab 의 swap 줄 주석을 풀고 swapon -a, free -h 로 확인한 뒤 systemctl restart reportd',
+    ],
+    drill: 'swap-file',
+  },
 };
 const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
 const WEB_CONF = '/etc/httpd/conf.d/data.conf';
@@ -156,7 +170,7 @@ const SITE_CONF = '/etc/httpd/conf.d/site.conf';
 
 export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
 
-export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns }) {
+export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, runLine, hooks = {}, dns, mkdirp }) {
   const getNode = (p) => getParts(p.split('/').filter(Boolean));
   const cur = () => S.incident || null;
   const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}분 ${s % 60}초`; };
@@ -179,6 +193,27 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    oom: {
+      up: () => {
+        mkdirp(['opt', 'report', 'bin']).children.reportd = { type: 'file', content: '#!/bin/bash\n# 보고서 배치 (연습용)', mode: '755', owner: 'root', mtime: new Date().toString() };
+        S.services.reportd = { active: false, enabled: true, pkg: 'bash', desc: 'Nightly Report Batch', pid: 3821, user: 'root', exec: '/opt/report/bin/reportd --heap 3g', failCode: '9/KILL', failResult: 'oom-kill', failed: true };
+        const n = getNode('/etc/fstab'); S.incidentFstab = n.content; n.content = n.content.replace(/^(\/dev\/mapper\/rl-swap\s)/m, '#$1');
+        S.noPartSwap = true; S.swaps = [];
+        log('kernel', 'java invoked oom-killer: gfp_mask=0x140cca(GFP_HIGHUSER_MOVABLE|__GFP_COMP), order=0, oom_score_adj=0');
+        log('kernel', 'Free swap  = 0kB');
+        log('kernel', 'Total swap = 0kB');
+        log('kernel', 'Out of memory: Killed process 3821 (java) total-vm:6212744kB, anon-rss:3489120kB, file-rss:0kB, shmem-rss:0kB, UID:0 pgtables:7248kB oom_score_adj:0');
+        log('systemd[1]', 'reportd.service: A process of this unit has been killed by the OOM killer.');
+        log('systemd[1]', 'reportd.service: Main process exited, code=killed, status=9/KILL');
+        log('systemd[1]', "reportd.service: Failed with result 'oom-kill'.");
+      },
+      down: () => {
+        delete S.services.reportd;
+        const opt = getNode('/opt'); if (opt?.children.report) delete opt.children.report;
+        const n = getNode('/etc/fstab'); if (S.incidentFstab != null) n.content = S.incidentFstab; delete S.incidentFstab;
+        S.noPartSwap = false;
+      },
     },
     ssh: {
       up: () => {
@@ -266,6 +301,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'oom') {
+      const swapOn = !S.noPartSwap || (S.swaps || []).length > 0;
+      if (!swapOn) return { ok: false, why: '아직 swap 이 없어요 (free -h 의 Swap 이 0).' };
+      const fst = (getNode('/etc/fstab')?.content || '').split('\n').filter((l) => /^[^#\s]\S*\s+\S+\s+swap\s/.test(l)).map((l) => l.split(/\s+/)[0]);
+      const persists = (!S.noPartSwap && fst.includes('/dev/mapper/rl-swap')) || (S.swaps || []).some((s) => fst.includes(s.path));
+      if (!persists) return { ok: false, why: 'swap 을 지금만 켰어요. /etc/fstab 에 없으면 재부팅 뒤 다시 사라집니다.' };
+      if (!S.services.reportd?.active) return { ok: false, why: 'swap 은 돌아왔지만 reportd 가 아직 멈춰 있어요.' };
+      return { ok: true, note: 'swap 은 버티는 시간을 벌어 줄 뿐입니다. 배치가 실제로 얼마나 쓰는지(--heap 3g 같은 자바 힙 설정) 보고, 필요하면 메모리를 늘리거나 힙을 줄이세요. 누가 왜 swap 을 껐는지도 확인해 두세요.' };
     }
     if (name === 'ssh') {
       const cfg = getNode('/etc/ssh/sshd_config')?.content || '';
@@ -400,6 +444,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh] | exam | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|oom] | exam | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

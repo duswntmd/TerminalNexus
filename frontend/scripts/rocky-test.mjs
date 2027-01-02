@@ -623,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 10, '상황 10개');
+  check(ok(s, 'incident list').split('\n').length === 11, '상황 11개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -797,6 +797,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    oom: ["sed -i 's/^#\\/dev\\/mapper\\/rl-swap/\\/dev\\/mapper\\/rl-swap/' /etc/fstab", 'swapon -a', 'systemctl restart reportd'],
   };
   const keyOf = (out) => Object.keys(INCIDENT_TITLES).find((k) => out.includes(`■ ${INCIDENT_TITLES[k]}`));
   check(Object.keys(SOLVE).length === Object.keys(INCIDENT_TITLES).length, '풀이표가 상황 수와 같음');
@@ -829,6 +830,26 @@ for (const d of DRILLS) {
   ok(x, 'incident exam');
   check(/모의고사를 그만뒀어요 \(0\/3/.test(ok(x, 'incident giveup')), '모의고사 포기');
 }
+// ---------- 실전: OOM 과 swap ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'swapoff -a');
+  check(/Swap:\s+0B/.test(ok(s, 'free -h')), 'swapoff -a 로 모두 끔');
+  ok(s, 'swapon -a');
+  check(/\/dev\/dm-1 partition/.test(ok(s, 'swapon --show')), 'swapon -a 는 fstab 대로');
+  ok(s, 'incident start oom');
+  check(/Result: oom-kill/.test(text(s.exec('systemctl status reportd').lines)), 'oom-kill 표시');
+  check(/Out of memory: Killed process/.test(ok(s, 'journalctl -k')) && /Out of memory/.test(ok(s, 'dmesg')), '커널 로그');
+  check(!/sshd/.test(ok(s, 'journalctl -k')), 'journalctl -k 는 커널만');
+  ok(s, 'swapon /dev/mapper/rl-swap'); ok(s, 'systemctl restart reportd');
+  bad(s, 'incident check', /지금만 켰어요/, 'fstab 없이 켜면 해결 아님');
+  ok(s, 'swapoff /dev/mapper/rl-swap');
+  ok(s, 'fallocate -l 2G /swapfile'); ok(s, 'chmod 600 /swapfile'); ok(s, 'mkswap /swapfile'); ok(s, 'swapon /swapfile');
+  ok(s, "echo '/swapfile none swap defaults 0 0' >> /etc/fstab");
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'swap 파일로도 해결');
+  ok(s, 'incident giveup');
+  check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};
@@ -837,7 +858,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }
