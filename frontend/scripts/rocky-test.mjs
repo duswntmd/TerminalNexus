@@ -891,6 +891,25 @@ for (const d of DRILLS) {
   ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
   bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
 }
+// ---------- pidof·pgrep·/proc/PID ----------
+{
+  const s = sh();
+  check(/^\d+( \d+)*$/.test(ok(s, 'pidof sshd')), 'pidof');
+  check(/\d+ sshd/.test(ok(s, 'pgrep -l ssh')), 'pgrep -l');
+  check(ok(s, 'pgrep nothing-here; echo rc=$?') === 'rc=1', 'pgrep 없으면 1');
+  check(/Max open files\s+1024\s+524288/.test(ok(s, 'cat /proc/1/limits')), '/proc/PID/limits 기본값');
+  check(/^Name:\tsystemd/.test(ok(s, 'cat /proc/1/status')), '/proc/PID/status');
+  bad(s, 'ls /proc/1/fd', /Permission denied/, '남의 fd 는 못 봄');
+  bad(s, 'cat /proc/99999/limits', /No such file/, '없는 PID');
+  check(/\b1\b.*cpuinfo/.test(ok(s, 'ls /proc')), 'ls /proc 에 PID');
+  ok(s, 'sudo -i'); ok(s, 'incident start nofile');
+  ok(s, 'mkdir -p /etc/systemd/system/gateway.service.d');
+  ok(s, "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart gateway');
+  check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
+  check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
+  ok(s, 'incident giveup');
+}
 // ---------- 실전: sudoers 문법 오류 ----------
 {
   const s = sh(); ok(s, 'sudo -i');

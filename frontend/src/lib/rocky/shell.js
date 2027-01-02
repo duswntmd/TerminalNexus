@@ -5,6 +5,7 @@
 import { initialFs, INITIAL_USERS, INITIAL_SERVICES, PACKAGES, KERNEL, HOSTNAME } from './fs.js';
 import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
+import { installProcfs } from './procfs.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
@@ -46,7 +47,7 @@ const PKG_FILES = {
 export const HELP = [
   ['파일/디렉터리', 'ls cd pwd cat head tail touch mkdir rmdir rm cp mv find stat file du tree* chmod chown ln wc sort uniq grep sed awk cut diff xargs printf echo'],
   ['시스템 정보', 'uname hostname hostnamectl uptime date timedatectl chronyc whoami id groups w who free df lsblk lscpu nproc dmesg'],
-  ['프로세스/서비스', 'ps top kill pkill killall lsof* crontab logrotate systemctl journalctl'],
+  ['프로세스/서비스', 'ps top pidof pgrep kill pkill killall lsof* crontab logrotate systemctl journalctl'],
   ['성능 점검', 'vmstat iostat mpstat pidstat sar   (연습 상황: sudo -i 후 slow-demo start, 디스크 꽉 참은 disk-demo start, 폐쇄망 시간 맞추기는 ntp-demo start, 접속 안 됨 원인 찾기는 net-demo start)'],
   ['이름 풀이(DNS)', 'getent hosts 이름, dig·host·nslookup (bind-utils), nmcli con mod ens18 ipv4.dns   (연습 상황: sudo -i 후 dns-demo start)'],
   ['장애 대응 실전', 'incident start   (안내 없이 장애 하나를 받아 풀기: incident hint 힌트, incident check 해결 확인, incident report 처리 보고서, incident giveup 풀이, incident exam 은 3개 이어 풀기)'],
@@ -1411,6 +1412,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installOps({ S, C, R, E, getNode, resolve, mkdirp, isRoot, needRoot, installed, now, pad, PACKAGES });
   installSec({ S, C, R, E, getNode, resolve, mkdirp, isRoot, userInfo, now, pad, log, KERNEL, canRead, writeFile, toPath, curUser: () => cur().user });
   installPerf({ S, C, R, E, isRoot, kst, lpad, pad, KERNEL });
+  installProcfs({ S, C, R, E, procs, isRoot, curUser: () => cur().user });
   installTar({ C, R, E, getNode, resolve, mkdirp, now, canRead, curUser: () => cur().user });
   installText({ S, C, R, E, readInput, flagsOf, isRoot, getNode, mkdirp, now, curUser: () => cur().user, exec: (args) => runSimple(args.map((v) => ({ t: 'w', v, g: false })), [], 1) });
   diskFull = installDisk({ S, C, R, E, isRoot, getNode, mkdirp, now, log, resolve, curUser: () => cur().user });
