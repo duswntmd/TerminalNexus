@@ -110,6 +110,7 @@ export const PATHS = [
       ['learn', 'nginx-reverse-proxy-https', 'nginx 앞단 구성 이해'],
       ['drill', 'web-server-firewall', '웹 서버 설치와 방화벽'],
       ['playbook', 'nginx-config-change', '설정 바꿀 때 끊기지 않게'],
+      ['drill', 'httpd-config-typo', '설정 오타로 멈춘 웹 서비스 살리기'],
       ['playbook', 'https-certbot', '인증서 발급과 자동 갱신'],
       ['playbook', 'spring-boot-systemd', '자바 서비스를 systemd 로'],
       ['drill', 'systemd-unit-create', '유닛 파일 직접 쓰고 실패 원인 찾기'],

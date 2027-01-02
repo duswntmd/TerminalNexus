@@ -106,9 +106,24 @@ const SCENARIOS = {
     ],
     drill: 'fstab-check',
   },
+  conf: {
+    title: '설정 바꾼 뒤 웹 서비스 안 뜸',
+    ticket: [
+      '[장애 접수] 홈페이지 담당',
+      '"도메인 이름을 넣으려고 설정 파일 하나만 고치고 httpd 를 재시작했는데, 그 뒤로 사이트가 아예 안 열려요."',
+      '확인: curl -I localhost',
+    ],
+    hints: [
+      '서비스가 왜 멈췄는지 봅니다: systemctl status httpd, journalctl -xeu httpd (몇 번째 줄인지 나옵니다)',
+      '재시작 전에 설정 문법을 검사하는 명령이 있습니다: httpd -t (apachectl configtest). 파일과 줄 번호, 틀린 지시어 이름이 나옵니다',
+      '그 줄의 오타만 고치고(vi 또는 sed) httpd -t 가 Syntax OK 인지 본 뒤 systemctl restart httpd',
+    ],
+    drill: 'httpd-config-typo',
+  },
 };
 const FSTAB_BAD = ['UUID=0a1b2c3d-1111 /backup xsf defaults 0 0', '/dev/sdc1 /archive xfs defaults 0 0'];
 const WEB_CONF = '/etc/httpd/conf.d/data.conf';
+const SITE_CONF = '/etc/httpd/conf.d/site.conf';
 
 export const INCIDENT_TITLES = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [k, v.title]));
 
@@ -135,6 +150,13 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    conf: {
+      up: () => {
+        sh('dnf install -y httpd', 'echo "order notice page" > /var/www/html/index.html', `rm -f ${WEB_CONF}`, 'systemctl enable --now httpd',
+          `printf '# 도메인 이름 추가 (어제 변경)\\nServerName www.example.com\\nServerAdmin webmaster@example.com\\nDocumentRooot "/var/www/html"\\n' > ${SITE_CONF}`, 'systemctl restart httpd');
+      },
+      down: () => sh(`rm -f ${SITE_CONF}`, 'systemctl reset-failed', 'systemctl restart httpd'),
     },
     lock: {
       up: () => {
@@ -187,6 +209,13 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
+    }
+    if (name === 'conf') {
+      const site = getNode(SITE_CONF)?.content;
+      if (site == null || !/^\s*ServerName\s+www\.example\.com/m.test(site)) return { ok: false, why: '설정 파일(또는 ServerName 줄)을 지우면 바꾸려던 설정도 사라져요. 틀린 줄만 고치세요.' };
+      const first = plain(runLine('curl -I localhost').lines[0] || '');
+      if (!/ 200 /.test(first)) return { ok: false, why: `아직 ${first || '응답 없음'} 입니다.` };
+      return { ok: true, note: '다음에는 설정을 고친 뒤 재시작하기 전에 httpd -t 부터 돌리세요. 문법이 틀리면 서비스를 멈추지 않고 미리 알 수 있습니다.' };
     }
     if (name === 'lock') {
       if ((S.fail.deploy || []).length) return { ok: false, why: '아직 로그인 실패 기록(faillock) 때문에 잠겨 있어요.' };
@@ -274,6 +303,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [disk|net|ntp|slow|web|lock|fstab] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [disk|net|ntp|slow|web|lock|fstab|conf] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

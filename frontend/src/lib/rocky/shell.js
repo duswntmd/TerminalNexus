@@ -984,7 +984,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
         out.push([{ t: s.active ? '● ' : s.failCode ? '× ' : '○ ', c: s.active ? 'ok' : s.failCode ? 'err-status' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
           `     Loaded: loaded (${unitPath}; ${s.enabled ? 'enabled' : 'disabled'}; preset: ${INITIAL_SERVICES[n]?.enabled ? 'enabled' : 'disabled'})`,
           s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ' (Result: exit-code)' }] : `     Active: inactive (dead)`);
-        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec} (code=exited, status=${s.failCode})`);
+        if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec || (n === 'httpd' ? '/usr/sbin/httpd $OPTIONS -DFOREGROUND' : `/usr/sbin/${n}`)} (code=exited, status=${s.failCode})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
         if (!s.active) code = 3;
         continue;

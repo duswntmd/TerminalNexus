@@ -622,7 +622,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 7, '상황 7개');
+  check(ok(s, 'incident list').split('\n').length === 8, '상황 8개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -680,6 +680,24 @@ for (const d of DRILLS) {
   check(/\/boot/.test(ok(s, 'cat /etc/fstab')) && !/sdc1/.test(ok(s, 'cat /etc/fstab')), '포기하면 fstab 을 처음대로');
   ok(s, 'incident start fstab'); ok(s, 'cp -p /etc/fstab /etc/fstab.bak'); ok(s, "sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab");
   check(/백업을 남겼어요/.test(ok(s, 'incident check')), 'fstab 해결과 백업 확인');
+}
+// ---------- 실전: 설정 오타 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start conf');
+  bad(s, 'curl -I localhost', /Failed to connect/, '설정 오타로 멈춤');
+  check(/failed \(Result: exit-code\)/.test(s.exec('systemctl status httpd').lines.map((l) => (Array.isArray(l) ? l.map((x) => x.t).join('') : l)).join('\n')), 'status 가 failed');
+  bad(s, 'httpd -t', /Invalid command 'DocumentRooot'/, '오타 지시어 찾음');
+  ok(s, 'rm -f /etc/httpd/conf.d/site.conf'); ok(s, 'systemctl restart httpd');
+  bad(s, 'incident check', /틀린 줄만 고치세요/, '파일을 지우면 해결 아님');
+  ok(s, 'incident giveup'); ok(s, 'incident start conf');
+  ok(s, "sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf");
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), '고치면 Syntax OK');
+  ok(s, 'systemctl restart httpd');
+  check(/httpd -t 부터/.test(ok(s, 'incident check')), '설정 오타 해결');
+  ok(s, 'incident giveup');
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), '치우면 설정 원래대로');
+  check(!/Options/.test(s.exec('httpd -t').lines.join('')) && typeof ok(s, "printf 'Options -Indexes\\nKeepAlive On\\n' > /etc/httpd/conf.d/x.conf") === 'string' && /Syntax OK/.test(ok(s, 'httpd -t')), '바른 지시어는 오타로 안 봄');
 }
 // ---------- 실전 기록 연결 ----------
 {

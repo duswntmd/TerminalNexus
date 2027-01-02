@@ -185,6 +185,16 @@ export function installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, in
   };
 
   // ---------- httpd 설정 읽기 ----------
+  // 자주 쓰는 지시어. 이것과 한두 글자만 다른 이름은 오타로 본다 (모르는 지시어 전체를 막지는 않는다)
+  const DIRECTIVES = ['ServerRoot', 'ServerName', 'ServerAdmin', 'DocumentRoot', 'DirectoryIndex', 'ErrorLog', 'CustomLog', 'LogLevel', 'LogFormat', 'Listen', 'Include', 'IncludeOptional', 'Require', 'AllowOverride', 'Options', 'AddDefaultCharset', 'EnableSendfile', 'KeepAlive', 'Timeout', 'Redirect', 'ProxyPass', 'ProxyPassReverse', 'Header', 'RewriteEngine', 'RewriteRule', 'RewriteCond'];
+  const near = (a, b) => {
+    if (Math.abs(a.length - b.length) > 2) return false;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return d[a.length][b.length] <= 2;
+  };
+  const typo = (word) => word.length >= 6 && !DIRECTIVES.some((k) => k.toLowerCase() === word.toLowerCase()) && DIRECTIVES.some((k) => near(k.toLowerCase(), word.toLowerCase()));
   const read = (path) => { const n = getNode(split(path)); return n && n.type === 'file' ? n.content : null; };
   function httpdConf() {
     const res = { root: '/var/www/html', dirs: [], errors: [], warnings: [], listen: [] };
@@ -195,6 +205,8 @@ export function installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, in
       text.split('\n').forEach((raw, i) => {
         const line = raw.replace(/^\s+|\s+$/g, ''); if (!line || line.startsWith('#')) return;
         let m;
+        const word = line.split(/\s+/)[0];
+        if (/^[A-Za-z]+$/.test(word) && typo(word)) { res.errors.push(`AH00526: Syntax error on line ${i + 1} of ${path}:`, `Invalid command '${word}', perhaps misspelled or defined by a module not included in the server configuration`); return; }
         if ((m = line.match(/^IncludeOptional\s+(\S+)/i) || line.match(/^Include\s+(\S+)/i))) {
           const pat = m[1].replace(/^"|"$/g, ''); const full = pat.startsWith('/') ? pat : `/etc/httpd/${pat}`;
           if (full.endsWith('/*.conf')) {
@@ -269,7 +281,7 @@ export function installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, in
       c.errors.forEach((e) => log('httpd[2290]', e));
       log('systemd[1]', 'httpd.service: Main process exited, code=exited, status=1/FAILURE');
       log('systemd[1]', 'Failed to start The Apache HTTP Server.');
-      if (S.services.httpd) S.services.httpd.active = false;
+      if (S.services.httpd) Object.assign(S.services.httpd, { active: false, failCode: 1, failed: true });
       return E(['Job for httpd.service failed because the control process exited with error code.', 'See "systemctl status httpd.service" and "journalctl -xeu httpd.service" for details.']);
     }
     const r = origSystemctl(a);
