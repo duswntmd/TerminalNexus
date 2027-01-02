@@ -73,6 +73,7 @@ export const PATHS = [
       ['drill', 'nginx-reverse-proxy-selinux', 'nginx 프록시 502 와 SELinux boolean (실전 proxy)'],
       ['drill', 'httpd-config-typo', '설정 오타로 서비스가 안 뜰 때 (실전 conf)'],
       ['drill', 'systemd-unit-create', '서비스 계정과 unit 파일 (실전 perm)'],
+      ['learn', 'hardening-side-effects', '보안 점검 조치 뒤 장애 나는 곳'],
       ['drill', 'account-lock-policy', '잠긴 계정 풀기 (실전 lock, expire)'],
       ['drill', 'fstab-check', '재부팅 전 fstab 점검 (실전 fstab)'],
       ['learn', 'linux-dns-resolv-conf', '이름 풀이 순서와 resolv.conf (실전 dns)'],

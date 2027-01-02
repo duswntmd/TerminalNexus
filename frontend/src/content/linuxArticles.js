@@ -1543,4 +1543,102 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "hardening-side-effects",
+    "title": "보안 점검 조치 뒤에 장애가 나는 곳: 비밀번호 만료, TMOUT, umask, 계정 잠금, su 제한",
+    "desc": "취약점 점검 결과대로 설정을 바꾼 뒤 며칠~몇 달 지나 배치가 멈추고 앱이 파일을 못 읽는 일이 생깁니다. 항목별로 무엇이 깨지는지, 적용 전에 확인할 것과 서비스 계정 예외를 남기는 법을 정리했습니다.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "주요정보통신기반시설 기술적 취약점 점검 같은 기준으로 서버를 점검하면 \"비밀번호 최대 사용 기간 90일\", \"세션 타임아웃 600초\", \"umask 022 → 027\", \"로그인 5회 실패 시 잠금\", \"su 는 wheel 그룹만\" 같은 조치 목록이 나옵니다. 하나하나는 맞는 조치인데, 사람 계정을 기준으로 만든 항목을 서버 전체에 그대로 걸면 사람이 아닌 것(배치, 서비스 계정, 자동화 스크립트)이 먼저 깨집니다. 게다가 바로 깨지지 않고 90일 뒤, 다음 재시작 때처럼 늦게 터져서 조치와 장애를 잇기 어렵습니다."
+      },
+      {
+        "p": "아래는 조치 항목별로 실제로 자주 깨지는 곳입니다. 조치 전에 \"이 서버에서 사람이 아닌 계정이 무엇을 하는가\" 를 먼저 적어 두면 대부분 피할 수 있습니다."
+      },
+      {
+        "h": "1. 비밀번호 최대 사용 기간 (PASS_MAX_DAYS 90)"
+      },
+      {
+        "p": "/etc/login.defs 의 PASS_MAX_DAYS 는 새로 만드는 계정에만 적용됩니다. 그래서 조치할 때 기존 계정에도 chage -M 90 을 일괄로 거는데, 이때 cron 을 돌리는 배치 계정이나 앱 실행 계정이 같이 묶입니다. 90일째 되는 날 crond 가 PAM 의 account 단계에서 그 계정을 거부하고, 스크립트는 실행조차 되지 않습니다. 스크립트 로그에는 아무것도 남지 않아 한참 헤맵니다."
+      },
+      {
+        "code": "sudo tail /var/log/cron\n# crond[20402]: (batch) PAM ERROR (Authentication token is no longer valid; new one required)\nsudo grep \"password aged\" /var/log/secure\nsudo chage -l batch              # Password expires 날짜 확인"
+      },
+      {
+        "p": "사람이 로그인하지 않는 서비스 계정은 만료에서 빼고(chage -M 99999), 대신 로그인 자체를 막습니다(셸 /sbin/nologin, passwd -l). 전체 정책(login.defs)은 그대로 둡니다. 일괄 적용 스크립트는 UID 1000 이상이면서 로그인 셸이 있는 사람 계정만 고르게 합니다."
+      },
+      {
+        "code": "# 사람 계정만 90일 적용 (셸이 nologin·false 인 계정과 예외 목록은 제외)\nawk -F: '$3>=1000 && $7!~/(nologin|false)$/ {print $1}' /etc/passwd | grep -vxF -f /root/aging-exempt.txt | xargs -r -n1 sudo chage -M 90\n# 서비스 계정\nsudo chage -M 99999 batch\nsudo usermod -s /sbin/nologin batch   # cron 은 셸과 상관없이 돕니다"
+      },
+      {
+        "h": "2. 세션 타임아웃 (TMOUT)"
+      },
+      {
+        "p": "/etc/profile 에 TMOUT=600 과 readonly TMOUT 을 넣으면 10분 동안 입력이 없는 셸이 끊깁니다. 문제는 사람이 띄워 둔 작업입니다. 대용량 복사·DB 덤프·패치를 터미널에서 직접 돌리다 입력 없이 기다리면 셸이 끊기면서 작업도 같이 죽습니다(HUP). readonly 라서 그 세션에서 풀 수도 없습니다."
+      },
+      {
+        "p": "오래 걸리는 작업은 처음부터 tmux 나 screen 안에서, 또는 nohup·systemd-run 으로 돌립니다. TMOUT 은 대화형 셸만 끊으므로 cron·서비스에는 영향이 없습니다."
+      },
+      {
+        "code": "tmux new -s patch        # 끊겨도 tmux attach -t patch 로 다시 붙음\nsudo systemd-run --unit=bigcopy rsync -a /data/ /backup/data/   # 셸과 무관하게 실행\njournalctl -u bigcopy -f"
+      },
+      {
+        "h": "3. umask 027"
+      },
+      {
+        "p": "umask 를 027 로 바꾸면 새로 만드는 파일이 644 대신 640, 폴더가 755 대신 750 이 됩니다. 같은 그룹이 아닌 계정은 못 읽습니다. 배포 계정이 만든 파일을 nginx(또는 apache)가 읽어야 하거나, 배치가 만든 리포트를 다른 계정이 가져가는 구조라면 다음 배포 때 403 이나 Permission denied 가 납니다. 조치 당일에는 기존 파일이 그대로라 멀쩡해 보입니다."
+      },
+      {
+        "p": "공유가 필요한 폴더는 umask 에 기대지 말고 그룹을 맞춥니다. 폴더에 setgid(chmod g+s)를 걸면 그 안에 만든 파일이 폴더 그룹을 따라가고, 서비스 계정을 그 그룹에 넣습니다. 서비스가 만드는 파일은 unit 파일의 UMask= 로 따로 정할 수 있습니다."
+      },
+      {
+        "code": "sudo chgrp -R web /srv/www && sudo chmod -R g+rX /srv/www\nsudo chmod g+s /srv/www            # 새 파일이 web 그룹을 따라감\nsudo usermod -aG web nginx\n# systemd 서비스만 다르게: [Service] UMask=0022"
+      },
+      {
+        "h": "4. 로그인 실패 잠금 (faillock deny=5)"
+      },
+      {
+        "p": "pam_faillock 으로 5회 실패 시 잠금을 걸면, 비밀번호를 바꾼 뒤 옛 비밀번호를 가진 모니터링 도구나 스크립트가 계속 시도하면서 계정을 잠급니다. 특히 같은 계정을 여러 곳에서 쓰면 사람이 로그인하려는 순간 이미 잠겨 있습니다. root 에는 기본으로 적용되지 않지만 even_deny_root 를 넣었다면 콘솔 로그인까지 막힐 수 있습니다."
+      },
+      {
+        "code": "sudo faillock --user app             # 누가 몇 번 실패했나 (어디서 들어왔는지도 보임)\nsudo faillock --user app --reset\nsudo grep \"authentication failure\" /var/log/secure | tail"
+      },
+      {
+        "p": "잠금이 반복되면 풀기 전에 어디서 실패가 들어오는지부터 찾습니다. 자동화는 비밀번호 대신 SSH 키로 바꾸는 것이 근본 해결입니다."
+      },
+      {
+        "h": "5. su 는 wheel 그룹만 (pam_wheel)"
+      },
+      {
+        "p": "/etc/pam.d/su 의 pam_wheel.so use_uid 주석을 풀면 wheel 그룹이 아닌 계정은 su 를 못 씁니다. 배포 스크립트가 \"su - app -c ...\" 로 앱 계정을 오가던 구조라면 바로 깨집니다. root 에서 su 하는 것은 막히지 않으므로 root 로 도는 cron 은 괜찮고, 일반 계정에서 부르는 것만 실패해서 원인 찾기가 헷갈립니다."
+      },
+      {
+        "p": "계정 전환이 필요한 스크립트는 su 대신 sudoers 에 필요한 명령만 허용하고 sudo -u app 으로 바꿉니다. 누가 무엇을 했는지 로그도 sudo 쪽이 더 잘 남습니다."
+      },
+      {
+        "h": "6. root 원격 접속 금지 (PermitRootLogin no)"
+      },
+      {
+        "p": "원격 root 접속을 막으면 root 로 바로 붙던 백업 솔루션 에이전트, 모니터링, 파일 전송(scp root@...) 작업이 멈춥니다. 조치 전에 sudo grep \"Accepted\" /var/log/secure 로 최근 root 로 들어온 곳이 어디인지 확인하고, 각각 전용 계정과 sudo 규칙으로 옮긴 뒤에 막습니다. 바꾼 뒤에는 지금 접속을 끊지 말고 새 창으로 접속되는지 먼저 봅니다."
+      },
+      {
+        "h": "적용 전 확인 목록"
+      },
+      {
+        "list": [
+          "사람이 아닌 계정 목록: cron(crontab -l -u 계정, /etc/cron.d), systemd 서비스의 User=, 원격에서 들어오는 자동화(secure 로그의 Accepted).",
+          "각 계정이 비밀번호로 인증하는지, 키인지, 로그인 없이 도는지.",
+          "공유 폴더와 그 폴더를 읽는 다른 계정(웹 서버, 수집 배치).",
+          "오래 걸리는 수작업(패치, 이관)이 터미널에 직접 걸려 있는지.",
+          "예외 계정과 사유를 점검 보고서에 적어 둡니다. 다음 점검자가 같은 항목을 \"미조치\" 로 다시 잡아 일괄 적용하는 일이 흔합니다."
+        ]
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 장애 대응 실전 모드(/incident)에 \"보안 점검 뒤 야간 배치가 안 돎\"(비밀번호 만료), \"잠긴 계정\"(faillock), \"필요한 명령만 sudo 허용\" 상황이 있습니다. 로그에서 원인을 찾고, 전체 정책은 지키면서 서비스 계정만 예외로 두는 순서를 그대로 연습할 수 있습니다."
+      }
+    ]
+  },
 ];

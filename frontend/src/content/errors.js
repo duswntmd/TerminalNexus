@@ -324,7 +324,7 @@ export const ERRORS = [
     checks: [['sudo chage -l batch', 'Password expires 날짜'], ['sudo tail /var/log/cron', 'PAM ERROR 가 어느 계정인지'], ['sudo grep -E "password aged|expired" /var/log/secure', '만료 기록']],
     fix: [['사람 계정: 본인이 새 비밀번호를 정합니다.', 'passwd'], ['로그인하지 않는 서비스 계정: 만료에서 뺍니다. 전체 정책은 그대로 둡니다.', 'sudo chage -M 99999 batch\nsudo chage -l batch   # Password expires: never'], ['당장만 풀려면 변경일을 오늘로 (정책 기간 뒤 다시 멈춤)', 'sudo chage -d $(date +%F) batch']],
     tip: '서비스 계정은 로그인을 막고(/sbin/nologin, passwd -l) 만료는 빼는 것이 보통입니다. 점검 보고서에 예외 계정과 사유를 적어 두면 다음 점검 때 같은 조치로 또 멈추지 않습니다.',
-    links: ['playbook/linux-security-hardening', 'learn/crontab-guide'], see: ['not-in-sudoers'] },
+    links: ['learn/hardening-side-effects', 'playbook/linux-security-hardening', 'learn/crontab-guide'], see: ['not-in-sudoers'] },
   { slug: 'not-in-sudoers', cat: 'ssh', msg: 'is not in the sudoers file', ko: '이 계정은 sudo 를 쓸 수 있게 등록되지 않았습니다.',
     re: [/is not in the sudoers file/i, /is not allowed to (run sudo|execute)/i, /may not run sudo/i, /sudoers 설정 파일에 없/], sample: ['user1 is not in the sudoers file.', 'Sorry, user user1 is not allowed to execute \'/usr/bin/cat /etc/shadow\' as root on web01.'],
     mean: '비밀번호는 맞았지만 sudo 권한 명단에 없습니다. RHEL 계열은 wheel, 우분투는 sudo 그룹에 들어 있으면 쓸 수 있습니다. is not allowed to execute 는 명단에는 있지만 그 명령은 허락되지 않았다는 뜻입니다.',
