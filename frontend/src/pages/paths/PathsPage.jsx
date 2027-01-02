@@ -26,6 +26,11 @@ const PathsPage = () => {
     return () => window.removeEventListener('tn-learn-merged', re);
   }, []);
   useEffect(() => { if (recordPathDone(progress)) setProgress(allProgress()); }, [progress]);
+  // 다른 화면에서 /paths#경로 로 들어오면 그 경로로 스크롤 (페이지를 늦게 그려 브라우저 기본 이동이 안 먹는다)
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, []);
   const started = useMemo(() => PATHS.filter((p) => progress[p.slug].n > 0).length, [progress]);
 
   return (

@@ -210,7 +210,7 @@ add({
   url: '/incident',
   title: IC.meta_title,
   desc: IC.meta_desc,
-  body: `<article><p>${link('/drill', ko.drill.title)}</p><h1>${esc(IC.title)}</h1><p>${esc(IC.subtitle)}</p><ol><li>${esc(IC.how_1)}</li><li>${esc(IC.how_2)}</li><li>${esc(IC.how_3)}</li></ol><p>${link('/learn/incident-response-report', IC.guide)}</p>
+  body: `<article><p>${link('/drill', ko.drill.title)}</p><h1>${esc(IC.title)}</h1><p>${esc(IC.subtitle)}</p><ol><li>${esc(IC.how_1)}</li><li>${esc(IC.how_2)}</li><li>${esc(IC.how_3)}</li></ol><p>${link('/learn/incident-response-report', IC.guide)} · ${link('/paths#incident-ready', IC.path)}</p>
 ${INCIDENT_LIST.map((x) => `<section><h2>${esc(x.title)}</h2><p>${esc(x.ticket.join(' '))}</p><details><summary>${esc(IC.hints)}</summary><ol>${x.hints.map((h) => `<li>${esc(h)}</li>`).join('')}</ol></details><p>${link(`/drill/${x.drill}`, IC.drill)}</p></section>`).join('')}</article>`,
   jsonLd: [crumbs([[ko.drill.title, '/drill'], [IC.title, '/incident']])],
 });
