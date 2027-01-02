@@ -661,7 +661,7 @@
     },
     "commands": {
       "name": "리눅스 명령어 사전",
-      "desc": "자주 쓰는 명령 75개의 실무 예시와 사고 나기 쉬운 점"
+      "desc": "자주 쓰는 명령 84개의 실무 예시와 사고 나기 쉬운 점"
     },
     "errors": {
       "name": "오류 문구 사전",
@@ -4456,7 +4456,7 @@
   "commands": {
     "title": "리눅스 명령어 사전",
     "meta_title": "리눅스 명령어 사전: 실무 예시와 주의점 정리 (Rocky·RHEL) | TerminalNexus",
-    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 75개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
+    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 84개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
     "subtitle": "서버에서 실제로 치는 명령 {{n}}개를 Rocky·RHEL 9 기준으로 정리했습니다. 명령마다 자주 쓰는 형태, 실무에서 사고 나기 쉬운 점, 그 명령을 쓰는 절차서·연습·글을 함께 보여 줍니다.",
     "search": "명령이나 하고 싶은 일로 찾기 (예: 포트, 용량, 로그)",
     "cats": "분류",
