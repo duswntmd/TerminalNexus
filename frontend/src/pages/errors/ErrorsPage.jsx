@@ -7,6 +7,7 @@ import { matchLog, similarErrors } from '../../content/errorMatch';
 import { errorMetaDesc, siteLink } from '../../content/errorLinks';
 import { runnableInShell } from '../../content/commandRefs';
 import { SHELL_COMMANDS } from '../../content/shellCommands';
+import { INCIDENT_BY_ERROR, incidentShellLink } from '../../content/incidentErrors';
 import CodeBlock from '../../components/CodeBlock';
 import BookmarkButton from '../../components/BookmarkButton';
 import AdSlot from '../../components/AdSlot';
@@ -108,6 +109,7 @@ const ErrorDetail = ({ e }) => {
   const title = t('errors.detail_title', { msg: e.msg });
   const links = e.links.map(siteLink).filter(Boolean);
   const sameCat = ERRORS.filter((x) => x.cat === e.cat && x.slug !== e.slug && !e.see.includes(x.slug));
+  const inc = INCIDENT_BY_ERROR[e.slug];
   return (
     <article>
       <Helmet>
@@ -145,6 +147,13 @@ const ErrorDetail = ({ e }) => {
       </ol>
       <aside className="cm-tip"><strong>{t('errors.tip')}</strong><p><Inline text={e.tip} /></p></aside>
       <p className="er-note">{t('errors.values_note')}</p>
+      {inc && (
+        <aside className="er-incident">
+          <strong>{t('errors.incident_title')}</strong>
+          <p>{t('errors.incident_desc', { title: inc[1] })}</p>
+          <div><Link className="tn-btn tn-btn-primary" to={incidentShellLink(inc[0])}>{t('errors.incident_go')}</Link> <Link to="/incident">{t('drill.incident_all')} →</Link></div>
+        </aside>
+      )}
       {links.length > 0 && (
         <nav className="cm-see" aria-label={t('errors.more')}>
           <h2 className="cm-h2">{t('errors.more')}</h2>

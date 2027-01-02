@@ -106,3 +106,6 @@
 .dr-incident { margin-top: 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 0.9rem 1.1rem; border: 1px dashed var(--tn-tape); border-radius: var(--tn-radius-lg); background: var(--tn-panel); }
 .dr-incident div { display: grid; gap: 0.2rem; }
 .dr-incident span { color: var(--tn-text-2); font-size: 0.9rem; line-height: 1.55; }
+.dr-incident-n { margin-left: 0.5rem; font-weight: 500; font-size: 0.82rem; color: var(--tn-led); }
+.dr-incident-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.dr-incident-all { align-self: center; font-size: 0.9rem; }

@@ -98,7 +98,8 @@ export function installDisk(ctx) {
 
   // df -i: inode(파일 개수) 표. 블록 표를 받아 크기에서 inode 수를 어림하고, 쓴 개수는 체험판 파일 수로 센다
   const dfBlocks = C.df;
-  const countNodes = (n) => (n.type === 'dir' ? 1 + Object.values(n.children).reduce((x, c) => x + countNodes(c), 0) : 1);
+  // fakeFiles: 실전 inode 의 큐 폴더처럼 파일 수백만 개를 숫자로만 가진 폴더
+  const countNodes = (n) => (n.type === 'dir' ? 1 + (n.fakeFiles || 0) + Object.values(n.children).reduce((x, c) => x + countNodes(c), 0) : 1);
   const IBASE = { '/': 72311, '/boot': 360, '/dev': 412, '/dev/shm': 1, '/run': 1024 };
   C.df = (a, stdin) => {
     const wantI = a.some((x) => /^-\w*i/.test(x));

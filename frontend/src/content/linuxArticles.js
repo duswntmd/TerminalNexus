@@ -914,4 +914,731 @@ export const LINUX_ARTICLES = [
       }
     ]
   },
+  {
+    "slug": "config-syntax-check",
+    "title": "재시작 전에 설정 검사부터: httpd -t, nginx -t, sshd -t, visudo -c 등 서비스별 검사 명령",
+    "desc": "설정 파일 한 글자 오타로 잘 돌던 서비스가 멈추는 일은 흔합니다. 서비스를 건드리지 않고 설정만 읽어 보는 검사 명령을 서비스별로 모으고, 검사가 잡는 것과 못 잡는 것, 안전하게 바꾸는 순서를 정리합니다.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "설정을 고친 뒤 바로 restart 하면, 새 설정이 틀렸을 때 서비스가 다시 켜지지 못하고 그대로 멈춥니다. 대부분의 서비스에는 서비스를 건드리지 않고 설정 파일만 읽어 보는 검사 명령이 있습니다. 고친 뒤 검사, 통과하면 적용, 적용 뒤 확인을 한 묶음으로 하는 습관 하나로 이런 장애 대부분을 막을 수 있습니다."
+      },
+      {
+        "h": "서비스별 검사 명령"
+      },
+      {
+        "list": [
+          "Apache(httpd): httpd -t 또는 apachectl configtest. 통과하면 Syntax OK, 틀리면 파일 이름과 줄 번호가 나옵니다. httpd -S 는 가상 호스트가 어떻게 잡혔는지 보여 줍니다",
+          "nginx: nginx -t. 인증서 파일이 없거나 include 한 파일이 없어도 여기서 걸립니다. nginx -T 는 include 까지 합친 전체 설정을 출력해, 실제로 어떤 값이 읽히는지 볼 때 씁니다",
+          "sshd: sshd -t. 통과하면 아무것도 출력하지 않습니다. sshd -T 는 적용될 최종 값을 보여 주므로 grep -i permitrootlogin 처럼 확인할 수 있습니다",
+          "sudo: visudo -c (전체), visudo -cf /etc/sudoers.d/파일 (파일 하나). sudoers 가 틀리면 sudo 자체가 안 돼서 root 로 고칠 길이 막힐 수 있으니 직접 vi 로 고치지 말고 visudo 로 엽니다",
+          "fstab: findmnt --verify, 그다음 mount -a. Rocky·RHEL 9 에서는 fstab 을 고친 뒤 systemctl daemon-reload 도 해야 systemd 가 새 내용을 씁니다",
+          "systemd 유닛: systemd-analyze verify /etc/systemd/system/앱.service, 그리고 systemctl daemon-reload",
+          "방화벽(firewalld): firewall-cmd --check-config",
+          "DNS(BIND): named-checkconf, named-checkzone example.com /var/named/example.com.zone",
+          "HAProxy: haproxy -c -f /etc/haproxy/haproxy.cfg",
+          "Postfix: postfix check, Samba: testparm",
+          "Docker Compose: docker compose config -q (틀리면 오류, 맞으면 조용히 끝남)",
+          "JSON 파일: python3 -m json.tool 파일 > /dev/null"
+        ]
+      },
+      {
+        "h": "안전하게 바꾸는 순서"
+      },
+      {
+        "code": "cp -p /etc/httpd/conf.d/site.conf /root/site.conf.$(date +%Y%m%d)   # 1. 백업\nvi /etc/httpd/conf.d/site.conf                                      # 2. 수정\nhttpd -t && systemctl reload httpd                                  # 3. 검사가 통과할 때만 적용\ncurl -I localhost                                                   # 4. 실제로 확인"
+      },
+      {
+        "p": "&& 는 앞 명령이 성공했을 때만 뒤 명령을 실행합니다. 검사가 실패하면 적용 단계로 넘어가지 않으므로, 돌던 서비스는 예전 설정으로 계속 돕니다."
+      },
+      {
+        "p": "백업 파일은 conf.d 밖에 둡니다. Apache 와 nginx 는 conf.d 안의 *.conf 를 모두 읽기 때문에, site-old.conf 처럼 .conf 로 끝나는 백업을 그 안에 두면 같은 설정이 두 번 읽혀 충돌합니다."
+      },
+      {
+        "h": "검사가 잡는 것과 못 잡는 것"
+      },
+      {
+        "p": "검사 명령은 철자, 괄호·블록의 짝, 값의 형식, 일부 파일의 존재처럼 \"읽을 수 있는 설정인가\"를 봅니다. 설정이 의도대로 동작하는지는 보지 않습니다."
+      },
+      {
+        "list": [
+          "잡는 것: 지시어 오타(Invalid command), 닫히지 않은 <Directory> 블록, 빠진 세미콜론(nginx), 없는 인증서 파일, 잘못된 옵션 이름(sshd)",
+          "못 잡는 것: 다른 포트를 이미 쓰는 프로그램(시작할 때 Address already in use), SELinux·파일 권한 문제(열어 볼 때 403), 잘못된 경로로 가는 프록시, 방화벽",
+          "그래서 적용 뒤에는 curl, ss -tlnp, journalctl -u 서비스 로 실제 동작을 한 번 더 봅니다"
+        ]
+      },
+      {
+        "h": "restart 와 reload"
+      },
+      {
+        "p": "reload 는 프로세스를 살려 둔 채 설정만 다시 읽게 합니다. nginx 는 reload 때 새 설정이 틀리면 기존 프로세스가 예전 설정으로 계속 돌아서 restart 보다 안전합니다. 하지만 서비스마다 동작이 다르고, 포트 변경처럼 reload 로는 적용되지 않는 항목도 있습니다. reload 든 restart 든 검사를 먼저 하는 것은 같습니다."
+      },
+      {
+        "h": "SSH 설정은 한 번 더 조심"
+      },
+      {
+        "p": "sshd 설정이 틀린 채 재시작하면 원격으로 다시 들어갈 수 없습니다. sshd -t 로 검사한 뒤 재시작하고, 지금 붙어 있는 세션은 닫지 말고 새 창으로 접속이 되는지 먼저 확인합니다. 접속이 되는 것을 본 뒤에 기존 세션을 닫습니다."
+      },
+      {
+        "q": "검사는 통과했는데 서비스가 안 뜹니다. 어디를 보나요?",
+        "a": "systemctl status 서비스 와 journalctl -xeu 서비스 로 시작할 때 난 오류를 봅니다. 포트를 다른 프로그램이 쓰고 있으면 Address already in use, SELinux 가 막았으면 Permission denied 와 함께 ausearch -m avc 에 기록이 남습니다."
+      },
+      {
+        "q": "검사 명령이 없는 프로그램은 어떻게 하나요?",
+        "a": "설정 파일을 복사해 시험용 서버나 컨테이너에서 먼저 띄워 보거나, 바꾸기 전 파일과 diff 로 바뀐 줄만 다시 읽어 봅니다. 그리고 되돌릴 백업 파일과 되돌리는 명령을 미리 적어 둔 뒤 적용합니다."
+      }
+    ]
+  },
+  {
+    "slug": "linux-dns-resolv-conf",
+    "title": "리눅스 DNS 설정과 이름 풀이 점검: resolv.conf 가 되돌아가는 이유와 nmcli 로 남기기",
+    "desc": "IP 로는 되는데 이름으로 안 될 때 어디를 볼지 정리합니다. 리눅스가 이름을 푸는 순서, getent 와 dig 의 차이, 오류 문구로 원인 가르기, RHEL·Rocky 9 에서 resolv.conf 를 직접 고치면 되돌아가는 이유와 nmcli 로 고치는 방법, 폐쇄망에서 주의할 점입니다.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "\"사이트가 안 열려요\" 라는 연락을 받고 IP 로 바로 접속해 보니 된다면, 네트워크나 서비스가 아니라 이름 풀이(DNS) 문제입니다. 이름 풀이는 생각보다 여러 단계를 거치고, 어느 명령으로 시험하느냐에 따라 결과가 달라서 헷갈리기 쉽습니다."
+      },
+      {
+        "h": "리눅스가 이름을 푸는 순서"
+      },
+      {
+        "p": "프로그램이 이름을 풀 때는 /etc/nsswitch.conf 의 hosts 줄을 따릅니다. RHEL·Rocky 기본값은 files 다음 dns 입니다. 즉 /etc/hosts 를 먼저 보고, 없으면 /etc/resolv.conf 에 적힌 DNS 서버에 묻습니다."
+      },
+      {
+        "code": "grep ^hosts /etc/nsswitch.conf     # hosts: files dns myhostname\ncat /etc/resolv.conf                # nameserver, search 줄"
+      },
+      {
+        "list": [
+          "nameserver: 묻는 DNS 서버. 최대 3개이고 적힌 순서대로 묻습니다. 앞 서버가 답하지 않으면 기본 5초를 기다린 뒤 다음으로 넘어갑니다",
+          "search: 점이 없는 짧은 이름 뒤에 붙여 볼 도메인. search corp.example 이면 repo 를 repo.corp.example 로 찾습니다",
+          "options timeout:2 attempts:2 처럼 기다리는 시간을 줄일 수도 있습니다"
+        ]
+      },
+      {
+        "h": "getent 와 dig 는 다르게 묻는다"
+      },
+      {
+        "list": [
+          "getent hosts 이름: 프로그램과 똑같이 /etc/hosts 와 DNS 를 차례로 봅니다. \"이 서버에서 실제로 풀리는가\"를 볼 때 씁니다. 따로 설치할 필요가 없습니다",
+          "dig, host, nslookup: /etc/hosts 를 보지 않고 DNS 서버에만 묻습니다. \"DNS 서버가 어떻게 답하는가\"를 볼 때 씁니다. bind-utils 패키지에 들어 있습니다",
+          "dig @서버 이름: 묻는 서버를 바꿔 봅니다. 사내 DNS 에 직접 물어서 답이 나오면 DNS 서버는 정상이고 이 서버의 설정만 틀린 것입니다"
+        ]
+      },
+      {
+        "p": "그래서 /etc/hosts 에 적어 둔 이름은 getent 로는 풀리는데 dig 로는 안 나오는 일이 생깁니다. 반대로 dig 로는 나오는데 프로그램이 다른 IP 로 붙는다면 /etc/hosts 에 예전 주소가 남아 있는지 봅니다."
+      },
+      {
+        "h": "오류 문구로 원인 가르기"
+      },
+      {
+        "list": [
+          "Temporary failure in name resolution (dig 는 timed out, no servers could be reached): DNS 서버에서 답이 없습니다. 서버 주소가 틀렸거나, 방화벽이 53번을 막았거나, 폐쇄망에서 외부 DNS 를 가리키고 있습니다",
+          "Name or service not known (dig 는 status: NXDOMAIN): DNS 서버는 답했지만 그런 이름이 없습니다. 이름 오타, 검색 도메인 누락, DNS 에 등록이 안 된 경우입니다",
+          "status: SERVFAIL: DNS 서버가 답을 만들지 못했습니다. DNS 서버 쪽 문제라 DNS 담당자에게 넘깁니다"
+        ]
+      },
+      {
+        "h": "resolv.conf 를 직접 고치면 되돌아가는 이유"
+      },
+      {
+        "p": "RHEL·Rocky 8, 9 에서 /etc/resolv.conf 첫 줄에 # Generated by NetworkManager 가 있으면 이 파일은 NetworkManager 가 만든 것입니다. 연결을 다시 올리거나(nmcli con up), NetworkManager 를 재시작하거나, 재부팅하면 연결 설정을 보고 파일을 다시 씁니다. 직접 고친 내용은 그때 사라집니다. 설정은 연결 쪽에 넣습니다."
+      },
+      {
+        "code": "nmcli con show                                   # 연결 이름 확인 (예: ens192)\nnmcli con mod ens192 ipv4.dns \"192.0.2.53 192.0.2.54\"\nnmcli con mod ens192 ipv4.dns-search corp.example\nnmcli con mod ens192 ipv4.ignore-auto-dns yes     # DHCP 가 주는 DNS 는 쓰지 않음\nnmcli con up ens192\ncat /etc/resolv.conf"
+      },
+      {
+        "p": "기존 값에 하나를 더할 때는 +ipv4.dns 192.0.2.54 처럼 앞에 + 를 붙입니다. 연결 설정은 RHEL 9 에서 /etc/NetworkManager/system-connections/ 아래 .nmconnection 파일에 저장됩니다."
+      },
+      {
+        "p": "resolv.conf 를 꼭 손으로 관리해야 한다면 /etc/NetworkManager/conf.d/ 에 [main] 아래 dns=none 을 넣은 설정 파일을 두고 NetworkManager 를 다시 읽게 합니다. 그러면 NetworkManager 가 resolv.conf 를 건드리지 않습니다. 다만 서버마다 방식이 달라지므로 가능하면 nmcli 로 통일합니다. 참고로 우분투는 systemd-resolved 를 써서 resolv.conf 에 127.0.0.53 이 보이고, 실제 서버는 resolvectl status 로 봅니다."
+      },
+      {
+        "h": "점검 순서"
+      },
+      {
+        "code": "ping -c 2 192.0.2.20                 # 1. IP 로는 되는가 (되면 이름 문제)\ngetent hosts repo.corp.example       # 2. 이 서버에서 실제로 풀리는가\ncat /etc/resolv.conf                 # 3. 어느 DNS 에 묻는가\ndig repo.corp.example                # 4. 지금 DNS 의 답 (timed out / NXDOMAIN)\ndig @192.0.2.53 repo.corp.example    # 5. 사내 DNS 에 직접 물으면\ngrep repo /etc/hosts                 # 6. 예전 주소가 적혀 있지 않은가"
+      },
+      {
+        "h": "폐쇄망에서 주의할 점"
+      },
+      {
+        "list": [
+          "설치할 때 넣은 8.8.8.8 같은 외부 DNS 를 지웁니다. 닿지 않는 서버가 앞에 있으면 이름을 풀 때마다 몇 초씩 기다려 서비스가 느려지고, sshd 의 UseDNS 나 sudo 가 느려지는 원인이 되기도 합니다",
+          "사내 DNS 가 없고 서버가 몇 대뿐이면 /etc/hosts 로 운영할 수 있지만, 서버마다 같은 내용을 맞춰야 하고 주소가 바뀌면 전부 고쳐야 합니다. 대수가 늘면 내부 DNS 를 두는 편이 낫습니다",
+          "chrony 의 server, dnf 저장소의 baseurl 처럼 설정 파일에 이름을 쓰는 곳은 DNS 가 안 되면 같이 멈춥니다. 중요한 곳은 IP 로 적거나 DNS 를 두 대 둡니다"
+        ]
+      },
+      {
+        "q": "nslookup 으로는 되는데 curl 은 Could not resolve host 가 납니다.",
+        "a": "nslookup 에 서버를 지정했거나(nslookup 이름 서버), 사내 DNS 를 직접 물었을 가능성이 큽니다. getent hosts 이름 으로 프로그램과 같은 방식으로 다시 확인하고, /etc/resolv.conf 에 그 DNS 가 들어 있는지 봅니다."
+      },
+      {
+        "q": "DNS 를 바꿨는데 예전 주소로 붙습니다.",
+        "a": "/etc/hosts 에 예전 주소가 남아 있는지 먼저 봅니다. 그다음은 캐시입니다. RHEL 기본 설치에는 로컬 DNS 캐시가 없지만 nscd 나 sssd 를 쓰면 캐시가 있고, 자바처럼 프로그램이 자체로 이름을 기억하는 경우는 재시작해야 바뀝니다. DNS 서버 쪽 TTL 도 확인합니다."
+      }
+    ]
+  },
+  {
+    "slug": "incident-response-report",
+    "title": "장애 연락 받았을 때: 첫 10분 순서와 처리 보고서 쓰는 법",
+    "desc": "\"서버가 안 돼요\" 연락을 받고 접속하기 전 확인할 것, 손대기 전 남길 것, 고친 뒤 검증과 알림, 그리고 증상·원인·조치·재발 방지로 나누는 장애 처리 보고서 양식까지.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "장애 연락은 보통 \"사이트가 안 열려요\", \"배치가 안 돌았어요\" 처럼 증상 하나로 옵니다. 급한 마음에 바로 서버에 들어가 재시작부터 하면 잠깐 살아나도 원인이 지워지고, 같은 장애가 다음 날 또 납니다. 순서를 정해 두면 당황해도 빠뜨리는 게 줄어듭니다."
+      },
+      {
+        "h": "1. 접속하기 전에 묻는 것 (1~2분)"
+      },
+      {
+        "list": [
+          "무엇이 안 되나: 전부인지 일부 기능인지, 한 사람인지 모두인지",
+          "언제부터: 정확한 시각을 물어 두면 로그에서 그 시각만 보면 됩니다",
+          "최근에 바뀐 것: 배포, 설정 변경, 패치, 재부팅, 협력사 작업. 장애 원인의 상당수가 여기 있습니다",
+          "지금 영향: 업무가 멈췄는지, 우회가 되는지. 이걸로 \"원인부터\" 와 \"복구부터\" 를 정합니다"
+        ]
+      },
+      {
+        "p": "\"최근에 바뀐 것 없어요\" 라는 답도 일단 적어 둡니다. 나중에 로그에서 변경 흔적이 나오면 그때 다시 확인하면 됩니다."
+      },
+      {
+        "h": "2. 들어가서 상태부터 본다 (3~5분)"
+      },
+      {
+        "p": "고치기 전에 지금 상태를 봅니다. 증상에 따라 보는 곳이 다르지만 자주 쓰는 것은 정해져 있습니다."
+      },
+      {
+        "code": "uptime                      # 재부팅됐는지, 부하는 어떤지\ndf -h; df -i                # 공간과 inode\nfree -h                     # 메모리와 swap\nsystemctl --failed          # 죽은 서비스\njournalctl -p err -b        # 이번 부팅 이후 오류\njournalctl -k | tail        # 커널 메시지 (OOM, 디스크 오류)\nss -lntp                    # 듣는 포트\nlast -x | head              # 최근 로그인·재부팅"
+      },
+      {
+        "p": "여기서 본 출력은 그대로 복사해 두거나 파일로 남깁니다. 보고서의 \"확인한 내용\" 이 되고, 고친 뒤 비교할 기준이 됩니다."
+      },
+      {
+        "code": "mkdir -p /root/incident-$(date +%F)\njournalctl -u httpd --since \"1 hour ago\" > /root/incident-$(date +%F)/httpd.log\ncp -p /etc/httpd/conf.d/site.conf /root/incident-$(date +%F)/"
+      },
+      {
+        "h": "3. 손대기 전에 남기는 것"
+      },
+      {
+        "list": [
+          "설정 파일을 고치기 전에는 cp -p 로 백업 (날짜를 붙여서)",
+          "재시작하면 사라지는 증거가 있으면 먼저 남기기: 메모리 상태, 열린 파일(lsof), 프로세스 목록",
+          "바꿀 내용을 한 줄로 적고, 되돌리는 방법도 같이 적기",
+          "운영 중인 서비스라면 담당자에게 \"지금 ○○ 재시작합니다\" 한 줄 알리기"
+        ]
+      },
+      {
+        "h": "4. 증상만 가리는 조치는 따로 적는다"
+      },
+      {
+        "p": "급할 때는 우회부터 할 수 있습니다. 다만 우회와 해결을 구분해서 적어 두지 않으면 우회가 영구 설정이 됩니다. 흔한 예는 이렇습니다."
+      },
+      {
+        "list": [
+          "SELinux 로 403: 우회는 setenforce 0, 해결은 semanage fcontext 와 restorecon 으로 표시 맞추기",
+          "DNS 이름이 안 풀림: 우회는 /etc/hosts 에 한 줄, 해결은 nmcli 연결 설정의 DNS·검색 도메인 고치기",
+          "디스크 100%: 우회는 큰 파일 지우기, 해결은 누가 왜 채웠는지 찾고 logrotate·정리 작업 설정",
+          "방화벽으로 접속 불가: 우회는 firewall-cmd --add-port (런타임만), 해결은 --permanent 로 넣고 --reload, 재부팅 뒤에도 확인",
+          "메모리 부족으로 죽음: 우회는 서비스 재시작, 해결은 swap 유지, 힙·메모리 크기 재검토, 경보 설정"
+        ]
+      },
+      {
+        "h": "5. 고친 뒤 검증"
+      },
+      {
+        "p": "\"재시작했더니 됩니다\" 로 끝내지 말고, 처음 연락한 사람이 본 증상으로 확인합니다. 웹이면 curl 로 상태 코드를 보고, 배치면 한 번 직접 돌려 결과 파일이 생기는지 봅니다. 재부팅 뒤에도 유지되는 설정인지(영구 설정, fstab, enable)도 확인합니다."
+      },
+      {
+        "code": "curl -I http://localhost/          # 200 인지\nsystemctl is-enabled httpd         # 부팅 때 올라오는지\nfirewall-cmd --permanent --list-all # 영구 설정에 들어갔는지\nfindmnt --verify                   # fstab 을 건드렸다면"
+      },
+      {
+        "h": "6. 처리 보고서 양식"
+      },
+      {
+        "p": "보고서는 길 필요가 없습니다. 다음 사람이 읽고 같은 장애를 빨리 풀 수 있으면 충분합니다. 아래 다섯 칸이면 대부분 됩니다."
+      },
+      {
+        "code": "제목      : 웹 서비스 접속 불가 (설정 오타)\n대상      : web01 (서비스명)\n발생/인지 : 2027-01-02 09:10 / 09:25 (고객 연락)\n조치 완료 : 2027-01-02 09:48\n영향      : 09:10~09:48 전체 사용자 접속 불가\n\n1. 증상\n   사이트 접속 시 연결 거부. httpd 가 failed 상태.\n2. 원인\n   09:05 설정 변경 때 site.conf 의 DocumentRoot 철자 오타로 httpd 시작 실패.\n3. 확인한 내용\n   - systemctl status httpd: failed (Result: exit-code)\n   - httpd -t: AH00526 Syntax error on line 4\n4. 조치 내용\n   - site.conf 백업 후 오타 수정, httpd -t 통과 확인\n   - systemctl restart httpd, curl -I 200 확인\n5. 재발 방지\n   - 설정 변경 절차에 \"httpd -t 통과 후 reload\" 추가\n   - 변경 작업은 사전 공지 후 진행"
+      },
+      {
+        "list": [
+          "원인은 \"오류가 났다\" 가 아니라 왜 났는지까지: 누가, 언제, 무엇을 바꿔서",
+          "시각은 발생, 인지, 조치 완료를 나눠 적기. 인지가 늦었다면 그것도 재발 방지 항목입니다",
+          "재발 방지는 사람 탓보다 절차로: \"주의하겠습니다\" 대신 \"점검표에 추가\", \"경보 설정\"",
+          "모르는 것은 모른다고 적고 추가 확인 항목으로 남기기"
+        ]
+      },
+      {
+        "h": "직접 연습해 보기"
+      },
+      {
+        "p": "이 사이트의 장애 대응 실전 모드(/incident)에서는 브라우저 속 Rocky Linux 셸에 장애 하나가 준비되고, 단계 안내 없이 직접 원인을 찾아 고칩니다. 해결한 뒤 incident report 를 치면 친 명령을 확인과 조치로 나눈 보고서 초안이 나오니, 위 양식과 비교하며 고쳐 써 보면 좋습니다."
+      }
+    ]
+  },
+  {
+    "slug": "ssl-certificate-renewal",
+    "title": "SSL 인증서 갱신 순서: CSR 만들기부터 Apache·Nginx 적용, 짝 확인, 만료 점검까지",
+    "desc": "업체에서 사는 SSL 인증서를 갱신할 때의 전 과정. CSR 과 키 만들기, 받은 파일 구분(서버·중간·루트), modulus 로 키 짝 확인, Apache 와 Nginx 적용 차이, 윈도·톰캣용 PFX 변환, 만료 30일 전 점검 스크립트.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "인증서 갱신은 1년에 한 번이라 매번 순서를 잊습니다. 그리고 꼭 만료 당일에 급하게 하게 됩니다. 한 번 정리해 두면 다음 해에는 30분이면 끝납니다. 아래 예시는 www.example.com 기준이고 파일 이름은 서버에 맞게 바꾸면 됩니다."
+      },
+      {
+        "h": "1. 지금 인증서부터 본다"
+      },
+      {
+        "p": "어느 파일이 걸려 있는지 설정에서 찾고, 그 파일의 기간과 이름을 봅니다. 파일이 아니라 지금 서비스 중인 인증서를 보려면 s_client 를 씁니다. 재시작을 안 해서 파일과 서비스가 다른 경우가 꽤 있습니다."
+      },
+      {
+        "code": "grep -ri \"SSLCertificate\" /etc/httpd/conf.d/     # Apache\ngrep -ri \"ssl_certificate\" /etc/nginx/            # Nginx\nopenssl x509 -in /etc/pki/tls/certs/www.example.com.crt -noout -subject -dates\nopenssl s_client -connect www.example.com:443 -servername www.example.com </dev/null | openssl x509 -noout -dates"
+      },
+      {
+        "p": "이름은 subject 의 CN 만 보지 말고 SAN(subjectAltName)도 봅니다. 요즘 브라우저는 SAN 만 봅니다. example.com 과 www.example.com 을 둘 다 쓰면 둘 다 들어 있어야 합니다."
+      },
+      {
+        "code": "openssl x509 -in www.example.com.crt -noout -ext subjectAltName"
+      },
+      {
+        "h": "2. 새 키와 CSR 만들기"
+      },
+      {
+        "p": "갱신 때 키를 새로 만드는 것이 원칙입니다. 업체 포털에 CSR 을 붙여 넣으면 인증서가 나옵니다. 키는 서버 밖으로 보내지 않습니다."
+      },
+      {
+        "code": "cd /root/ssl-2027\nopenssl req -new -newkey rsa:2048 -nodes \\\n  -keyout www.example.com.key -out www.example.com.csr \\\n  -subj \"/C=KR/O=Example/CN=www.example.com\" \\\n  -addext \"subjectAltName=DNS:www.example.com,DNS:example.com\"\nchmod 600 www.example.com.key\nopenssl req -in www.example.com.csr -noout -text | grep -A1 \"Subject\""
+      },
+      {
+        "list": [
+          "-nodes 는 키에 암호를 걸지 않는다는 뜻입니다. 걸면 웹 서버를 재시작할 때마다 암호를 물어 자동 재시작이 안 됩니다",
+          "새 키를 만들었으면 새 인증서와 반드시 같이 바꿔야 합니다. 인증서만 바꾸면 웹 서버가 뜨지 않습니다",
+          "CSR 을 만든 서버와 적용할 서버가 다르면 키 파일도 안전하게 옮겨야 합니다. 메일이나 메신저로 보내지 마세요"
+        ]
+      },
+      {
+        "h": "3. 받은 파일 구분하기"
+      },
+      {
+        "p": "업체에서 받는 압축 파일에는 보통 여러 개가 들어 있습니다. 이름이 업체마다 달라서 헷갈리는데, 내용으로 구분하면 됩니다."
+      },
+      {
+        "code": "for f in *.crt *.pem; do echo \"== $f\"; openssl x509 -in \"$f\" -noout -subject -issuer; done"
+      },
+      {
+        "list": [
+          "서버 인증서: subject 가 내 도메인. 이것을 적용합니다",
+          "중간(체인) 인증서: subject 가 업체 이름의 중간 기관. 빠뜨리면 PC 브라우저는 되는데 모바일·curl·자바에서 \"unable to get local issuer certificate\" 가 납니다",
+          "루트 인증서: subject 와 issuer 가 같습니다. 서버에 넣을 필요가 없습니다"
+        ]
+      },
+      {
+        "h": "4. 적용 전에 키 짝 확인"
+      },
+      {
+        "p": "가장 흔한 사고가 인증서와 키가 짝이 아닌 것입니다. 적용 전에 modulus 지문을 비교합니다. 두 값이 같아야 합니다."
+      },
+      {
+        "code": "openssl x509 -noout -modulus -in www.example.com.crt | openssl md5\nopenssl rsa  -noout -modulus -in www.example.com.key | openssl md5"
+      },
+      {
+        "p": "Apache 는 짝이 안 맞으면 \"AH02565: Certificate and private key ... do not match\" 를 남기고 시작하지 않습니다. 문제는 httpd -t 가 이걸 못 잡는다는 것입니다. 문법은 맞으니 Syntax OK 가 나오고, 재시작하는 순간 서비스가 내려갑니다."
+      },
+      {
+        "h": "5. Apache 와 Nginx 적용 차이"
+      },
+      {
+        "p": "Apache(2.4.8 이상)는 서버 인증서 파일에 체인을 이어 붙여도 되고, 따로 둘 수도 있습니다. Nginx 는 ssl_certificate 한 파일에 서버 인증서, 중간 인증서 순서로 이어 붙여야 합니다. 순서가 바뀌면 키 짝 오류가 납니다."
+      },
+      {
+        "code": "# 기존 파일 백업\ncp -p /etc/pki/tls/certs/www.example.com.crt{,.2026}\ncp -p /etc/pki/tls/private/www.example.com.key{,.2026}\n\n# Apache: 파일 교체\ncp www.example.com.crt /etc/pki/tls/certs/\ncp www.example.com.key /etc/pki/tls/private/\nhttpd -t && systemctl reload httpd\n\n# Nginx: 서버 인증서 + 중간 인증서 순서로 합치기\ncat www.example.com.crt chain.crt > /etc/nginx/ssl/www.example.com.fullchain.crt\nnginx -t && systemctl reload nginx"
+      },
+      {
+        "p": "SELinux 가 켜진 서버에서 /root 에서 mv 로 옮기면 파일 표시(라벨)가 따라와 웹 서버가 못 읽습니다. cp 로 복사하거나, 옮긴 뒤 restorecon -Rv /etc/pki/tls 를 합니다."
+      },
+      {
+        "h": "6. 적용 뒤 확인"
+      },
+      {
+        "code": "curl -I https://www.example.com                    # 인증서 오류 없이 응답하는지\nopenssl s_client -connect www.example.com:443 -servername www.example.com </dev/null 2>/dev/null \\\n  | openssl x509 -noout -subject -dates              # 새 만료일이 나오는지\nopenssl s_client -connect www.example.com:443 -servername www.example.com -showcerts </dev/null \\\n  | grep -c \"BEGIN CERTIFICATE\"                      # 2 이상이면 체인까지 나감"
+      },
+      {
+        "p": "서버가 여러 대(L4 뒤, 이중화)라면 모든 서버에 적용했는지 서버마다 직접 붙어서 확인합니다. 한 대만 옛 인증서가 남으면 가끔씩만 경고가 떠서 원인을 찾기 어렵습니다."
+      },
+      {
+        "h": "7. 윈도 IIS·톰캣에 줄 때: PFX"
+      },
+      {
+        "p": "IIS 나 일부 장비, 톰캣은 인증서와 키를 한 파일(PFX, PKCS#12)로 받습니다. 변환할 때 정한 암호는 받는 쪽에 따로 알려 줍니다."
+      },
+      {
+        "code": "openssl pkcs12 -export -out www.example.com.pfx \\\n  -inkey www.example.com.key -in www.example.com.crt -certfile chain.crt\n# 확인\nopenssl pkcs12 -in www.example.com.pfx -noout -info"
+      },
+      {
+        "h": "8. 만료 전에 알기"
+      },
+      {
+        "p": "갱신은 어렵지 않은데 잊는 것이 문제입니다. 남은 기간이 30일보다 짧으면 알리는 점검을 cron 이나 모니터링에 겁니다."
+      },
+      {
+        "code": "#!/bin/bash\n# /usr/local/bin/cert-check.sh  (cron: 0 9 * * * /usr/local/bin/cert-check.sh)\nfor f in /etc/pki/tls/certs/*.crt; do\n  if ! openssl x509 -checkend 2592000 -noout -in \"$f\" >/dev/null; then\n    echo \"$(hostname) $f 30일 안에 만료: $(openssl x509 -in \"$f\" -noout -enddate)\"\n  fi\ndone"
+      },
+      {
+        "p": "이 사이트의 장애 대응 실전 모드(/incident)에는 만료된 인증서를 새 인증서로 바꾸는 상황이 있고, 실무 명령 연습의 \"SSL 인증서 교체\" 에서 CSR 부터 적용까지 브라우저 셸로 따라 해 볼 수 있습니다."
+      }
+    ]
+  },
+  {
+    "slug": "lvm-extend-guide",
+    "title": "리눅스 LVM 용량 늘리기: 새 디스크 추가와 VMware 디스크 키우기 두 가지 경우",
+    "desc": "PV·VG·LV 가 무엇인지부터, 파일시스템이 찼을 때 남은 공간 확인, 새 디스크를 VG 에 넣어 늘리기, VMware 에서 기존 디스크를 키운 뒤 growpart·pvresize 로 늘리기, xfs 와 ext4 차이와 주의점까지.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "\"디스크가 찼어요\" 연락을 받았는데 지울 수 있는 것이 없다면 늘려야 합니다. Rocky·RHEL 은 기본 설치가 LVM 이라, 서비스를 멈추지 않고 온라인으로 늘릴 수 있습니다. 순서만 틀리지 않으면 10분이면 끝납니다."
+      },
+      {
+        "h": "PV, VG, LV 한 줄 정리"
+      },
+      {
+        "list": [
+          "PV(물리 볼륨): LVM 이 쓰도록 표시한 디스크나 파티션. /dev/sdb, /dev/sda2 같은 것",
+          "VG(볼륨 그룹): PV 여러 개를 묶은 큰 통. 여기에 남은 공간(VFree)이 있어야 LV 를 늘릴 수 있습니다",
+          "LV(논리 볼륨): VG 에서 잘라 쓰는 조각. 여기에 파일시스템(xfs, ext4)을 만들어 마운트합니다"
+        ]
+      },
+      {
+        "p": "그래서 늘리는 순서는 항상 \"디스크 → PV → VG → LV → 파일시스템\" 입니다. 마지막 파일시스템을 빠뜨려 LV 는 늘었는데 df 는 그대로인 경우가 가장 흔합니다."
+      },
+      {
+        "h": "1. 지금 상태 보기"
+      },
+      {
+        "code": "df -hT /data              # 어느 장치, 어떤 파일시스템(xfs/ext4)인지\nlsblk                     # 디스크와 LV 의 관계, 빈 디스크\nvgs                       # VG 마다 남은 공간(VFree)\nlvs                       # LV 크기\npvs                       # 어느 디스크가 어느 VG 에 있는지"
+      },
+      {
+        "p": "df 의 장치 이름이 /dev/mapper/datavg-data 라면 VG 이름은 datavg, LV 이름은 data 입니다. vgs 의 VFree 가 충분하면 바로 4번으로 가면 됩니다."
+      },
+      {
+        "h": "2-A. 새 디스크를 붙인 경우"
+      },
+      {
+        "p": "스토리지나 가상화 담당자가 디스크를 새로 붙여 줬다면 먼저 리눅스가 그 디스크를 보는지 확인합니다. 재부팅 없이 붙였다면 SCSI 버스를 다시 훑어야 보일 때가 있습니다."
+      },
+      {
+        "code": "for h in /sys/class/scsi_host/host*/scan; do echo \"- - -\" > $h; done\nlsblk                     # 새 디스크(예: sdc)가 보이고, 파티션·마운트가 없는지\npvcreate /dev/sdc\nvgextend datavg /dev/sdc\nvgs                       # VFree 가 늘었는지"
+      },
+      {
+        "p": "새 디스크인지 꼭 두 번 확인합니다. 이미 다른 용도로 쓰는 디스크에 pvcreate 를 하면 데이터가 사라집니다. lsblk 에서 파티션이나 마운트가 없고, blkid 로 봐도 아무 표시가 없어야 합니다."
+      },
+      {
+        "h": "2-B. VMware 에서 기존 디스크를 키운 경우"
+      },
+      {
+        "p": "VM 설정에서 디스크 크기만 늘렸다면 디스크가 새로 생기지 않습니다. 리눅스에 크기가 바뀐 것을 알리고, 파티션을 늘리고, PV 를 늘리는 세 단계가 더 있습니다."
+      },
+      {
+        "code": "echo 1 > /sys/class/block/sda/device/rescan   # 커진 크기를 다시 읽기\nlsblk /dev/sda                                 # 디스크는 커졌지만 sda2 는 그대로\ndnf install -y cloud-utils-growpart\ngrowpart /dev/sda 2                            # sda2 파티션을 끝까지 늘리기 (띄어쓰기 주의)\npvresize /dev/sda2                             # PV 가 늘어난 파티션을 인식\nvgs                                            # VFree 확인"
+      },
+      {
+        "list": [
+          "스냅샷이 있는 VM 은 디스크 크기를 못 늘립니다. 스냅샷을 먼저 정리하거나, 작업 전 스냅샷을 찍을지 정하세요",
+          "growpart 는 마지막 파티션만 늘릴 수 있습니다. LVM 파티션 뒤에 다른 파티션이 있으면 새 디스크를 붙이는 쪽이 낫습니다",
+          "MBR(msdos) 디스크는 2TB 를 넘길 수 없습니다. 크게 늘릴 계획이면 새 디스크를 GPT 로 붙이세요"
+        ]
+      },
+      {
+        "h": "3. LV 와 파일시스템 늘리기"
+      },
+      {
+        "p": "lvextend 에 -r 을 붙이면 파일시스템까지 한 번에 늘립니다. xfs 든 ext4 든 알아서 맞는 명령(xfs_growfs, resize2fs)을 불러 줍니다."
+      },
+      {
+        "code": "lvextend -r -L +10G /dev/datavg/data        # 10G 늘리기\nlvextend -r -l +100%FREE /dev/datavg/data   # 남은 공간 전부\ndf -h /data                                  # 늘었는지 확인"
+      },
+      {
+        "p": "-r 을 빠뜨렸다면 파일시스템만 따로 늘립니다. xfs 는 마운트 위치를, ext4 는 장치를 줍니다."
+      },
+      {
+        "code": "xfs_growfs /data                   # xfs\nresize2fs /dev/datavg/data         # ext4"
+      },
+      {
+        "h": "4. 주의할 점"
+      },
+      {
+        "list": [
+          "xfs 는 늘릴 수만 있고 줄일 수 없습니다. \"일단 전부\" 보다 필요한 만큼 늘리고 VG 에 여유를 남겨 두면 다음에 다른 LV 에 줄 수 있습니다",
+          "루트(/) 도 같은 방법으로 온라인 확장이 됩니다. 다만 작업 전 백업이나 VM 스냅샷을 확인하세요",
+          "늘리기 전에 du -sh /data/* 로 무엇이 차는지 봅니다. 로그나 임시 파일이 원인이면 늘려도 곧 다시 찹니다",
+          "작업 기록에 늘리기 전후의 df, vgs, lvs 출력을 남겨 두면 보고서와 다음 증설 계획에 그대로 씁니다"
+        ]
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "이 사이트의 브라우저 리눅스 셸에는 빈 디스크 sdb·sdc 가 붙어 있어, 실무 명령 연습 \"LVM 디스크 추가와 확장\" 에서 위 순서를 그대로 칠 수 있습니다. 장애 대응 실전 모드(/incident)의 \"/data 가 꽉 차서 파일이 안 올라감\" 은 안내 없이 직접 늘려 보는 상황입니다."
+      }
+    ]
+  },
+  {
+    "slug": "too-many-open-files-limit",
+    "title": "Too many open files 해결: limits.conf 를 고쳐도 서비스에 안 먹는 이유",
+    "desc": "열린 파일 한도(nofile)가 무엇인지, 로그인 셸과 systemd 서비스의 한도가 왜 다른지, 서비스가 실제로 받은 한도 확인법, drop-in 으로 LimitNOFILE 올리기, 그리고 한도만 올리면 안 되는 경우까지.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "접속이 몰릴 때 Java·Node·nginx 로그에 \"Too many open files\" 가 찍히고 서비스가 죽거나 새 연결을 못 받는다면 열린 파일 한도(nofile)에 걸린 것입니다. 리눅스는 파일뿐 아니라 네트워크 연결(소켓)도 파일 하나로 세기 때문에, 동시 접속이 많은 서비스는 기본값 1024 를 금방 넘깁니다."
+      },
+      {
+        "h": "먼저 알아야 할 것: 한도는 두 군데서 정해진다"
+      },
+      {
+        "list": [
+          "로그인 세션(ssh, 콘솔): /etc/security/limits.conf 와 limits.d/*.conf 가 PAM 을 통해 적용됩니다. ulimit -n 으로 보는 값이 이것입니다",
+          "systemd 서비스: limits.conf 를 읽지 않습니다. unit 의 LimitNOFILE 값(정하지 않으면 soft 1024)으로 시작합니다",
+          "soft 는 지금 적용되는 값, hard 는 soft 를 올릴 수 있는 천장입니다. 앱이 부딪히는 건 soft 입니다"
+        ]
+      },
+      {
+        "p": "그래서 \"limits.conf 에 nofile 65535 를 넣었는데 그대로 죽어요\" 가 흔합니다. ssh 로 들어가 ulimit -n 을 보면 65535 라 고쳐진 것처럼 보이지만, systemctl 로 띄운 서비스는 여전히 1024 입니다."
+      },
+      {
+        "h": "1. 서비스가 실제로 받은 한도 보기"
+      },
+      {
+        "code": "systemctl show app -p LimitNOFILE,LimitNOFILESoft   # unit 기준 hard·soft\npidof java                                        # 실행 중인 PID\ncat /proc/<PID>/limits | grep \"open files\"         # 그 프로세스가 지금 가진 값\nls /proc/<PID>/fd | wc -l                          # 지금 연 개수"
+      },
+      {
+        "p": "/proc/PID/limits 가 가장 정확합니다. 한도는 프로세스가 시작할 때 정해지므로 설정을 바꿔도 재시작 전에는 그대로입니다."
+      },
+      {
+        "h": "2. drop-in 으로 LimitNOFILE 올리기"
+      },
+      {
+        "p": "패키지가 설치한 /usr/lib/systemd/system/*.service 를 직접 고치면 업데이트 때 덮어써집니다. 바꿀 줄만 drop-in 파일로 덧붙이는 것이 정석입니다."
+      },
+      {
+        "code": "systemctl edit app\n# 편집기가 열리면 아래만 적고 저장\n[Service]\nLimitNOFILE=65535\n\n# 편집기 없이 하려면\nmkdir -p /etc/systemd/system/app.service.d\nprintf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/app.service.d/override.conf\nsystemctl daemon-reload\nsystemctl restart app\nsystemctl show app -p LimitNOFILE\nsystemctl status app        # Drop-In: 줄에 override.conf 가 보임"
+      },
+      {
+        "list": [
+          "[Service] 섹션 이름을 빼면 systemd 가 그 줄을 무시합니다",
+          "daemon-reload 를 빼면 restart 해도 옛 설정으로 뜹니다",
+          "LimitNOFILE=65535 처럼 숫자 하나면 soft·hard 둘 다, 65535:131072 처럼 쓰면 soft:hard 로 나눠 정합니다"
+        ]
+      },
+      {
+        "h": "3. 로그인 세션 한도 (필요할 때만)"
+      },
+      {
+        "p": "cron 이나 ssh 로 직접 돌리는 배치, 로그인해서 띄우는 프로그램이라면 limits.d 에 적습니다. 다시 로그인해야 적용됩니다."
+      },
+      {
+        "code": "cat > /etc/security/limits.d/90-app.conf <<EOF\nappuser  soft  nofile  65535\nappuser  hard  nofile  65535\nEOF\n# 새로 로그인한 뒤\nulimit -n"
+      },
+      {
+        "h": "4. 한도만 올리면 안 되는 경우"
+      },
+      {
+        "p": "65535 로 올려도 곧 다시 차면 한도가 아니라 앱이 파일이나 연결을 닫지 않는 누수일 수 있습니다. 시간을 두고 연 개수를 몇 번 재서 계속 늘기만 하는지 봅니다."
+      },
+      {
+        "code": "ls /proc/<PID>/fd | wc -l                 # 몇 분 간격으로 몇 번\nlsof -p <PID> | awk '{print $5}' | sort | uniq -c | sort -rn | head   # 종류별 (REG 파일, IPv4 소켓 등)\nss -tan state close-wait | wc -l           # 닫히지 않고 남은 연결"
+      },
+      {
+        "p": "CLOSE-WAIT 연결이 계속 쌓이면 앱이 상대가 끊은 연결을 닫지 않는 것입니다. 이때는 개발팀에 그 수치를 함께 넘기는 것이 맞는 조치입니다. 서버 전체 한도(fs.file-max)는 요즘 기본값이 충분히 커서 건드릴 일이 드뭅니다."
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 실무 명령 연습 \"서비스 열린 파일 한도 올리기\" 에서 show 로 확인하고 drop-in 을 붙이는 순서를 그대로 칠 수 있습니다. 장애 대응 실전 모드(/incident)의 \"접속이 몰리면 게이트웨이가 죽음\" 은 limits.conf 만 고쳐 둔 상태에서 직접 원인을 찾는 상황입니다."
+      }
+    ]
+  },
+  {
+    "slug": "closed-network-local-repo",
+    "title": "폐쇄망 리눅스 dnf 로컬 저장소 만들기: 설치 DVD, 영구 마운트, 사내 미러까지",
+    "desc": "인터넷이 없는 Rocky·RHEL 서버에서 dnf 가 Curl error (6) 로 멈출 때, 설치 ISO 로 BaseOS·AppStream 저장소를 만들고 인터넷 저장소를 끄는 순서, 재부팅 뒤에도 유지하는 법, 여러 대를 위한 사내 미러 구성.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "운영망이나 폐쇄망 서버에서 dnf install 을 치면 \"Curl error (6): Couldn't resolve host name\" 이나 \"Cannot download repomd.xml\" 로 끝나는 경우가 많습니다. 기본 저장소 파일이 인터넷 미러(mirrorlist)를 가리키기 때문입니다. 설치 DVD(ISO)에는 BaseOS 와 AppStream 전체가 들어 있으니, 그것을 저장소로 쓰면 대부분의 패키지는 바로 설치됩니다."
+      },
+      {
+        "h": "1. 에러부터 읽기"
+      },
+      {
+        "list": [
+          "Curl error (6) Could not resolve host: 인터넷 저장소에 가려다 이름 풀이부터 실패. 폐쇄망이면 정상적인 반응입니다",
+          "Curl error (7)·(28): 이름은 풀렸지만 접속 안 됨(방화벽·프록시)",
+          "Curl error (37) Couldn't read a file:// file: 로컬 저장소 경로가 틀렸거나 ISO 가 안 붙어 있음",
+          "No match for argument: 켜 둔 저장소에 그 패키지가 없음. DVD 에 없는 패키지(EPEL 등)는 따로 받아 와야 합니다"
+        ]
+      },
+      {
+        "code": "dnf repolist all          # 어떤 저장소가 켜져 있는지\ngrep -H \"^\\(mirrorlist\\|baseurl\\|enabled\\)\" /etc/yum.repos.d/*.repo"
+      },
+      {
+        "h": "2. ISO 붙이기"
+      },
+      {
+        "p": "VMware 라면 VM 의 CD/DVD 드라이브에 ISO 를 연결(Connected 체크)하면 /dev/sr0 으로 보입니다. ISO 파일을 서버에 올렸다면 loop 로 붙입니다."
+      },
+      {
+        "code": "mkdir -p /mnt/iso\nmount /dev/sr0 /mnt/iso                              # 가상 DVD 드라이브\nmount -o loop,ro /root/Rocky-9.6-x86_64-dvd.iso /mnt/iso   # ISO 파일\nls /mnt/iso                                          # BaseOS  AppStream 이 보여야 함"
+      },
+      {
+        "p": "ISO 는 서버와 같은 메이저 버전(9.x)이어야 합니다. 마이너 버전이 달라도 대체로 설치는 되지만, 이미 깔린 패키지보다 낮은 버전이 의존성으로 걸리면 충돌이 납니다. 가능하면 서버의 /etc/rocky-release 와 같은 ISO 를 씁니다."
+      },
+      {
+        "h": "3. local.repo 만들기"
+      },
+      {
+        "code": "cat > /etc/yum.repos.d/local.repo <<EOF\n[local-baseos]\nname=Local BaseOS\nbaseurl=file:///mnt/iso/BaseOS\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9\n\n[local-appstream]\nname=Local AppStream\nbaseurl=file:///mnt/iso/AppStream\nenabled=1\ngpgcheck=1\ngpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-Rocky-9\nEOF"
+      },
+      {
+        "list": [
+          "file:// 뒤에 절대 경로의 / 가 하나 더 붙어 file:/// 가 됩니다",
+          "RHEL 9 DVD 는 경로가 같고 키 파일이 RPM-GPG-KEY-redhat-release 입니다",
+          "gpgcheck=0 으로 끄면 편하지만, 보안 점검에서 지적받는 항목이라 켜 두는 것이 좋습니다"
+        ]
+      },
+      {
+        "h": "4. 인터넷 저장소 끄기"
+      },
+      {
+        "p": "켜 둔 채로 두면 dnf 가 매번 인터넷 미러를 찾다 에러를 내고 멈춥니다. 한 번만 빼고 쓰려면 옵션으로, 계속 쓰려면 꺼 둡니다."
+      },
+      {
+        "code": "dnf --disablerepo=\"*\" --enablerepo=\"local-*\" install -y tcpdump   # 이번만\ndnf config-manager --set-disabled baseos appstream extras          # 계속 (dnf-plugins-core 필요)\n# config-manager 가 없으면 각 .repo 파일의 enabled=1 을 enabled=0 으로\ndnf clean all && dnf repolist"
+      },
+      {
+        "h": "5. 재부팅 뒤에도 유지하기"
+      },
+      {
+        "p": "mount 는 재부팅하면 풀리고, 그 뒤 dnf 는 Curl error (37) 을 냅니다. 계속 쓸 서버라면 fstab 에 남깁니다. ISO 를 빼 둘 수도 있으니 nofail 을 붙여 부팅이 멈추지 않게 합니다."
+      },
+      {
+        "code": "echo \"/dev/sr0  /mnt/iso  iso9660  ro,nofail  0 0\" >> /etc/fstab\n# ISO 파일이면\necho \"/root/Rocky-9.6-x86_64-dvd.iso  /mnt/iso  iso9660  loop,ro,nofail  0 0\" >> /etc/fstab\nfindmnt --verify"
+      },
+      {
+        "h": "6. 여러 대라면 사내 미러 한 대"
+      },
+      {
+        "p": "서버마다 ISO 를 붙이는 대신, 한 대에 ISO 내용을 복사해 httpd 로 내보내면 나머지는 http 로 씁니다. 추가로 받아 온 패키지도 같은 곳에 모아 createrepo_c 로 저장소를 만들면 관리가 한곳으로 모입니다."
+      },
+      {
+        "code": "# 미러 서버 (192.0.2.10)\ndnf install -y httpd\nmkdir -p /var/www/html/repo/9 && cp -a /mnt/iso/{BaseOS,AppStream} /var/www/html/repo/9/\nrestorecon -Rv /var/www/html/repo\nsystemctl enable --now httpd\nfirewall-cmd --permanent --add-service=http && firewall-cmd --reload\n\n# 다른 서버들의 local.repo\nbaseurl=http://192.0.2.10/repo/9/BaseOS\nbaseurl=http://192.0.2.10/repo/9/AppStream"
+      },
+      {
+        "p": "DVD 에 없는 패키지는 같은 버전의 인터넷 되는 VM 에서 dnf download --resolve 로 받아 와 미러의 별도 폴더에 넣고 createrepo_c 를 돌립니다. 이 순서는 실무 절차서 \"폐쇄망에 패키지 넣기\" 에 정리되어 있습니다."
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 실무 명령 연습 \"ISO 로 로컬 저장소 만들기\" 에서 위 3번까지를 그대로 칠 수 있고, 장애 대응 실전 모드(/incident)의 \"폐쇄망 서버에 패키지 설치가 안 됨\" 은 인터넷이 막힌 상태에서 에러만 보고 직접 저장소를 구성하는 상황입니다."
+      }
+    ]
+  },
+  {
+    "slug": "hardening-side-effects",
+    "title": "보안 점검 조치 뒤에 장애가 나는 곳: 비밀번호 만료, TMOUT, umask, 계정 잠금, su 제한",
+    "desc": "취약점 점검 결과대로 설정을 바꾼 뒤 며칠~몇 달 지나 배치가 멈추고 앱이 파일을 못 읽는 일이 생깁니다. 항목별로 무엇이 깨지는지, 적용 전에 확인할 것과 서비스 계정 예외를 남기는 법을 정리했습니다.",
+    "date": "2027-01-02",
+    "body": [
+      {
+        "p": "주요정보통신기반시설 기술적 취약점 점검 같은 기준으로 서버를 점검하면 \"비밀번호 최대 사용 기간 90일\", \"세션 타임아웃 600초\", \"umask 022 → 027\", \"로그인 5회 실패 시 잠금\", \"su 는 wheel 그룹만\" 같은 조치 목록이 나옵니다. 하나하나는 맞는 조치인데, 사람 계정을 기준으로 만든 항목을 서버 전체에 그대로 걸면 사람이 아닌 것(배치, 서비스 계정, 자동화 스크립트)이 먼저 깨집니다. 게다가 바로 깨지지 않고 90일 뒤, 다음 재시작 때처럼 늦게 터져서 조치와 장애를 잇기 어렵습니다."
+      },
+      {
+        "p": "아래는 조치 항목별로 실제로 자주 깨지는 곳입니다. 조치 전에 \"이 서버에서 사람이 아닌 계정이 무엇을 하는가\" 를 먼저 적어 두면 대부분 피할 수 있습니다."
+      },
+      {
+        "h": "1. 비밀번호 최대 사용 기간 (PASS_MAX_DAYS 90)"
+      },
+      {
+        "p": "/etc/login.defs 의 PASS_MAX_DAYS 는 새로 만드는 계정에만 적용됩니다. 그래서 조치할 때 기존 계정에도 chage -M 90 을 일괄로 거는데, 이때 cron 을 돌리는 배치 계정이나 앱 실행 계정이 같이 묶입니다. 90일째 되는 날 crond 가 PAM 의 account 단계에서 그 계정을 거부하고, 스크립트는 실행조차 되지 않습니다. 스크립트 로그에는 아무것도 남지 않아 한참 헤맵니다."
+      },
+      {
+        "code": "sudo tail /var/log/cron\n# crond[20402]: (batch) PAM ERROR (Authentication token is no longer valid; new one required)\nsudo grep \"password aged\" /var/log/secure\nsudo chage -l batch              # Password expires 날짜 확인"
+      },
+      {
+        "p": "사람이 로그인하지 않는 서비스 계정은 만료에서 빼고(chage -M 99999), 대신 로그인 자체를 막습니다(셸 /sbin/nologin, passwd -l). 전체 정책(login.defs)은 그대로 둡니다. 일괄 적용 스크립트는 UID 1000 이상이면서 로그인 셸이 있는 사람 계정만 고르게 합니다."
+      },
+      {
+        "code": "# 사람 계정만 90일 적용 (셸이 nologin·false 인 계정과 예외 목록은 제외)\nawk -F: '$3>=1000 && $7!~/(nologin|false)$/ {print $1}' /etc/passwd | grep -vxF -f /root/aging-exempt.txt | xargs -r -n1 sudo chage -M 90\n# 서비스 계정\nsudo chage -M 99999 batch\nsudo usermod -s /sbin/nologin batch   # cron 은 셸과 상관없이 돕니다"
+      },
+      {
+        "h": "2. 세션 타임아웃 (TMOUT)"
+      },
+      {
+        "p": "/etc/profile 에 TMOUT=600 과 readonly TMOUT 을 넣으면 10분 동안 입력이 없는 셸이 끊깁니다. 문제는 사람이 띄워 둔 작업입니다. 대용량 복사·DB 덤프·패치를 터미널에서 직접 돌리다 입력 없이 기다리면 셸이 끊기면서 작업도 같이 죽습니다(HUP). readonly 라서 그 세션에서 풀 수도 없습니다."
+      },
+      {
+        "p": "오래 걸리는 작업은 처음부터 tmux 나 screen 안에서, 또는 nohup·systemd-run 으로 돌립니다. TMOUT 은 대화형 셸만 끊으므로 cron·서비스에는 영향이 없습니다."
+      },
+      {
+        "code": "tmux new -s patch        # 끊겨도 tmux attach -t patch 로 다시 붙음\nsudo systemd-run --unit=bigcopy rsync -a /data/ /backup/data/   # 셸과 무관하게 실행\njournalctl -u bigcopy -f"
+      },
+      {
+        "h": "3. umask 027"
+      },
+      {
+        "p": "umask 를 027 로 바꾸면 새로 만드는 파일이 644 대신 640, 폴더가 755 대신 750 이 됩니다. 같은 그룹이 아닌 계정은 못 읽습니다. 배포 계정이 만든 파일을 nginx(또는 apache)가 읽어야 하거나, 배치가 만든 리포트를 다른 계정이 가져가는 구조라면 다음 배포 때 403 이나 Permission denied 가 납니다. 조치 당일에는 기존 파일이 그대로라 멀쩡해 보입니다."
+      },
+      {
+        "p": "공유가 필요한 폴더는 umask 에 기대지 말고 그룹을 맞춥니다. 폴더에 setgid(chmod g+s)를 걸면 그 안에 만든 파일이 폴더 그룹을 따라가고, 서비스 계정을 그 그룹에 넣습니다. 서비스가 만드는 파일은 unit 파일의 UMask= 로 따로 정할 수 있습니다."
+      },
+      {
+        "code": "sudo chgrp -R web /srv/www && sudo chmod -R g+rX /srv/www\nsudo chmod g+s /srv/www            # 새 파일이 web 그룹을 따라감\nsudo usermod -aG web nginx\n# systemd 서비스만 다르게: [Service] UMask=0022"
+      },
+      {
+        "h": "4. 로그인 실패 잠금 (faillock deny=5)"
+      },
+      {
+        "p": "pam_faillock 으로 5회 실패 시 잠금을 걸면, 비밀번호를 바꾼 뒤 옛 비밀번호를 가진 모니터링 도구나 스크립트가 계속 시도하면서 계정을 잠급니다. 특히 같은 계정을 여러 곳에서 쓰면 사람이 로그인하려는 순간 이미 잠겨 있습니다. root 에는 기본으로 적용되지 않지만 even_deny_root 를 넣었다면 콘솔 로그인까지 막힐 수 있습니다."
+      },
+      {
+        "code": "sudo faillock --user app             # 누가 몇 번 실패했나 (어디서 들어왔는지도 보임)\nsudo faillock --user app --reset\nsudo grep \"authentication failure\" /var/log/secure | tail"
+      },
+      {
+        "p": "잠금이 반복되면 풀기 전에 어디서 실패가 들어오는지부터 찾습니다. 자동화는 비밀번호 대신 SSH 키로 바꾸는 것이 근본 해결입니다."
+      },
+      {
+        "h": "5. su 는 wheel 그룹만 (pam_wheel)"
+      },
+      {
+        "p": "/etc/pam.d/su 의 pam_wheel.so use_uid 주석을 풀면 wheel 그룹이 아닌 계정은 su 를 못 씁니다. 배포 스크립트가 \"su - app -c ...\" 로 앱 계정을 오가던 구조라면 바로 깨집니다. root 에서 su 하는 것은 막히지 않으므로 root 로 도는 cron 은 괜찮고, 일반 계정에서 부르는 것만 실패해서 원인 찾기가 헷갈립니다."
+      },
+      {
+        "p": "계정 전환이 필요한 스크립트는 su 대신 sudoers 에 필요한 명령만 허용하고 sudo -u app 으로 바꿉니다. 누가 무엇을 했는지 로그도 sudo 쪽이 더 잘 남습니다."
+      },
+      {
+        "h": "6. root 원격 접속 금지 (PermitRootLogin no)"
+      },
+      {
+        "p": "원격 root 접속을 막으면 root 로 바로 붙던 백업 솔루션 에이전트, 모니터링, 파일 전송(scp root@...) 작업이 멈춥니다. 조치 전에 sudo grep \"Accepted\" /var/log/secure 로 최근 root 로 들어온 곳이 어디인지 확인하고, 각각 전용 계정과 sudo 규칙으로 옮긴 뒤에 막습니다. 바꾼 뒤에는 지금 접속을 끊지 말고 새 창으로 접속되는지 먼저 봅니다."
+      },
+      {
+        "h": "적용 전 확인 목록"
+      },
+      {
+        "list": [
+          "사람이 아닌 계정 목록: cron(crontab -l -u 계정, /etc/cron.d), systemd 서비스의 User=, 원격에서 들어오는 자동화(secure 로그의 Accepted).",
+          "각 계정이 비밀번호로 인증하는지, 키인지, 로그인 없이 도는지.",
+          "공유 폴더와 그 폴더를 읽는 다른 계정(웹 서버, 수집 배치).",
+          "오래 걸리는 수작업(패치, 이관)이 터미널에 직접 걸려 있는지.",
+          "예외 계정과 사유를 점검 보고서에 적어 둡니다. 다음 점검자가 같은 항목을 \"미조치\" 로 다시 잡아 일괄 적용하는 일이 흔합니다."
+        ]
+      },
+      {
+        "h": "직접 해 보기"
+      },
+      {
+        "p": "브라우저 리눅스 셸의 장애 대응 실전 모드(/incident)에 \"보안 점검 뒤 야간 배치가 안 돎\"(비밀번호 만료), \"잠긴 계정\"(faillock), \"필요한 명령만 sudo 허용\" 상황이 있습니다. 로그에서 원인을 찾고, 전체 정책은 지키면서 서비스 계정만 예외로 두는 순서를 그대로 연습할 수 있습니다."
+      }
+    ]
+  },
 ];

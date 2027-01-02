@@ -68,7 +68,7 @@ export const ERRORS = [
     checks: [['cat /proc/2310/limits | grep "open files"', '그 프로세스에 실제로 적용된 한도'], ['ls /proc/2310/fd | wc -l', '지금 열고 있는 개수'], ['lsof -p 2310 | awk \'{print $5}\' | sort | uniq -c', '무엇을 많이 열었는지(소켓·파일)']],
     fix: [['systemd 서비스는 유닛에 한도를 적습니다.', 'systemctl edit app\n# [Service]\n# LimitNOFILE=65535'], ['적용은 재시작해야 됩니다.', 'systemctl daemon-reload && systemctl restart app'], ['로그인 사용자는 limits.d 에 적습니다.', 'echo "appuser - nofile 65535" > /etc/security/limits.d/90-app.conf']],
     tip: '한도만 올리면 닫지 않는 프로그램은 며칠 뒤 같은 장애를 냅니다. 한 시간 간격으로 개수를 재서 계속 늘기만 하는지 확인하세요.',
-    links: ['learn/systemd-service', 'learn/linux-process-ps-top-kill', 'tools/systemd'], see: ['cannot-allocate-memory', 'mysql-too-many-connections'] },
+    links: ['learn/too-many-open-files-limit', 'drill/systemd-limit-dropin', 'learn/systemd-service', 'tools/systemd'], see: ['cannot-allocate-memory', 'mysql-too-many-connections'] },
 
   { slug: 'target-is-busy', cat: 'disk', msg: 'umount: target is busy', ko: '누군가 그 폴더를 쓰고 있어서 마운트를 풀 수 없습니다.',
     re: [/umount:.*(target is busy|device is busy|대상이 사용 중)/i, /target is busy/i], sample: ['umount: /data: target is busy.'],
@@ -122,7 +122,7 @@ export const ERRORS = [
     checks: [['vgs', 'VFree 가 남은 공간'], ['pvs', 'PV 크기'], ['lsblk', '디스크·파티션 크기와 비교']],
     fix: [['디스크를 키운 경우: 파티션, PV 순서로 늘립니다.', 'growpart /dev/sda 3\npvresize /dev/sda3'], ['새 디스크를 VG 에 넣습니다.', 'pvcreate /dev/sdb\nvgextend rl /dev/sdb'], ['남은 공간을 모두 쓰고 파일시스템까지 함께 늘립니다.', 'lvextend -r -l +100%FREE /dev/rl/root']],
     tip: '다른 LV 를 줄여서 공간을 만들려는 경우, XFS 는 줄일 수 없습니다. 디스크를 더하는 편이 안전합니다.',
-    links: ['drill/lvm-add-extend', 'playbook/vm-disk-grow-lvm'], see: ['no-space-left-on-device'] },
+    links: ['learn/lvm-extend-guide', 'drill/lvm-add-extend', 'playbook/vm-disk-grow-lvm'], see: ['no-space-left-on-device'] },
 
   { slug: 'argument-list-too-long', cat: 'disk', msg: 'Argument list too long', ko: '별표(*)가 너무 많은 파일로 풀려 명령에 다 넣을 수 없습니다.',
     re: [/argument list too long/i, /인수 명단이 너무 깁/, /\bE2BIG\b/], sample: ['bash: /usr/bin/rm: Argument list too long'],
@@ -151,7 +151,7 @@ export const ERRORS = [
     checks: [['file deploy.sh', '`with CRLF line terminators` 가 있는지'], ['head -1 deploy.sh | cat -A', '줄 끝에 `^M$` 가 보이는지'], ['findmnt -T .', '옵션에 noexec 가 있는지']],
     fix: [['줄바꿈을 리눅스 방식으로 바꿉니다. .bak 에 원본이 남습니다.', 'sed -i.bak \'s/\\r$//\' deploy.sh'], ['해석기 경로가 다르면 실제 위치를 첫 줄에 적습니다.', 'command -v python3'], ['Git 에서 다시 생기지 않게 막습니다.', 'echo "*.sh text eol=lf" >> .gitattributes']],
     tip: '같은 원인으로 설정 파일이나 환경 변수 파일의 값 끝에도 `\\r` 이 붙습니다. 비밀번호가 맞는데 로그인이 안 되면 `cat -A` 로 한 번 보세요.',
-    links: ['learn/shell-script-basics', 'drill/shell-script-first', 'learn/sed-config-edit'], see: ['no-such-file-or-directory', 'bash-syntax-error'] },
+    links: ['learn/shell-script-basics', 'drill/shell-script-first', 'learn/sed-config-edit', 'drill/backup-script-cron'], see: ['no-such-file-or-directory', 'bash-syntax-error'] },
 
   { slug: 'bash-syntax-error', cat: 'shell', msg: 'syntax error near unexpected token', ko: '스크립트의 짝이나 순서가 문법에 맞지 않습니다.',
     re: [/syntax error near unexpected token/i, /syntax error: unexpected end of file/i, /unexpected EOF while looking for matching/i, /예기치 않은 토큰/], sample: ['deploy.sh: line 12: syntax error near unexpected token `fi\'', 'deploy.sh: line 30: syntax error: unexpected end of file'],
@@ -224,7 +224,7 @@ export const ERRORS = [
     checks: [['cat /etc/resolv.conf', '어느 DNS 서버를 쓰는지'], ['getent hosts www.example.com', 'hosts 파일까지 포함해 실제로 풀리는지'], ['dig @8.8.8.8 www.example.com +short', '다른 DNS 로는 되는지'], ['ping -c 2 8.8.8.8', '네트워크 자체는 되는지']],
     fix: [['DNS 서버를 넣고 연결을 다시 올립니다.', 'nmcli con mod ens192 ipv4.dns "192.0.2.53"\nnmcli con up ens192'], ['폐쇄망의 몇 대뿐이면 hosts 파일에 적습니다.', 'echo "192.0.2.20 db01" >> /etc/hosts']],
     tip: '`/etc/resolv.conf` 를 직접 고치면 NetworkManager 가 다시 덮어씁니다. nmcli 로 바꿔야 재부팅 뒤에도 남습니다.',
-    links: ['learn/connection-error-messages', 'drill/static-ip-nmcli', 'drill/local-repo-iso'], see: ['dnf-cannot-download-repomd', 'network-is-unreachable'] },
+    links: ['learn/linux-dns-resolv-conf', 'drill/closed-network-dns', 'learn/connection-error-messages'], see: ['dnf-cannot-download-repomd', 'network-is-unreachable'] },
 
   { slug: 'network-is-unreachable', cat: 'net', msg: 'Network is unreachable', ko: '그 주소로 나갈 경로가 이 서버에 아예 없습니다.',
     re: [/network is unreachable/i, /네트워크가 접근 불가능/, /\bENETUNREACH\b/], sample: ['ping: connect: Network is unreachable'],
@@ -261,7 +261,7 @@ export const ERRORS = [
     checks: [['ssh -v user@192.0.2.50', '어떤 키를 보냈고 서버가 뭐라 했는지'], ['ls -ld ~ ~/.ssh ~/.ssh/authorized_keys', '서버에서: 소유자와 권한'], ['journalctl -u sshd -n 30 --no-pager', '서버에서: 거절한 이유']],
     fix: [['다른 방법으로 들어갈 수 있을 때 키를 등록합니다.', 'ssh-copy-id -i ~/.ssh/id_ed25519.pub user@192.0.2.50'], ['키 파일을 직접 정해 접속합니다.', 'ssh -i ~/.ssh/work_key user@192.0.2.50'], ['서버에서 권한과 SELinux 표시를 바로잡습니다.', 'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys\nrestorecon -Rv ~/.ssh']],
     tip: '등록하는 것은 `.pub` 이 붙은 공개 키입니다. 붙지 않은 개인 키는 메일이나 메신저로 보내지 말고, 보냈다면 새로 만드세요.',
-    links: ['learn/ssh-hardening', 'tools/sshd', 'learn/linux-user-group-sudo'], see: ['ssh-unprotected-private-key', 'ssh-too-many-authentication-failures', 'permission-denied'] },
+    links: ['drill/ssh-key-login', 'learn/ssh-hardening', 'tools/sshd', 'learn/linux-user-group-sudo'], see: ['ssh-unprotected-private-key', 'ssh-too-many-authentication-failures', 'permission-denied'] },
 
   { slug: 'ssh-host-key-changed', cat: 'ssh', msg: 'REMOTE HOST IDENTIFICATION HAS CHANGED!', ko: '접속한 서버의 신분증(호스트 키)이 지난번과 다릅니다.',
     re: [/remote host identification has changed/i, /host key verification failed/i], sample: ['@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @', 'Host key verification failed.'],
@@ -308,6 +308,23 @@ export const ERRORS = [
     tip: 'sshd 설정을 만지는 동안에는 지금 접속한 창을 닫지 마세요. 새 창으로 접속이 되는 것을 본 다음 닫습니다.',
     links: ['learn/ssh-hardening', 'playbook/ssh-port-change', 'drill/ssh-port-change'], see: ['connection-reset-by-peer', 'ssh-too-many-authentication-failures'] },
 
+  { slug: 'sudoers-parse-error', cat: 'ssh', msg: 'sudo: parse error in /etc/sudoers.d/... no valid sudoers sources found', ko: 'sudoers 파일에 문법 오류가 있어 sudo 가 아예 동작하지 않습니다.',
+    re: [/parse error in \/etc\/sudoers/i, /no valid sudoers sources found/i, /syntax error near line \d+ <<</i], sample: ['>>> /etc/sudoers.d/deploy: syntax error near line 1 <<<', 'sudo: parse error in /etc/sudoers.d/deploy near line 1', 'sudo: no valid sudoers sources found, quitting'],
+    mean: 'sudo 는 /etc/sudoers 와 /etc/sudoers.d 안의 파일을 모두 읽습니다. 그중 한 파일이라도 문법이 틀리면 규칙 전체를 버리고 멈추기 때문에, wheel 그룹 관리자도 sudo 를 못 쓰게 됩니다. 오류에 나온 파일과 줄 번호가 고칠 곳입니다.',
+    causes: [['콜론·쉼표 빠짐', 'NOPASSWD ALL 처럼 NOPASSWD 뒤 콜론(:)이 없거나, 명령 사이 쉼표가 없습니다.'], ['vi 로 직접 고침', 'visudo 는 저장할 때 검사해 주지만 vi·echo 로 쓴 파일은 검사 없이 바로 적용됩니다.'], ['명령을 전체 경로 없이 씀', 'systemctl 대신 /usr/bin/systemctl 처럼 전체 경로를 써야 합니다.']],
+    checks: [['visudo -c', 'root 로: 어느 파일 몇 번째 줄인지'], ['visudo -cf /etc/sudoers.d/deploy', '그 파일 하나만 검사']],
+    fix: [['이미 열어 둔 root 창이 있으면 그 창에서 고칩니다.', 'visudo -f /etc/sudoers.d/deploy'], ['root 창이 없으면 root 비밀번호로 su - 를 쓰거나, pkexec(polkit) 를 씁니다.', 'pkexec visudo -f /etc/sudoers.d/deploy'], ['그것도 안 되면 콘솔에서 복구 모드(rd.break 등)로 들어가 고칩니다. 고친 뒤 검사합니다.', 'visudo -c']],
+    tip: 'sudoers.d 파일은 visudo -f 로 만들고, 권한은 0440 으로 둡니다. 파일 이름에 점(.)이 있거나 ~ 로 끝나면 sudo 가 읽지 않으니 deploy.conf 같은 이름은 쓰지 않습니다.',
+    links: ['learn/config-syntax-check', 'drill/sudoers-limited-command'], see: ['not-in-sudoers'] },
+  { slug: 'password-aged-token-no-longer-valid', cat: 'ssh', msg: 'Authentication token is no longer valid; new one required', ko: '비밀번호 사용 기간이 지나 새 비밀번호를 정해야 로그인·cron 이 됩니다.',
+    re: [/authentication token is no longer valid/i, /password aged/i, /You are required to change your password immediately/i, /expired password for user/i],
+    sample: ['crond[20402]: (batch) PAM ERROR (Authentication token is no longer valid; new one required)', 'pam_unix(crond:account): expired password for user batch (password aged)', 'You are required to change your password immediately (password aged)'],
+    mean: '계정의 "비밀번호 최대 사용일"(chage -M, /etc/login.defs PASS_MAX_DAYS)이 지났습니다. 사람은 로그인할 때 새 비밀번호를 정하면 되지만, 그 계정으로 도는 cron 이나 su 는 PAM 의 account 단계에서 막혀 아무 일도 하지 않습니다. 스크립트에는 잘못이 없습니다.',
+    causes: [['보안 점검 조치로 90일 정책을 서비스 계정까지 적용', '조치 날짜 + 90일째 되는 날 배치가 한꺼번에 멈춥니다.'], ['chage -d 0 으로 "다음 로그인 때 변경" 을 걸어 둠', 'chage -l 의 Password expires 가 password must be changed 로 보입니다.'], ['계정 자체 만료일(chage -E)이 지남', '메시지가 Your account has expired 로 다릅니다.']],
+    checks: [['sudo chage -l batch', 'Password expires 날짜'], ['sudo tail /var/log/cron', 'PAM ERROR 가 어느 계정인지'], ['sudo grep -E "password aged|expired" /var/log/secure', '만료 기록']],
+    fix: [['사람 계정: 본인이 새 비밀번호를 정합니다.', 'passwd'], ['로그인하지 않는 서비스 계정: 만료에서 뺍니다. 전체 정책은 그대로 둡니다.', 'sudo chage -M 99999 batch\nsudo chage -l batch   # Password expires: never'], ['당장만 풀려면 변경일을 오늘로 (정책 기간 뒤 다시 멈춤)', 'sudo chage -d $(date +%F) batch']],
+    tip: '서비스 계정은 로그인을 막고(/sbin/nologin, passwd -l) 만료는 빼는 것이 보통입니다. 점검 보고서에 예외 계정과 사유를 적어 두면 다음 점검 때 같은 조치로 또 멈추지 않습니다.',
+    links: ['learn/hardening-side-effects', 'playbook/linux-security-hardening', 'learn/crontab-guide'], see: ['not-in-sudoers'] },
   { slug: 'not-in-sudoers', cat: 'ssh', msg: 'is not in the sudoers file', ko: '이 계정은 sudo 를 쓸 수 있게 등록되지 않았습니다.',
     re: [/is not in the sudoers file/i, /is not allowed to (run sudo|execute)/i, /may not run sudo/i, /sudoers 설정 파일에 없/], sample: ['user1 is not in the sudoers file.', 'Sorry, user user1 is not allowed to execute \'/usr/bin/cat /etc/shadow\' as root on web01.'],
     mean: '비밀번호는 맞았지만 sudo 권한 명단에 없습니다. RHEL 계열은 wheel, 우분투는 sudo 그룹에 들어 있으면 쓸 수 있습니다. is not allowed to execute 는 명단에는 있지만 그 명령은 허락되지 않았다는 뜻입니다.',
@@ -315,7 +332,7 @@ export const ERRORS = [
     checks: [['id user1', '속한 그룹'], ['sudo -l', '내게 허용된 명령'], ['grep -E "^%?(wheel|sudo)" /etc/sudoers', 'root 로: 그룹 허용 줄이 살아 있는지']],
     fix: [['root 로 그룹에 추가합니다. 우분투는 wheel 대신 sudo 입니다.', 'usermod -aG wheel user1'], ['그 계정으로 다시 로그인해 확인합니다.', 'sudo -l'], ['일부 명령만 줄 때는 visudo 로 별도 파일에 적습니다.', 'visudo -f /etc/sudoers.d/user1']],
     tip: '`usermod -G wheel` 처럼 `-a` 를 빼면 원래 속해 있던 다른 그룹에서 모두 빠집니다. 그리고 sudoers 는 꼭 visudo 로 고치세요. 문법이 틀리면 아무도 sudo 를 못 씁니다.',
-    links: ['learn/linux-user-group-sudo', 'drill/linux-hardening-check'], see: ['permission-denied', 'account-locked-faillock'] },
+    links: ['learn/linux-user-group-sudo', 'drill/sudoers-limited-command'], see: ['permission-denied', 'account-locked-faillock', 'sudoers-parse-error'] },
 
   { slug: 'account-locked-faillock', cat: 'ssh', msg: 'The account is locked due to 5 failed logins', ko: '비밀번호를 여러 번 틀려 계정이 잠겼습니다.',
     re: [/account is locked due to \d+ failed logins/i, /account locked due to/i, /left to unlock/i, /계정이 잠겼/], sample: ['The account is locked due to 5 failed logins.', '(8 minutes left to unlock)'],
@@ -417,7 +434,7 @@ export const ERRORS = [
     checks: [['dnf repolist -v', '저장소 이름과 주소'], ['curl -I https://dl.rockylinux.org', '바깥으로 나가는지'], ['timedatectl', '시계가 맞는지'], ['ls /etc/yum.repos.d/', '저장소 설정 파일']],
     fix: [['예전 정보를 지우고 다시 받습니다.', 'dnf clean all && dnf makecache'], ['폐쇄망에서는 내부 저장소만 켜고 씁니다.', 'dnf --disablerepo="*" --enablerepo="local-*" install -y vim'], ['회사 프록시를 거쳐야 하면 dnf 설정에 적습니다.', 'echo "proxy=http://192.0.2.80:3128" >> /etc/dnf/dnf.conf']],
     tip: '`sslverify=0` 으로 넘어가지 마세요. 시계나 인증서를 고치는 것이 맞습니다. 폐쇄망이라면 설치 ISO 로 로컬 저장소를 만드는 것이 가장 간단합니다.',
-    links: ['drill/local-repo-iso', 'drill/offline-rpm-repo', 'drill/closed-network-chrony'], see: ['could-not-resolve-host', 'ssl-certificate-problem', 'dnf-unable-to-find-a-match'] },
+    links: ['learn/closed-network-local-repo', 'drill/local-repo-iso', 'drill/offline-rpm-repo'], see: ['could-not-resolve-host', 'ssl-certificate-problem', 'dnf-unable-to-find-a-match'] },
 
   { slug: 'dnf-nothing-provides', cat: 'pkg', msg: 'nothing provides ... needed by', ko: '설치하려는 패키지에 필요한 다른 패키지를 찾지 못했습니다.',
     re: [/nothing provides .+ needed by/i, /failed dependencies/i, /unmet dependencies/i, /conflicting requests/i], sample: ['  - nothing provides libssl.so.10()(64bit) needed by app-1.2-1.el7.x86_64', 'error: Failed dependencies:'],
@@ -444,7 +461,7 @@ export const ERRORS = [
     checks: [['date', '시계가 맞는지'], ['echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null | openssl x509 -noout -dates -issuer', '기간과 발급자'], ['curl -v https://example.com', '어느 단계에서 멈추는지']],
     fix: [['만료면 갱신하고 웹 서버에 다시 읽힙니다.', 'certbot renew && systemctl reload nginx'], ['nginx 에는 중간 인증서가 든 fullchain.pem 을 넣습니다.', ''], ['사내 인증기관은 신뢰 목록에 등록합니다.', 'cp company-ca.crt /etc/pki/ca-trust/source/anchors/\nupdate-ca-trust'], ['시계가 틀렸으면 맞춥니다.', 'chronyc makestep']],
     tip: '`curl -k` 는 원인을 볼 때만 쓰세요. 스크립트에 넣어 두면 가짜 서버에 비밀번호를 보내도 모릅니다. Java 는 자체 신뢰 목록을 쓰는 경우가 있어 cacerts 등록이 따로 필요할 수 있습니다.',
-    links: ['playbook/https-certbot', 'learn/nginx-reverse-proxy-https', 'drill/closed-network-chrony'], see: ['dnf-cannot-download-repomd', 'rpm-gpg-check-failed'] },
+    links: ['learn/ssl-certificate-renewal', 'playbook/https-certbot', 'drill/ssl-cert-renew', 'drill/closed-network-chrony'], see: ['dnf-cannot-download-repomd', 'rpm-gpg-check-failed'] },
 
   // ---------- 웹·DB·Docker·Git ----------
   { slug: 'nginx-connect-upstream-refused', cat: 'app', msg: 'connect() failed (111: Connection refused) while connecting to upstream', ko: 'nginx 는 살아 있는데 뒤의 앱에 접속하지 못했습니다. (502)',

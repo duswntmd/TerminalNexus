@@ -661,7 +661,7 @@
     },
     "commands": {
       "name": "리눅스 명령어 사전",
-      "desc": "자주 쓰는 명령 75개의 실무 예시와 사고 나기 쉬운 점"
+      "desc": "자주 쓰는 명령 87개의 실무 예시와 사고 나기 쉬운 점"
     },
     "errors": {
       "name": "오류 문구 사전",
@@ -672,6 +672,10 @@
     "paths": {
       "name": "학습 경로",
       "desc": "주제별로 글·절차서·연습을 보는 순서"
+    },
+    "incident": {
+      "name": "장애 대응 실전",
+      "desc": "안내 없이 장애를 받아 직접 고치기, 25가지 상황과 모의고사"
     }
   },
   "home": {
@@ -736,7 +740,11 @@
     "practice_dr_tag": "명령 연습",
     "today_cmd": "오늘의 명령어",
     "today_all": "명령어 사전 전체",
-    "today_more": "{{name}} 더 보기"
+    "today_more": "{{name}} 더 보기",
+    "incident_desc": "단계 안내 없이 장애 하나를 받아 직접 풀어 보세요. DNS, 디스크 꽉 참, 접속 불가, SELinux 403, 계정 잠김, fstab 실수 등 25가지 중 하나가 나오고, 해결 여부는 셸이 실제 상태로 확인합니다.",
+    "incident_today": "오늘의 장애:",
+    "incident_today_go": "오늘의 장애 풀기",
+    "incident_random": "무작위로 받기"
   },
   "tools": {
     "meta_title": "개발·인프라 도구 모음 | JSON·JWT·정규식·서브넷·docker compose·systemd",
@@ -883,8 +891,8 @@
       ]
     },
     "nginx": {
-      "name": "nginx 설정 생성기",
-      "desc": "리버스 프록시, HTTPS, 웹소켓 설정이 들어간 nginx server 블록을 만들어요.",
+      "name": "nginx 설정 생성기·점검",
+      "desc": "리버스 프록시, HTTPS, 웹소켓 설정이 들어간 nginx server 블록을 만들고, 가진 설정(nginx -T 출력)을 붙여 넣으면 문법 오류·빠진 프록시 헤더·alias 경로 탐색·오래된 TLS 를 짚어요.",
       "domain": "도메인",
       "upstream": "백엔드 주소",
       "root": "정적 파일 경로 (SPA일 때, 선택)",
@@ -903,7 +911,14 @@
           "q": "정적 파일 경로를 넣으면 무엇이 달라지나요?",
           "a": "React·Vue 같은 SPA를 nginx가 직접 제공하고 /api/ 요청만 백엔드로 넘기는 구성으로 바뀝니다. 새로고침해도 404가 나지 않도록 try_files도 함께 들어갑니다."
         }
-      ]
+      ],
+      "mode_build": "만들기",
+      "mode_check": "점검",
+      "check_input": "nginx 설정 (conf.d 파일 하나 또는 sudo nginx -T 출력)",
+      "check_syntax": "문법 오류가 있어 nginx -t 가 실패할 설정입니다. 먼저 이것부터 고치세요.",
+      "check_err": "문법",
+      "check_clean": "취약·확인 항목이 없습니다. 적용 전에 sudo nginx -t 로 한 번 더 확인하세요.",
+      "check_note": "자주 사고 나는 설정만 보는 간이 점검입니다. 실제 판정은 서버의 sudo nginx -t 가 기준이고, 고친 뒤에는 sudo nginx -t && sudo systemctl reload nginx 순서로 적용하세요."
     },
     "transfer": {
       "name": "전송 시간 계산기",
@@ -4371,8 +4386,11 @@
     "search_count": "{{n}}개",
     "search_none": "맞는 연습이 없습니다. 낱말을 줄이거나 분야를 \"전체\"로 바꿔 보세요.",
     "incident_title": "장애 대응 실전 모드",
-    "incident_desc": "단계 안내 없이 장애 하나를 무작위로 받아 직접 원인을 찾고 고칩니다. 디스크 꽉 참, 다른 PC 접속 불가, 폐쇄망 시간 어긋남, 서버 느림, 웹 폴더 이동 뒤 403(SELinux), 계정 잠김, 재부팅 전 fstab 점검 중 하나가 나옵니다. 힌트는 3개까지, 해결 여부는 셸이 실제 상태로 확인합니다.",
-    "incident_go": "실전 모드 시작"
+    "incident_desc": "단계 안내 없이 장애 하나를 받아 직접 원인을 찾고 고칩니다. 상황은 25가지입니다: DNS, 디스크 꽉 참, 저널 용량, LVM 확장, 방화벽·듣는 주소, 포트 충돌, 폐쇄망 시간, 폐쇄망 저장소, 서버 느림, SELinux 403, 프록시 502, inode 고갈, 계정 만료, umask 403, 계정 잠김, sudoers 오류, fstab, 설정 오타, SSH 포트 변경, SSH 키 권한, SSL 인증서 만료, 서비스 계정 파일 권한, 열린 파일 한도, cron 백업 실패, 메모리 부족(OOM). 힌트는 3개까지, 해결 여부는 셸이 실제 상태로 확인합니다. 모의고사는 3개를 이어 풉니다.",
+    "incident_go": "실전 모드 시작",
+    "incident_solved": "푼 상황 {{n}}/{{total}}",
+    "incident_exam": "모의고사 (입문·중급·고급 3개)",
+    "incident_all": "상황 목록·내 기록"
   },
   "toc": {
     "title": "목차"
@@ -4402,7 +4420,8 @@
     "kind_error": "오류 문구",
     "paths_done": "완주한 학습 경로",
     "incidents": "장애 대응 실전 기록",
-    "incident_rec": "{{n}}번 해결 · 최고 {{time}} · 최소 힌트 {{hints}}개 · {{date}}"
+    "incident_rec": "{{n}}번 해결 · 최고 {{time}} · 최소 힌트 {{hints}}개 · {{date}}",
+    "incident_exam": "모의고사 (장애 3개 이어 풀기)"
   },
   "paths": {
     "title": "학습 경로",
@@ -4444,7 +4463,7 @@
   "commands": {
     "title": "리눅스 명령어 사전",
     "meta_title": "리눅스 명령어 사전: 실무 예시와 주의점 정리 (Rocky·RHEL) | TerminalNexus",
-    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 75개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
+    "meta_desc": "ls·grep·find부터 systemctl·journalctl·lvextend·nmcli·firewall-cmd까지 서버에서 실제로 치는 리눅스 명령 87개를 실무 예시, 자주 사고 나는 점, 관련 절차서와 함께 정리했습니다.",
     "subtitle": "서버에서 실제로 치는 명령 {{n}}개를 Rocky·RHEL 9 기준으로 정리했습니다. 명령마다 자주 쓰는 형태, 실무에서 사고 나기 쉬운 점, 그 명령을 쓰는 절차서·연습·글을 함께 보여 줍니다.",
     "search": "명령이나 하고 싶은 일로 찾기 (예: 포트, 용량, 로그)",
     "cats": "분류",
@@ -4498,6 +4517,36 @@
     "more": "더 자세히 보고 연습하기",
     "see": "함께 보는 문구",
     "same_cat": "{{cat}} 오류 더 보기",
-    "paste_other": "다른 오류 문구 붙여 넣기"
+    "paste_other": "다른 오류 문구 붙여 넣기",
+    "incident_title": "이 오류를 실전으로 풀어 보기",
+    "incident_desc": "장애 대응 실전 모드의 \"{{title}}\" 상황에서 이 오류를 직접 만나고 고칠 수 있습니다. 브라우저 속 Rocky Linux 셸에 장애가 준비되고, 단계 안내 없이 원인을 찾습니다.",
+    "incident_go": "이 장애 받기"
+  },
+  "incident": {
+    "title": "장애 대응 실전 모드",
+    "meta_title": "리눅스 장애 대응 실전 연습: DNS·디스크·SELinux·OOM 등 25가지 상황 | TerminalNexus",
+    "meta_desc": "브라우저 속 Rocky Linux 셸에서 단계 안내 없이 장애를 받아 직접 원인을 찾고 고칩니다. DNS, 디스크 꽉 참, LVM 확장, 방화벽, 폐쇄망 시간, SELinux 403, 계정 잠김, fstab, 설정 오타, SSH 포트, 인증서 만료, 파일 권한, cron 백업, 메모리 부족까지. 해결 여부는 셸이 실제 상태로 판정합니다.",
+    "subtitle": "고객 말투의 장애 접수만 보고, 브라우저 속 Rocky Linux 셸에서 원인을 찾아 고칩니다. 정해진 명령을 따라 치는 연습과 달리 순서를 알려 주지 않습니다. 해결했는지는 셸이 실제 상태(df, 방화벽, SELinux, 서비스 상태 등)를 보고 판정하고, 증상만 가리는 방법(SELinux 끄기, hosts 파일로 때우기, 지금만 적용)은 해결로 치지 않습니다.",
+    "how_1": "시작하면 실습 셸이 열리고 root 로 장애 상황이 준비됩니다.",
+    "how_2": "막히면 incident hint 로 힌트를 하나씩(최대 3개) 봅니다. 포기하면 incident giveup 이 풀이를 보여 줍니다.",
+    "how_3": "고쳤다고 생각하면 incident check. 걸린 시간과 힌트 수가 이 브라우저(로그인하면 계정)에 기록됩니다. 해결한 뒤 incident report 를 치면 증상·원인·확인·조치·재발 방지를 담은 장애 처리 보고서 초안이 나옵니다.",
+    "random": "무작위로 받기 (안 푼 것부터)",
+    "exam": "모의고사 (입문·중급·고급 3개)",
+    "progress": "푼 상황 {{n}}/{{total}}",
+    "exam_rec": "모의고사 최고 기록 {{time}} · 힌트 {{hints}}개 · {{n}}번 완주",
+    "solved": "해결함",
+    "rec": "{{n}}번 해결 · 최고 {{time}} · 최소 힌트 {{hints}}개 · {{date}}",
+    "hints": "힌트·풀이 보기 (먼저 풀어 보세요)",
+    "start": "이 장애 받기",
+    "drill": "단계별 연습",
+    "guide": "첫 10분 순서와 보고서 쓰는 법",
+    "level_1": "입문",
+    "level_2": "중급",
+    "level_3": "고급",
+    "path": "준비 경로(배우고 연습하기)",
+    "filter_all": "전체",
+    "filter_todo": "안 푼 것",
+    "filter_label": "난이도로 거르기",
+    "filter_empty": "모두 풀었어요. 모의고사로 시간을 재 보세요."
   }
 }

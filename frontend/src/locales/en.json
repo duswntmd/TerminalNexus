@@ -677,6 +677,10 @@
     "paths": {
       "name": "Learning paths",
       "desc": "Ordered articles, runbooks and drills by topic"
+    },
+    "incident": {
+      "name": "Incident mode",
+      "desc": "Fix real-looking incidents with no step guide, 25 scenarios and a mock exam"
     }
   },
   "home": {
@@ -741,7 +745,11 @@
     "practice_dr_tag": "Drill",
     "today_cmd": "Command of the day",
     "today_all": "All commands",
-    "today_more": "More about {{name}}"
+    "today_more": "More about {{name}}",
+    "incident_desc": "Take one incident with no step guide and fix it yourself: DNS, full disk, unreachable service, SELinux 403, locked account, broken fstab and more. The shell checks the real state to confirm the fix.",
+    "incident_today": "Today's incident:",
+    "incident_today_go": "Solve today's incident",
+    "incident_random": "Random incident"
   },
   "tools": {
     "meta_title": "Developer and infra tools | JSON, JWT, regex, subnet, docker compose, systemd",
@@ -888,8 +896,8 @@
       ]
     },
     "nginx": {
-      "name": "nginx config generator",
-      "desc": "Generate an nginx server block with reverse proxy, HTTPS and WebSocket settings.",
+      "name": "nginx config generator & checker",
+      "desc": "Build an nginx server block with reverse proxy, HTTPS and WebSocket, or paste your config (nginx -T output) to spot syntax errors, missing proxy headers, alias path traversal and old TLS.",
       "domain": "Domain",
       "upstream": "Backend address",
       "root": "Static files path (for SPAs, optional)",
@@ -908,7 +916,14 @@
           "q": "What changes if I set a static files path?",
           "a": "nginx serves your React or Vue app directly and only forwards /api/ to the backend. try_files is added so refreshing a page does not give a 404."
         }
-      ]
+      ],
+      "mode_build": "Build",
+      "mode_check": "Check",
+      "check_input": "nginx config (one conf.d file or sudo nginx -T output)",
+      "check_syntax": "This config has syntax errors, so nginx -t would fail. Fix these first.",
+      "check_err": "syntax",
+      "check_clean": "No bad or warning items. Still run sudo nginx -t before applying.",
+      "check_note": "A quick check of settings that often cause trouble. The real verdict is sudo nginx -t on the server; after fixing, apply with sudo nginx -t && sudo systemctl reload nginx."
     },
     "transfer": {
       "name": "Transfer time calculator",
@@ -4377,8 +4392,11 @@
     "search_count": "{{n}} found",
     "search_none": "No drills match. Try fewer words or the \"All\" area.",
     "incident_title": "Incident mode",
-    "incident_desc": "Get one random incident with no step guide and find the cause yourself: full disk, service unreachable from another PC, clock drift on a closed network, slow server, 403 after moving the web root (SELinux), locked account, or a broken fstab before a reboot. Up to 3 hints; the shell checks the real state to confirm the fix.",
-    "incident_go": "Start incident mode"
+    "incident_desc": "Take one incident with no step guide and find the cause yourself. 25 scenarios: DNS, full disk, journal size, LVM extend, firewall and bind address, port conflict, clock drift on a closed network, offline package repo, slow server, SELinux 403, proxy 502, inode exhaustion, password expiry, umask 403, locked account, fstab, config typo, SSH port change, SSH key permissions, an expired SSL certificate, service account file ownership, open file limits, a failing cron backup, and out-of-memory. Up to 3 hints; the shell checks the real state. The mock exam runs 3 in a row.",
+    "incident_go": "Start incident mode",
+    "incident_solved": "{{n}}/{{total}} solved",
+    "incident_exam": "Mock exam (easy, mid, hard)",
+    "incident_all": "All scenarios and records"
   },
   "toc": {
     "title": "Contents"
@@ -4408,7 +4426,8 @@
     "kind_error": "Error",
     "paths_done": "Finished learning paths",
     "incidents": "Incident mode records",
-    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}"
+    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}",
+    "incident_exam": "Mock exam (3 incidents in a row)"
   },
   "paths": {
     "title": "Learning paths",
@@ -4450,7 +4469,7 @@
   "commands": {
     "title": "Linux command reference",
     "meta_title": "Linux command reference with field examples | TerminalNexus",
-    "meta_desc": "75 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
+    "meta_desc": "87 Linux commands you actually type on servers, with practical examples, common pitfalls and related runbooks (Rocky/RHEL).",
     "subtitle": "{{n}} commands you actually type on servers (Rocky/RHEL 9). Each shows common forms, field pitfalls, and the runbooks, drills and articles that use it. Descriptions are in Korean.",
     "search": "Search by command or task (e.g. port, disk, log)",
     "cats": "Categories",
@@ -4504,6 +4523,36 @@
     "more": "Read more and practice",
     "see": "Related messages",
     "same_cat": "More {{cat}} errors",
-    "paste_other": "Paste another error"
+    "paste_other": "Paste another error",
+    "incident_title": "Practice this error as an incident",
+    "incident_desc": "The incident scenario \"{{title}}\" lets you hit this error and fix it yourself in a Rocky Linux shell in your browser, with no step guide.",
+    "incident_go": "Take this incident"
+  },
+  "incident": {
+    "title": "Incident response mode",
+    "meta_title": "Linux incident response practice: 25 scenarios incl. DNS, disk, SELinux, OOM | TerminalNexus",
+    "meta_desc": "Get an incident in a Rocky Linux shell in your browser with no step guide and fix it yourself: DNS, full disk, LVM extend, firewall, clock drift, SELinux 403, locked account, fstab, config typo, SSH port, expired certificate, file ownership, cron backup, out of memory. The shell checks the real state.",
+    "subtitle": "You only see a ticket written like a real user report, and fix it in a Rocky Linux shell in your browser. No steps are given. The shell checks the real state (df, firewall, SELinux, service status and more), and workarounds that only hide the symptom (disabling SELinux, a hosts-file patch, runtime-only changes) do not count.",
+    "how_1": "Starting opens the practice shell with the incident prepared as root.",
+    "how_2": "Stuck? incident hint shows one hint at a time (up to 3). incident giveup shows the solution.",
+    "how_3": "Think it is fixed? incident check. Time and hints are saved in this browser (and your account when signed in). After solving, incident report drafts an incident report (symptom, cause, checks, actions, prevention).",
+    "random": "Random (unsolved first)",
+    "exam": "Mock exam (easy, mid, hard)",
+    "progress": "{{n}}/{{total}} solved",
+    "exam_rec": "Best mock exam {{time}} · {{hints}} hints · finished {{n}}×",
+    "solved": "solved",
+    "rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}",
+    "hints": "Show hints and solution (try first)",
+    "start": "Take this incident",
+    "drill": "Step-by-step drill",
+    "guide": "First 10 minutes and writing the report",
+    "level_1": "Beginner",
+    "level_2": "Intermediate",
+    "level_3": "Advanced",
+    "path": "Prep path (learn and drill)",
+    "filter_all": "All",
+    "filter_todo": "Unsolved",
+    "filter_label": "Filter by level",
+    "filter_empty": "All solved. Try the mock exam against the clock."
   }
 }

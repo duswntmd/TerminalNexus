@@ -50,23 +50,40 @@ export function installOps(ctx) {
     return /^\d$/.test(v) ? MODE_BY_NUM[+v] : v;
   };
   const ports = (bond) => N.cons.filter((c) => c.active && c.controller === bond.ifname);
+  // 케이블·스위치 쪽 링크가 끊긴 장치 (실전 bond 가 정한다)
+  const linkUp = (d) => !(N.down || []).includes(d);
+  // 실제로 적용된 본딩 옵션은 con up 때의 값 (con mod 만 하면 파일만 바뀜)
+  const miiOf = (b) => { const m = ((b.applied ?? b.opts) || '').match(/miimon=(\d+)/); return m ? +m[1] : 100; };
+  // active-backup 의 현재 활성 포트: miimon 이 있으면 링크가 살아 있는 포트로 넘어가고, 0 이면 끊겨도 그대로
+  const activePort = (b) => {
+    const ps = ports(b); if (!ps.length) return null;
+    const cur = ps.find((p) => p.ifname === b.curActive) || ps[0];
+    if (miiOf(b) > 0 && !linkUp(cur.ifname)) { const alt = ps.find((p) => linkUp(p.ifname)); if (alt) { b.curActive = alt.ifname; return alt; } }
+    b.curActive = cur.ifname; return cur;
+  };
+  // 본딩을 거쳐 밖으로 나갈 수 있는지
+  ctx.bondUp = (ifname) => { const b = N.cons.find((c) => c.type === 'bond' && c.active && c.ifname === ifname); if (!b) return false; const p = activePort(b); return !!p && linkUp(p.ifname); };
   function syncBonds() {
     N.cons.filter((c) => c.type === 'bond').forEach((b) => {
       const path = `/proc/net/bonding/${b.ifname}`;
       if (!b.active) { delFile(path); return; }
-      const mode = bondMode(b); const ps = ports(b); const mii = ((b.opts || '').match(/miimon=(\d+)/) || [])[1] || '100';
+      const mode = bondMode(b); const ps = ports(b); const mii = miiOf(b);
+      const act = activePort(b);
       const lines = ['Ethernet Channel Bonding Driver: v5.14.0-570.17.1.el9_6.x86_64', '', `Bonding Mode: ${BOND_MODES[mode] || mode}`];
-      if (mode === 'active-backup') lines.push('Primary Slave: None', `Currently Active Slave: ${ps[0] ? ps[0].ifname : 'None'}`);
-      lines.push(`MII Status: ${ps.length ? 'up' : 'down'}`, `MII Polling Interval (ms): ${mii}`, 'Up Delay (ms): 0', 'Down Delay (ms): 0', 'Peer Notification Delay (ms): 0');
-      ps.forEach((p) => lines.push('', `Slave Interface: ${p.ifname}`, 'MII Status: up', 'Speed: 1000 Mbps', 'Duplex: full', 'Link Failure Count: 0', `Permanent HW addr: ${N.devs[p.ifname]}`, 'Slave queue ID: 0'));
+      if (mode === 'active-backup') lines.push('Primary Slave: None', `Currently Active Slave: ${act ? act.ifname : 'None'}`);
+      // miimon 0 이면 드라이버가 링크를 보지 않으므로 끊긴 포트도 up 으로 보인다
+      const seen = (d) => (mii > 0 ? linkUp(d) : true);
+      lines.push(`MII Status: ${ps.some((p) => seen(p.ifname)) ? 'up' : 'down'}`, `MII Polling Interval (ms): ${mii}`, 'Up Delay (ms): 0', 'Down Delay (ms): 0', 'Peer Notification Delay (ms): 0');
+      ps.forEach((p) => lines.push('', `Slave Interface: ${p.ifname}`, `MII Status: ${seen(p.ifname) ? 'up' : 'down'}`, `Speed: ${seen(p.ifname) ? '1000 Mbps' : 'Unknown'}`, `Duplex: ${seen(p.ifname) ? 'full' : 'Unknown'}`, `Link Failure Count: ${seen(p.ifname) ? 0 : 1}`, `Permanent HW addr: ${N.devs[p.ifname]}`, 'Slave queue ID: 0'));
       setFile(path, file(lines.join('\n'), '444'));
     });
   }
-  const KEYS = ['type', 'con-name', 'ifname', 'port-type', 'slave-type', 'controller', 'master', 'bond.options', 'mode', 'miimon', 'ipv4.addresses', 'ipv4.gateway', 'ipv4.dns', 'ipv4.method', 'autoconnect', 'connection.autoconnect-ports', 'connection.autoconnect-slaves', 'ip4', 'gw4'];
+  const KEYS = ['type', 'con-name', 'ifname', 'port-type', 'slave-type', 'controller', 'master', 'bond.options', 'mode', 'miimon', 'ipv4.addresses', 'ipv4.gateway', 'ipv4.dns', 'ipv4.dns-search', 'ipv4.ignore-auto-dns', 'ipv4.method', 'autoconnect', 'connection.autoconnect-ports', 'connection.autoconnect-slaves', 'ip4', 'gw4'];
   const parseKV = (args) => {
     const kv = {}; const bad = [];
     for (let i = 0; i < args.length; i++) {
       const k = args[i].replace(/^\+/, '');
+      if (args[i].startsWith('+')) (kv.__plus ||= []).push(k);
       if (!KEYS.includes(k)) { bad.push(args[i]); continue; }
       kv[k] = args[++i] ?? '';
     }
@@ -75,7 +92,10 @@ export function installOps(ctx) {
   const applyIp = (c, kv) => {
     if (kv['ipv4.addresses'] !== undefined || kv.ip4) c.addr = kv['ipv4.addresses'] ?? kv.ip4;
     if (kv['ipv4.gateway'] !== undefined || kv.gw4) c.gw = kv['ipv4.gateway'] ?? kv.gw4;
-    if (kv['ipv4.dns'] !== undefined) c.dns = kv['ipv4.dns'].replace(/[ ,]+/g, ',');
+    const add = (cur, v, k) => { const x = v.replace(/[ ,]+/g, ','); return (kv.__plus || []).includes(k) && cur ? [...new Set([...cur.split(','), ...x.split(',')])].join(',') : x; };
+    if (kv['ipv4.dns'] !== undefined) c.dns = add(c.dns, kv['ipv4.dns'], 'ipv4.dns');
+    if (kv['ipv4.dns-search'] !== undefined) c.search = add(c.search, kv['ipv4.dns-search'], 'ipv4.dns-search');
+    if (kv['ipv4.ignore-auto-dns'] !== undefined) c.ignoreAuto = /^(yes|true|1)$/i.test(kv['ipv4.ignore-auto-dns']);
     if (kv['ipv4.method'] !== undefined) c.method = kv['ipv4.method'];
     if (kv['bond.options'] !== undefined) c.opts = kv['bond.options'];
     if (kv.mode) c.opts = `mode=${kv.mode}${kv.miimon ? `,miimon=${kv.miimon}` : ',miimon=100'}`;
@@ -90,6 +110,7 @@ export function installOps(ctx) {
   const activate = (c) => {
     N.cons.filter((x) => x !== c && x.active && x.ifname === c.ifname).forEach((x) => { x.active = false; });
     c.active = true;
+    if (c.type === 'bond') c.applied = c.opts;
     if (c.type === 'bond') N.cons.filter((p) => p.controller === c.ifname && N.devs[p.ifname] && !activeOn(p.ifname)).forEach((p) => { p.active = true; });
     N.n += 1;
     syncBonds();
@@ -126,7 +147,7 @@ export function installOps(ctx) {
         const out = [`connection.id:                          ${c.name}`, `connection.uuid:                        ${c.uuid}`, `connection.type:                        ${c.type === 'bond' ? 'bond' : '802-3-ethernet'}`, `connection.interface-name:              ${c.ifname}`, 'connection.autoconnect:                 yes'];
         if (c.controller) out.push(`connection.controller:                  ${c.controller}`, 'connection.port-type:                   bond');
         if (c.type === 'bond') out.push(`bond.options:                           ${c.opts}`);
-        if (!c.controller) out.push(`ipv4.method:                            ${c.method}`, `ipv4.dns:                               ${c.dns || '--'}`, `ipv4.addresses:                         ${c.addr || '--'}`, `ipv4.gateway:                           ${c.gw || '--'}`);
+        if (!c.controller) out.push(`ipv4.method:                            ${c.method}`, `ipv4.dns:                               ${c.dns || '--'}`, `ipv4.dns-search:                        ${c.search || '--'}`, `ipv4.ignore-auto-dns:                   ${c.ignoreAuto ? 'yes' : 'no'}`, `ipv4.addresses:                         ${c.addr || '--'}`, `ipv4.gateway:                           ${c.gw || '--'}`);
         out.push(`GENERAL.STATE:                          ${c.active ? 'activated' : '--'}`);
         return R(out);
       }
@@ -206,8 +227,9 @@ export function installOps(ctx) {
       const c = activeOn(d); const port = c && c.controller;
       const bond = port && bonds.find((b) => b.ifname === c.controller);
       const mac = port && bond ? N.devs[ports(bond)[0].ifname] : N.devs[d];
-      const flags = port ? '<BROADCAST,MULTICAST,SLAVE,UP,LOWER_UP>' : '<BROADCAST,MULTICAST,UP,LOWER_UP>';
-      blocks.push({ name: d, lines: [`${i}: ${d}: ${flags} mtu 1500 qdisc fq_codel ${port ? `master ${c.controller} ` : ''}state UP group default qlen 1000`, `    link/ether ${mac} brd ff:ff:ff:ff:ff:ff${port ? ` permaddr ${N.devs[d]}` : ''}`, `    altname enp0s${18 + i - 2}`], inet: c && !port ? c.addr : '', brief: [d, 'UP', c && !port ? c.addr || '' : ''] });
+      const up = linkUp(d);
+      const flags = `<${up ? '' : 'NO-CARRIER,'}BROADCAST,MULTICAST,${port ? 'SLAVE,' : ''}UP${up ? ',LOWER_UP' : ''}>`;
+      blocks.push({ name: d, lines: [`${i}: ${d}: ${flags} mtu 1500 qdisc fq_codel ${port ? `master ${c.controller} ` : ''}state ${up ? 'UP' : 'DOWN'} group default qlen 1000`, `    link/ether ${mac} brd ff:ff:ff:ff:ff:ff${port ? ` permaddr ${N.devs[d]}` : ''}`, `    altname enp0s${18 + i - 2}`], inet: c && !port ? c.addr : '', brief: [d, up ? 'UP' : 'DOWN', c && !port ? c.addr || '' : ''] });
       i += 1;
     });
     bonds.forEach((b) => {
@@ -216,6 +238,35 @@ export function installOps(ctx) {
       i += 1;
     });
     return blocks;
+  };
+  // ethtool 장치: 링크(케이블·스위치 포트)가 살아 있는지
+  C.ethtool = (a) => {
+    const d = a.filter((x) => !x.startsWith('-'))[0];
+    if (!d) return E('ethtool: bad command line argument(s)\nFor more information run ethtool -h', 1);
+    if (!N.devs[d]) return E(['netlink error: no device matches name (offset 24)', 'netlink error: No such device'], 1);
+    const up = linkUp(d);
+    return R([`Settings for ${d}:`, '\tSupported ports: [ TP ]', '\tSupported link modes:   1000baseT/Full', '\tAuto-negotiation: on', `\tSpeed: ${up ? '1000Mb/s' : 'Unknown!'}`, `\tDuplex: ${up ? 'Full' : 'Unknown! (255)'}`, '\tPort: Twisted Pair', `\tLink detected: ${up ? 'yes' : 'no'}`]);
+  };
+  // ping: 대상이 어느 연결의 망에 있는지 보고, 그 연결의 링크가 죽었으면 닿지 않는다
+  const inNet = (ip, cidr) => {
+    const [net, bits] = String(cidr || '').split('/'); if (!net || !bits) return false;
+    const n = (x) => x.split('.').reduce((s, o) => s * 256 + +o, 0);
+    const mask = bits === '0' ? 0 : 2 ** 32 - 2 ** (32 - +bits);
+    return Math.floor(n(ip) / 2 ** (32 - +bits)) === Math.floor(n(net) / 2 ** (32 - +bits)) && mask >= 0;
+  };
+  const pingBase = C.ping;
+  C.ping = (a, ...rest) => {
+    const host = a.filter((x) => !x.startsWith('-') && !/^\d+$/.test(x)).pop() || '';
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+      const c = N.cons.find((x) => x.active && !x.controller && x.addr && x.addr.split(',').some((cidr) => inNet(host, cidr.trim())));
+      const dead = c && (c.type === 'bond' ? !ctx.bondUp(c.ifname) : !linkUp(c.ifname));
+      if (dead) {
+        const me = c.addr.split('/')[0];
+        return E([`PING ${host} (${host}) 56(84) bytes of data.`, ...[1, 2, 3].map((i) => `From ${me} icmp_seq=${i} Destination Host Unreachable`), '', `--- ${host} ping statistics ---`, '4 packets transmitted, 0 received, +3 errors, 100% packet loss, time 3059ms'], 1);
+      }
+      // 다른 어떤 연결의 망도 아니고 기본 연결 망도 아니면 그대로 (실제 망처럼 흉내)
+    }
+    return pingBase(a, ...rest);
   };
   C.ip = (a) => {
     const brief = a.includes('-br') || a.includes('-brief');
@@ -374,7 +425,7 @@ export function installOps(ctx) {
       const name = m.loop ? loopName(m) : m.src;
       if (m.type === 'iso9660') { r.out.push(h ? `${pad(name, 20)} 11G   11G     0 100% ${m.target}` : `${pad(name, 19)} 10695680 10695680         0 100% ${m.target}`); return; }
       if (m.nfs) { r.out.push(h ? `${pad(name, 20)} 35G  2.1G   33G   6% ${m.target}` : `${pad(name, 19)} 36636672 2201564  34435108   6% ${m.target}`); return; }
-      const o = blk(m.src)?.obj; const size = o ? o.fsSize : 0; const used = Math.max(33, Math.round(size * 0.01));
+      const o = blk(m.src)?.obj; const size = o ? o.fsSize : 0; const used = o && o.fsUsed != null ? Math.min(o.fsUsed, size) : Math.max(33, Math.round(size * 0.01));
       const pct = String(Math.max(1, Math.round((used / size) * 100))).padStart(3);
       r.out.push(h ? `${pad(name, 20)} ${dfh(size).padStart(4)} ${dfh(used).padStart(5)} ${dfh(size - used).padStart(5)} ${pct}% ${m.target}` : `${pad(name, 19)} ${String(size * 1024).padStart(9)} ${String(used * 1024).padStart(7)} ${String((size - used) * 1024).padStart(9)} ${pct}% ${m.target}`);
     });
@@ -445,6 +496,7 @@ export function installOps(ctx) {
           if (kv[1] === 'name') cur.name = kv[2].replace(/\$releasever/g, '9').replace(/\$basearch/g, 'x86_64');
           if (kv[1] === 'enabled') cur.enabled = kv[2] !== '0';
           if (kv[1] === 'baseurl') cur.baseurl = kv[2];
+          if (kv[1] === 'mirrorlist' || kv[1] === 'metalink') cur.mirror = kv[2].replace(/\$releasever/g, '9').replace(/\$basearch/g, 'x86_64').replace(/\$rltype/g, '');
           if (kv[1] === 'gpgcheck') cur.gpgcheck = kv[2];
         }
       });
@@ -470,6 +522,15 @@ export function installOps(ctx) {
   };
   const metaErrors = (repos) => {
     const out = [];
+    // 폐쇄망(S.offline): 인터넷 저장소는 이름 풀이부터 실패한다. 첫 번째 것에서 멈춘다 (실제 dnf 도 그렇다)
+    const online = S.offline ? repos.filter((r) => r.on && !(r.baseurl || '').startsWith('file://')) : [];
+    const net = online.find((r) => r.id === 'baseos') || online[0];
+    if (net) {
+      const url = net.mirror || net.baseurl || 'https://mirrors.rockylinux.org/mirrorlist';
+      const host = url.replace(/^\w+:\/\//, '').split('/')[0];
+      out.push(`${net.name}${' '.repeat(Math.max(1, 46 - net.name.length))}0.0  B/s |   0  B     00:00`, `Errors during downloading metadata for repository '${net.id}':`, `  - Curl error (6): Couldn't resolve host name for ${url} [Could not resolve host: ${host}]`, `Error: Failed to download metadata for repo '${net.id}': Cannot prepare internal mirrorlist: Curl error (6): Couldn't resolve host name for ${url} [Could not resolve host: ${host}]`);
+      return out;
+    }
     repos.filter((r) => r.on && r.baseurl && r.baseurl.startsWith('file://')).forEach((r) => {
       const p = r.baseurl.replace(/^file:\/\//, '').replace(/\/$/, '');
       if (!getNode([...p.split('/').filter(Boolean), 'repodata', 'repomd.xml'])) {
@@ -878,13 +939,19 @@ export function installOps(ctx) {
     const bytes = (n.size || 0) - 4096;
     return R([`Setting up swapspace version 1, size = ${gibB(n.size || 0)} (${bytes} bytes)`, `no label, UUID=${uuid(p)}`], 0, n.mode !== '600' ? { err: [`mkswap: ${p}: insecure permissions 0${n.mode}, fix with: chmod 0600 ${p}`] } : {});
   };
-  const swapTable = () => ['NAME      TYPE      SIZE USED PRIO', '/dev/dm-1 partition   4G   0B   -2', ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gibB(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)];
+  // 기본 swap 파티션(rl-swap = /dev/dm-1): S.noPartSwap 이 참이면 꺼진 상태
+  const PART = ['/dev/dm-1', '/dev/mapper/rl-swap', '/dev/rl/swap'];
+  const partOn = () => !S.noPartSwap;
+  const swapTable = () => (partOn() || S.swaps.length ? ['NAME      TYPE      SIZE USED PRIO', ...(partOn() ? ['/dev/dm-1 partition   4G   0B   -2'] : []), ...S.swaps.map((s, i) => `${pad(s.path, 9)} file      ${pad(gibB(s.size).replace(' GiB', 'G').replace(' MiB', 'M'), 4).padStart(4)}   0B   -${i + 3}`)] : []);
   C.swapon = (a) => {
-    if (!a.length || a.includes('--show') || a.includes('-s')) return R(a.includes('-s') ? ['Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority', '/dev/dm-1                               partition\t4153340\t\t0\t\t-2', ...S.swaps.map((s, i) => `${pad(s.path, 40)}file\t\t${Math.round(s.size / 1024)}\t\t0\t\t-${i + 3}`)] : swapTable());
+    if (!a.length || a.includes('--show') || a.includes('-s')) return R(a.includes('-s') ? ['Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority', ...(partOn() ? ['/dev/dm-1                               partition\t4153340\t\t0\t\t-2'] : []), ...S.swaps.map((s, i) => `${pad(s.path, 40)}file\t\t${Math.round(s.size / 1024)}\t\t0\t\t-${i + 3}`)] : swapTable());
     if (!isRoot()) return E(`swapon: ${a[0]}: swapon failed: Operation not permitted`, 1);
-    const paths = a.includes('-a') ? fstabEntries().filter((e) => e[2] === 'swap' && e[0].startsWith('/') && !e[0].startsWith('/dev/')).map((e) => e[0]) : a.filter((x) => !x.startsWith('-'));
+    const all = a.includes('-a');
+    const paths = all ? fstabEntries().filter((e) => e[2] === 'swap' && e[0].startsWith('/')).map((e) => e[0]) : a.filter((x) => !x.startsWith('-'));
     const errs = []; const warns = [];
     paths.forEach((p) => {
+      if (PART.includes(p)) { if (partOn() && !all) errs.push(`swapon: ${p}: swapon failed: Device or resource busy`); S.noPartSwap = false; return; }
+      if (p.startsWith('/dev/')) { if (!all) errs.push(`swapon: cannot open ${p}: No such file or directory`); return; }
       const n = swapFile(p); const abs = '/' + resolve(p).join('/');
       if (!n) { errs.push(`swapon: cannot open ${p}: No such file or directory`); return; }
       if (!n.swap) { errs.push(`swapon: ${p}: read swap header failed. (먼저 mkswap ${p})`); return; }
@@ -897,7 +964,11 @@ export function installOps(ctx) {
   };
   C.swapoff = (a) => {
     if (!isRoot()) return E('swapoff: Not superuser.', 1);
-    const p = a.filter((x) => !x.startsWith('-'))[0]; const abs = '/' + resolve(p || '').join('/');
+    if (a.includes('-a')) { S.swaps = []; S.noPartSwap = true; return R([]); }
+    const p = a.filter((x) => !x.startsWith('-'))[0];
+    if (!p) return E('swapoff: bad usage\nTry \'swapoff --help\' for more information.', 1);
+    if (PART.includes(p)) { if (!partOn()) return E(`swapoff: ${p}: swapoff failed: Invalid argument`, 4); S.noPartSwap = true; return R([]); }
+    const abs = '/' + resolve(p).join('/');
     if (!S.swaps.some((s) => s.path === abs)) return E(`swapoff: ${p}: swapoff failed: Invalid argument`, 4);
     S.swaps = S.swaps.filter((s) => s.path !== abs); return R([]);
   };
@@ -905,9 +976,10 @@ export function installOps(ctx) {
   C.free = (a, stdin) => {
     const r = baseFree(a, stdin);
     const extra = S.swaps.reduce((t, x) => t + x.size, 0);
-    if (!extra) return r;
+    if (!extra && partOn()) return r;
+    const base = partOn() ? 1 : 0;
     const h = a.some((x) => /^-\w*h/.test(x)); const m = a.some((x) => /^-\w*m/.test(x));
-    const total = h ? `${(4.0 + extra / 1024 ** 3).toFixed(1)}Gi` : String(m ? 4055 + Math.round(extra / 1024 ** 2) : 4153340 + Math.round(extra / 1024));
+    const total = h ? (base || extra ? `${(4.0 * base + extra / 1024 ** 3).toFixed(1)}Gi` : '0B') : String(m ? 4055 * base + Math.round(extra / 1024 ** 2) : 4153340 * base + Math.round(extra / 1024));
     r.out = r.out.map((l) => (l.startsWith('Swap:') ? `Swap:   ${total.padStart(12)} ${(h ? '0B' : '0').padStart(11)} ${total.padStart(11)}` : l));
     return r;
   };

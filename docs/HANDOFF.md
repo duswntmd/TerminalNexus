@@ -2,9 +2,9 @@
 
 이어서 작업할 때 먼저 읽는 문서입니다. 끝난 작업의 기록은 [CHANGELOG.md](CHANGELOG.md), 기능 설명은 [FEATURES.md](FEATURES.md)에 있습니다.
 
-## 지금 상태 (2027-01-01)
+## 지금 상태 (2027-01-02)
 
-- 운영: `main` `b12fedf` (2027-01-01 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
+- 운영: `main` `0319e7b` (2027-01-02 배포). 이전 배포 기록은 [CHANGELOG.md](CHANGELOG.md)
 - 제휴: gradecal(성적 계산기) 심사 통과, 2026-12-30 부터 90일 게재. 우리 쪽 링크는 2027-03-31 까지(`content/partners.js`)
 - 12-31 dev: 오류 문구 사전 `/errors`(59개, prerender 401쪽). 문구를 더할 때는 `content/errors.js` 에 넣고 `node scripts/errors-test.mjs`. 더 좁은 문구가 넓은 문구를 가려야 하면 `over` 에 적음. `<code>` 기본 글꼴을 `--tn-mono` 로(윈도우에서 `\` 가 ₩ 로 보이던 것)
 - 12-31 dev: 소셜 로그인 심사 준비 — 설정을 properties 한 곳으로 모아 localhost 복귀 주소 제거, 이메일·별명이 없어도 가입, 구글 실명은 닉네임에 안 씀, 잠긴 계정 차단, 로그인 뒤 세션 폐기, 실패 시 `/login?error=social`, 버튼·개인정보처리방침 맞춤. 운영에서 1시간마다 로그인이 풀리던 것도 수정(`/api/jwt/refresh` 주소가 서버에 없었음). 구글은 12-31 프로덕션 게시(이름 표시용 브랜딩 확인은 아직). **남은 것(사용자): 실제 계정으로 로그인 확인, 네이버 콘솔 저장·검수(1월 거부 사유: 서비스 소개, 로그인 과정 캡처)** — [DEPLOYMENT.md](DEPLOYMENT.md#소셜-로그인-켜기)
@@ -20,6 +20,57 @@
 - 01-01 dev: 장애 대응 실전 모드 — 셸 incident start/hint/check/giveup/list(lib/rocky/incident.js, 기존 disk·net·ntp·slow-demo 재사용, 켜진 연습만 멈춤), 연습 목록 위 시작 버튼(/play/linux?cmd=sudo -i; incident start)
 - 01-01 dev: 실전 모드 상황 7개(web: SELinux 403·끄면 불합격·chcon 만 쓰면 주의, lock: faillock+passwd -l 두 원인, fstab: 오타·없는 장치·멀쩡한 줄 지우면 실패·백업 확인). 셸에 passwd -l/-u/-S·usermod -L/-U. incident.js 의 getNode 가 문자열 경로를 못 읽어 logrotate·chrony.conf 확인이 늘 '없음'이던 것 수정
 - 01-01 dev: 실전 기록 — 해결하면 상황별 횟수·최고 시간·최소 힌트를 tn.incident 에 저장(lib/incidentRecord.js, 셸 hooks.onSolved·records, 서버 KEY 추가), incident list 에 ✓ 기록, 내 학습 '장애 대응 실전 기록'
+- 01-02 dev: 홈 "현장에서 바로 쓰는 실무" 아래 장애 대응 실전 모드 띠(home.incident_desc)
+- 01-02 dev: 실전 모드 8번째 상황 conf(설정 오타로 httpd 멈춤, 파일을 지우면 불합격). httpd 설정 지시어 오타 검사(Invalid command, 알려진 지시어와 두 글자 이내만), 설정 실패 시 status failed. 연습 httpd-config-typo(웹 배포 경로)
+- 01-02 dev: incident start(이름 없이)는 안 푼 상황부터, 연습 목록 실전 상자에 "푼 상황 n/8"
+- 01-02 dev: 학습 글 config-syntax-check(서비스별 설정 검사 명령, 안전한 순서, 잡는 것과 못 잡는 것, 웹 배포 경로), 50편
+- 01-02 dev: 셸 설정 검사 명령(lib/rocky/cfgcheck.js): visudo -c/-cf(문법·0440 권한, /etc/sudoers.d 추가), firewall-cmd --check-config, systemd-analyze verify(모르는 키는 경고, 실행 파일 없으면 오류)
+- 01-02 dev: sudo 가 /etc/sudoers·sudoers.d 규칙을 실제로 따름(명령·인자 단위 허용, Sorry ... not allowed, 문법 오류면 wheel 도 parse error), sudo -l / -l -U. 연습 sudoers-limited-command(보안 점검 경로), 오류 사전 sudoers-parse-error. 명령 연습 37개
+- 01-02 dev: 이름 풀이(lib/rocky/dns.js): getent hosts(hosts→DNS), dig·host·nslookup(DNS 만, bind-utils), ping·curl 이 resolv.conf 를 따름(닿지 않음=Temporary failure, 없는 이름=Name or service not known), nmcli con up·NetworkManager 재시작 때 연결의 ipv4.dns·dns-search 로 resolv.conf 다시 씀, +ipv4.dns 덧붙이기. 연습 상황 dns-demo(사내 DNS 192.0.2.53, corp.example), 실전 모드 9번째 dns(hosts 로 때우거나 resolv.conf 만 고치면 불합격), 연습 closed-network-dns(폐쇄망 경로). 명령 연습 38개
+- 01-02 dev: 홈 실전 모드 띠에 '오늘의 장애'(날짜로 고른 상황, 바로 시작 버튼)와 '무작위로 받기'
+- 01-02 dev: 실전 모드 10번째 ssh(포트 2222 로 바꾼 뒤 sshd 멈춤: SELinux 포트 표시·방화벽 저장까지 봐야 해결, 22 로 되돌리거나 SELinux 끄면 불합격). sshd·httpd 가 설정 실패 때 status failed, 성공하면 실패 표시 지움
+- 01-02 dev: 학습 글 linux-dns-resolv-conf(이름 푸는 순서, getent 와 dig 차이, 오류 문구, resolv.conf 가 되돌아가는 이유와 nmcli, 폐쇄망 주의, 폐쇄망 경로), 51편
+- 01-02 dev: incident exam(모의고사: 서로 다른 장애 3개를 이어 풀고 전체 시간·힌트를 tn.incident 의 exam 키에 기록, 내 학습에 표시, giveup 으로 중단). 시험에 10개 상황 풀이표(한 셸에서 차례로 풀어도 서로 망치지 않는지)
+- 01-02 dev: 실전 모드 11번째 oom(reportd 가 OOM 으로 죽음, fstab swap 줄 주석: swap 을 켜고 fstab 에 남기고 재시작해야 해결). 셸: swapoff -a·swapon -a 가 기본 swap 파티션까지 처리(전엔 swapoff -a 오류), journalctl -k 는 커널 로그만, dmesg 에 세션 커널 로그, status 의 Result: oom-kill, 기본 서비스도 시작 성공하면 실패 표시 지움
+- 01-02 dev: 새 페이지 /incident(장애 대응 실전 모드 안내: 11가지 상황·힌트 접기·바로 시작·모의고사·내 기록, 사전 렌더링·sitemap, 메뉴 학습·도구 '장애 대응 실전', 오프라인 저장 목록)
+- 01-02 dev: incident report — 해결한 장애의 처리 보고서 초안(접수·완료 시각, 증상=접수 문구, 원인·재발 방지=상황별 report, 친 명령을 확인/조치로 나눔, > 파일 저장 가능). 11개 상황 모두 cause·prevent 작성
+- 01-02 dev: 실전 12번째 cron(윈도에서 고친 백업 스크립트가 CRLF → cron 이 bad interpreter, /var/log/cron·backup.log 로 추적, 고친 뒤 직접 돌려 오늘 백업이 생겨야 해결). 셸: CRLF 스크립트 직접 실행 시 /bin/bash^M: bad interpreter(126), bash 로 돌리면 $'\\r' 오류, cat -A/-E/-v/-T, file 의 CRLF 표시, printf \\r, dos2unix·unix2dos(패키지 dos2unix), 도움말 행
+- 01-02 dev: 학습 글 incident-response-report(장애 연락 첫 10분: 묻기·상태 보기·증거 남기기·우회와 해결 구분·검증, 처리 보고서 양식), first-server 경로 끝에 추가 (52편)
+- 01-02 dev: 실전 13번째 perm(shopapi 를 root 로 수동 실행해 로그·캐시가 root 소유 → User=shop 서비스가 Permission denied. 777·User=root 는 해결로 안 침). 셸: 서비스 s.writes 를 서비스 계정이 못 쓰면 1/FAILURE, chown -R, 장애 파일 mtime 형식 수정
+- 01-02 dev: 실전 상황에 난이도(level 1~3) — /incident 카드에 입문·중급·고급 표시, incident list 에 ★
+- 01-02 dev: 셸 sudo -u 계정 명령(그 계정 권한으로 실행, 없는 계정은 unknown user), perm 힌트에 sudo -u shop touch 로 재현
+- 01-02 dev: 오류 사전 15개 항목에 '이 오류를 실전으로 풀어 보기' 상자(content/incidentErrors.js 연결표, 사전 렌더링에도, content-test 가 slug·제목 일치 확인)
+- 01-02 dev: 학습 경로 8번째 incident-ready(장애 대응 실전 준비, 13개 상황별 글·연습 19단계), /incident 에서 연결, /paths#경로 로 들어오면 그 경로로 스크롤
+- 01-02 dev: 새 모듈 lib/rocky/tls.js — openssl(x509 -dates/-subject/-modulus/-checkend/-text, req CSR·-x509, rsa·pkey, genrsa, s_client, verify, md5·sha256), httpd SSL(mod_ssl 패키지, 파일 없으면 httpd -t 오류, 키 짝 안 맞으면 AH02565 로 시작 실패), curl https (60)·-k·--resolve. 실전 14번째 cert(만료 인증서, /root/renew 의 새 인증서는 새 키 짝), 연습 ssl-cert-renew(39개), 오류 ssl-certificate-problem 연결
+- 01-02 dev: 명령어 사전 openssl·dos2unix 추가, 개수 표기를 실제 84개로 맞춤(메뉴 설명·meta·FEATURES)
+- 01-02 dev: 학습 글 ssl-certificate-renewal(현재 인증서 확인·CSR·받은 파일 구분·modulus·Apache/Nginx 차이·SELinux 라벨·PFX·만료 점검 스크립트, 53편), incident-ready 경로와 연습·오류에서 연결
+- 01-02 dev: 실전 상황 정보를 lib/rocky/incidentData.js 로 분리 — 연습 목록·홈·내 학습·/incident 가 셸 코드(incident·tls) 없이 15KB 만 불러옴(전 58KB). 새 상황은 정보는 incidentData, 준비·판정은 incident.js
+- 01-02 dev: 실전 15번째 lvm(/data 100%, 새 디스크 sdc 로 pvcreate·vgextend·lvextend -r; LV 만 늘리면 해결 아님). LVM·마운트·fstab 을 저장했다 되돌림(S.lvm 은 제자리 수정). 셸: LV fsUsed 로 df 사용률, 꽉 찬 LV 마운트에 쓰기·cp 는 No space left on device. 오류 lvm-insufficient-free-space 연결, 준비 경로에 lvm-add-extend
+- 01-02 dev: 모의고사는 입문·중급·고급에서 하나씩 쉬운 순서로(버튼 문구도)
+- 01-02 dev: 학습 글 lvm-extend-guide(PV·VG·LV, 새 디스크 추가, VMware 디스크 키운 뒤 rescan·growpart·pvresize, lvextend -r, xfs 못 줄임, 54편), storage-disk·incident-ready 경로, lvm 연습·오류에서 연결
+- 01-02 dev: 실전 16번째 nofile(게이트웨이 Too many open files, limits.conf 는 서비스에 안 먹음 → drop-in LimitNOFILE + daemon-reload). 셸: systemd drop-in(<이름>.service.d/*.conf, status 의 Drop-In 줄, 바꾸면 daemon-reload 경고), systemctl show -p/--value, systemctl edit 안내, ulimit -n/-Hn/-a(limits.conf 반영), 서비스 needNofile. 오류 too-many-open-files 연결
+- 01-02 dev: 연습 systemd-limit-dropin(40개, show·ulimit 비교·override.conf·daemon-reload), 실전 nofile 의 연습 링크·incident-ready 경로. README 명령어 사전 수 84 로 바로잡음
+- 01-02 dev: 실전 17번째 sudo(sudoers.d/deploy 의 NOPASSWD 콜론 누락 + 0644 → 전원 sudo 불가). 판정: visudo -c 통과, %wheel·includedir 유지, deploy 는 NOPASSWD systemctl restart shopapi 만(ALL·파일 삭제는 실패). 판정에서 종료 코드는 runLine 뒤 S.last 로 본다. 오류 sudoers-parse-error·not-in-sudoers 연결
+- 01-02 dev: 학습 글 too-many-open-files-limit(로그인 세션 vs systemd 한도, /proc/PID/limits, drop-in, 누수·CLOSE-WAIT, 55편), incident-ready 경로·연습·오류 페이지 연결
+- 01-02 dev: 셸 procfs.js: pidof, pgrep(-l -a -f -u), cat /proc/PID/limits·status·cmdline(서비스는 LimitNOFILE 반영), ls /proc/PID/fd(root·본인만, needNofile 서비스는 1024 넘게), ls /proc 에 PID. 도움말 줄 추가
+- 01-02 dev: 명령어 사전 visudo·pgrep(pidof)·ulimit 추가 (87개, 문구·README·FEATURES)
+- 01-02 dev: 실전 18번째 port(입문, 재부팅 뒤 enabled 된 httpd 가 80 을 먼저 잡아 nginx bind 실패). 판정: nginx active·enabled, httpd 자동 시작 해제(또는 제거), curl -I Server nginx. 셸: 포트 충돌 시 nginx 는 [emerg] bind() 문구·failed 상태, curl -sI 같은 묶음 옵션의 -I 인식. 오류 address-already-in-use 연결
+- 01-02 dev: /incident 카드를 쉬운 순으로 정렬, 거르기 버튼(전체·입문·중급·고급·안 푼 것, 개수 표시, 다 풀면 안내)
+- 01-02 dev: 실전 19번째 repo(고급, 폐쇄망 tcpdump 설치: S.offline 이면 인터넷 저장소 Curl error (6), baseos 먼저). 판정: tcpdump 설치 + dnf repolist 에러 없음. 치우면 저장소 파일·repoOff·tcpdump·/mnt/iso 원래대로. extras repo 에 mirrorlist 줄. 오류 dnf-cannot-download-repomd 연결, incident-ready 경로에 local-repo-iso
+- 01-02 dev: 셸 탭 완성에 incident 하위명령·상황 이름, systemctl 동작. systemctl cat(기본 unit 은 /usr/lib 경로로 만들어 보여 주고, 직접 만든 unit·drop-in 은 파일 그대로)
+- 01-02 dev: 학습 글 closed-network-local-repo(Curl error 번호 읽기, ISO·sr0 마운트, local.repo, 인터넷 저장소 끄기, fstab nofail, httpd 사내 미러, 56편), closed-network·incident-ready 경로, local-repo-iso 연습·repomd 오류에서 연결
+- 01-02 dev: 실전 20번째 journal(journald.conf SystemMaxUse=40G 로 / 96%). 판정: / <80%, SystemMaxUse ≤4G, journald 재시작, system.journal 남음(rm -rf 실패). 셸 journald.js: journalctl --disk-usage, --vacuum-size/time/files, --rotate, journald 재시작 때 SystemMaxUse 적용. 기본 /etc/systemd/journald.conf 추가
+- 01-02 dev: 연습 journald-persist-limit(41개, /var/log/journal 만들기·SystemMaxUse·MaxRetentionSec·재시작·vacuum-time), 실전 journal 의 연습 링크·incident-ready 경로
+- 01-02 dev: 셸 sshlogin.js: 같은 서버 ssh(-i -p -o BatchMode=yes, 명령은 그 계정으로 실행), sshd StrictModes(홈·.ssh·authorized_keys 소유자·go-w) 와 /var/log/secure 문구, 개인키 권한 경고, ssh-keygen(-t -f -N -C, -l), ssh-copy-id(같은 서버, 비밀번호 단계 생략). 실전 21번째 sshkey(root 가 권한 정리 → bad ownership or modes; StrictModes no·root 소유는 실패). 연습 ssh-key-login(42개), 오류 ssh-permission-denied-publickey 연결
+- 01-02 dev: 실전 22번째 proxy(고급, nginx→8080 이 SELinux name_connect 로 502(13)). 판정: Enforcing 유지, curl 200, setsebool -P(boolsP). 셸 proxy.js: nginx -t/-T/-v/-s, 문법 틀리면 nginx 안 뜸, conf.d proxy_pass 를 읽어 curl 을 백엔드로(111·13 에러는 /var/log/nginx/error.log, AVC 는 ausearch). 기본 nginx.conf 에 conf.d include, 서비스 body 로 curl 응답, setsebool -P 기억·semanage boolean -l 실제 값, 도움말 '웹 서버' 줄
+- 01-02 dev: /tools/nginx 에 '만들기·점검' 탭(NginxCheck.jsx, nginxCheckLogic.js). 점검은 블록 트리로 파싱해 문법 오류(; 누락·짝 없는 }·안 닫힌 블록, 줄 번호)와 취약(TLSv1·alias off-by-slash·인증서 없는 443·default_server 중복)·확인(Host·X-Forwarded-Proto·Upgrade 헤더, server_tokens, autoindex, proxy_pass 끝 / 불일치)·참고(SELinux, client_max_body_size) 판정. 시험 scripts/nginx-check-test.mjs 22개
+- 01-02 dev: 연습 43번째 nginx-reverse-proxy-selinux(앱 9090 서비스 → nginx conf.d proxy_pass, ; 빠진 설정 nginx -t, 502·error.log 13·ausearch·setsebool -P). 셸: 직접 만든 서비스가 ExecStart·스크립트의 --server.port=/--port/-p/http.server/PORT= 로 포트를 잡고(ss 에 보임) 같은 포트면 Address already in use 로 실패, curl 에 기본 응답(HEAD 는 헤더만), systemctl status 아래에 그 유닛의 최근 로그 5줄, nginx -t 성공 문구는 stdout
+- 01-02 dev: 실전 23번째 inode(중급, notifier 큐 폴더에 파일 수백만 개로 / inode 100%, df -h 는 여유). 셸 inode.js: 폴더 노드의 fakeFiles(개수만 가진 파일), du --inodes(-x -s -d), rm 큐/* 는 Argument list too long, ls 에 생략 안내, find -type f -mtime +N -delete 로 줄어듦. diskfull.js 의 df -i 가 fakeFiles 를 셈, IFree 0 이면 새 파일·mkdir 이 No space left on device. 기본 fs 에 /etc/cron.d/0hourly·/etc/crontab. 판정: IUse<90%, 큐 폴더 유지(소유자 notifier), cron.d·crontab 에 큐 정리 줄
+- 01-02 dev: 연습 44번째 inode-exhaustion(inode-demo start 로 /var/cache/thumbs 에 파일 천만여 개, df -i·du --inodes·rm * 실패·find -mtime +7 -delete·/etc/cron.d). 실전 inode 의 연습 링크와 준비 경로에 연결. find -name 은 샘플 파일 이름에 glob 으로 맞춤
+- 01-02 dev: 실전 24번째 expire(입문, 보안 조치로 batch 계정에 chage -M 90 → 만료, crond PAM ERROR). sec.js: pwExpired(마지막 변경일+최대일, -d 0, -E), 만료 계정은 su 가 password aged/root enforced 로 거부, chage -M -1 은 never. 판정: crontab 유지, login.defs PASS_MAX_DAYS 90 유지, Password expires never. 오류 사전 61번째 password-aged-token-no-longer-valid (README 59→61 바로잡음)
+- 01-02 dev: 글 57번째 hardening-side-effects(보안 점검 조치 뒤 장애: PASS_MAX_DAYS 일괄 chage→배치 PAM ERROR, TMOUT→수작업 HUP, umask 027→403, faillock 반복 잠금, pam_wheel→su 스크립트, PermitRootLogin no→root 에이전트, 적용 전 확인 목록). 오류 사전 password-aged 와 준비 경로에 연결
+- 01-02 dev: 실전 25번째 umask(중급, /etc/profile.d/hardening.sh umask 027 뒤 deploy 가 올린 파일 640·폴더 750 → nginx 403). 판정: 전 경로 curl 200, hardening.sh 유지, 다음 배포 흉내(deploy 로그인 umask + setgid 그룹 상속)도 200. 셸: 권한 검사에 그룹(소유자→그룹→기타), ls·stat 에 그룹, chown user:group·user:, chgrp, chmod 2xxx·g+s·X·-R, umask(-S, 셸마다, 로그인 때 /etc/profile·/etc/bashrc·/etc/profile.d/*.sh·~/.bashrc), 새 파일·폴더에 umask 와 setgid 그룹, find -exec {} \; / {} +, nginx·httpd 설치 때 nginx·apache 계정, /etc/profile.d 기본, nginx 가 conf.d root 의 정적 파일을 nginx 계정 권한으로 판단(403·404 와 error.log)
+- 01-02 dev: 셸 본딩: 링크 끊김(N.down), miimon>0 이면 살아 있는 포트로 절체·0 이면 끊겨도 그대로(MII 도 up 으로 보임), primary 없으면 되돌아가지 않음, nmcli con mod 의 본딩 옵션은 con up 때 적용, ip link NO-CARRIER·state DOWN, ethtool(Link detected), ping 이 대상 망 연결의 링크 상태를 따름. (실전 bond 상황은 아직 안 만듦)
 - 12-31 dev: 입문 학습 경로 linux-beginner(7번째, 홈 맨 앞), 학습 글 linux-first-commands·linux-pipe-redirection(46편), 명령 연습 linux-first-steps·linux-text-pipeline(32개, 새 분야 basic). 체험 셸에 `2>`·`2>>`·`2>&1` 순서·`<`·`&>`, `sort -t -k`, `ls -R`, awk 사칙연산. 체험 셸 스크립트 해석기 `lib/rocky/script.js`(if·for·while·인자·`$(( ))`·`[ ]`·`[[ ]]`·read·set -e·bash -n, 여러 줄 입력은 `> `, 함수·case 는 미지원, 한 번에 명령 2,000개까지)와 `tr`·`seq`·`basename`, 글 shell-script-basics(47편), 연습 linux-permission-basics·shell-script-first(34개). 글·절차서·연습 끝에 학습 경로 다음 단계(`components/PathNext.jsx`, prerender 에도)
 - 12-20에 배포한 것(12-19 작업):
   - 체커 온라인 대국(`/play/checkers?mode=online`). 두 계정으로 로컬 서버에서 끝까지 둬 봄(서버 판정과 화면 엔진 판정 같음, 재대국 색 바꿈)

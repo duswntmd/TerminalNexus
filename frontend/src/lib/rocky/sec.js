@@ -115,11 +115,12 @@ export function installSec(ctx) {
         if (errors.length || blocked.length === ports.length) {
           log('systemd[1]', 'sshd.service: Main process exited, code=exited, status=255/EXCEPTION');
           log('systemd[1]', 'Failed to start OpenSSH server daemon.');
-          if (S.services.sshd) S.services.sshd.active = false;
+          if (S.services.sshd) Object.assign(S.services.sshd, { active: false, failCode: 255, failed: true });
           return E([`Job for sshd.service failed because the control process exited with error code.`, `See "systemctl status sshd.service" and "journalctl -xeu sshd.service" for details.`]);
         }
       }
       const r = origSystemctl(a);
+      if (r.code === 0 && S.services.sshd) S.services.sshd.failCode = null;
       if (r.code === 0) ports.filter((p) => !blocked.includes(p)).forEach((p) => log(`sshd[${pid}]`, `Server listening on 0.0.0.0 port ${p}.`));
       return r;
     }
@@ -144,6 +145,7 @@ export function installSec(ctx) {
   // ---------- SELinux ----------
   // ---------- SELinux boolean·거부 로그 ----------
   S.sel.bools ||= { httpd_can_network_connect: false, httpd_can_network_connect_db: false, httpd_use_nfs: false, httpd_enable_homedirs: false, ftpd_full_access: false, samba_enable_home_dirs: false, use_nfs_home_dirs: false };
+  S.sel.boolsP ||= { ...S.sel.bools }; // -P 로 남긴 값 (재부팅 뒤 값)
   S.sel.avc ||= [];
   const avc = (comm, perm, extra, scon, tcon, tclass) => {
     const t = Date.now() / 1000;
@@ -165,7 +167,9 @@ export function installSec(ctx) {
     if (!name || val == null) return E('usage:  setsebool [ -NPV ] boolean value | bool1=val1 bool2=val2...');
     if (!(name in S.sel.bools)) return E(`Boolean ${name} is not defined`);
     if (!/^(on|off|1|0|true|false)$/.test(val)) return E(`Illegal value for boolean ${name}=${val}`);
-    S.sel.bools[name] = /^(on|1|true)$/.test(val); return R();
+    S.sel.bools[name] = /^(on|1|true)$/.test(val);
+    if (a.includes('-P')) S.sel.boolsP[name] = S.sel.bools[name];
+    return R();
   };
   C.ausearch = (a) => {
     if (!isRoot()) return E('Error opening config file (Permission denied)');
@@ -191,7 +195,7 @@ export function installSec(ctx) {
     if (rest.includes('-l')) {
       if (obj === 'port') return R(['SELinux Port Type              Proto    Port Number', '', ...Object.entries(S.sel.ports).sort().map(([t, ps]) => `${pad(t, 30)} tcp      ${ps.join(', ')}`)]);
       if (obj === 'fcontext') return R(['SELinux fcontext                                   type               Context', '', '/var/www(/.*)?                                     all files          system_u:object_r:httpd_sys_content_t:s0', ...S.sel.fcontext.map((f) => `${pad(f.spec, 50)} all files          system_u:object_r:${f.type}:s0`)]);
-      return R(['SELinux boolean                State  Default Description', '', 'httpd_can_network_connect      (off  ,  off)  Allow httpd to can network connect', 'httpd_use_nfs                  (off  ,  off)  Allow httpd to use nfs']);
+      return R(['SELinux boolean                State  Default Description', '', ...Object.keys(S.sel.bools).sort().map((n) => `${pad(n, 30)} (${pad(onOff(S.sel.bools[n]), 5)},${onOff(S.sel.boolsP[n]).padStart(5)})  Allow ${n.replace(/_/g, ' ').replace(/^(\w+) /, '$1 to ')}`)]);
     }
     if (!isRoot()) return E('ValueError: SELinux policy is not managed or store cannot be accessed.');
     const opt = (k) => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
@@ -288,6 +292,24 @@ export function installSec(ctx) {
   };
 
   const today = () => new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+  // 비밀번호 나이 만료: chage 로 정한 마지막 변경일 + 최대일이 지났거나 -d 0 으로 강제된 계정
+  const pwExpired = (name) => {
+    const g = S.aging?.[name]; if (!g) return null;
+    if (g.last === 'password must be changed') return 'root enforced';
+    if (g.expire && g.expire !== 'never' && new Date(g.expire) < new Date()) return 'account';
+    if (+g.max < 0 || +g.max >= 99999) return null;
+    const d = new Date(g.last); d.setDate(d.getDate() + +g.max);
+    return d < new Date() ? 'password aged' : null;
+  };
+  ctx.pwExpired = pwExpired;
+  const origSu = C.su;
+  C.su = (a, stdin) => {
+    const target = a.filter((x) => x !== '-' && x !== '-l' && x !== '--login')[0] || 'root';
+    const why = target !== 'root' && pwExpired(target);
+    if (why === 'account') return E(['Your account has expired; please contact your system administrator.', 'su: User account has expired'], 1);
+    if (why) return E([`You are required to change your password immediately (${why})`, `Changing password for ${target}.`, 'su: Authentication token is no longer valid; new one required', '(체험판: 새 비밀번호를 묻는 단계에서 멈춘 것과 같습니다. 사람 계정은 passwd, 서비스 계정은 chage 로 만료 정책을 봅니다)'], 1);
+    return origSu(a, stdin);
+  };
   C.chage = (a) => {
     const name = a.filter((x, i) => !x.startsWith('-') && !/^-[mMWIE]$/.test(a[i - 1] || '')).pop();
     if (!name) return E('Usage: chage [options] LOGIN  (-l 조회, -M 최대일, -m 최소일, -W 경고일, -E 만료일, -d 0 다음 로그인 때 변경)');
@@ -297,7 +319,7 @@ export function installSec(ctx) {
     const g = S.aging[name] ||= { last: 'Oct 28, 2026', max: def('PASS_MAX_DAYS', '99999'), min: def('PASS_MIN_DAYS', '0'), warn: def('PASS_WARN_AGE', '7'), inactive: '-1', expire: 'never' };
     if (a.includes('-l')) {
       if (!isRoot() && name !== ctx.curUser()) return E('chage: Permission denied.');
-      const exp = g.last === 'password must be changed' || +g.max >= 99999 ? (g.last === 'password must be changed' ? 'password must be changed' : 'never') : (() => { const d = new Date(g.last); d.setDate(d.getDate() + +g.max); return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }); })();
+      const exp = g.last === 'password must be changed' || +g.max >= 99999 || +g.max < 0 ? (g.last === 'password must be changed' ? 'password must be changed' : 'never') : (() => { const d = new Date(g.last); d.setDate(d.getDate() + +g.max); return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }); })();
       return R([
         `Last password change\t\t\t\t\t: ${g.last}`, `Password expires\t\t\t\t\t: ${exp}`, `Password inactive\t\t\t\t\t: ${g.inactive === '-1' ? 'never' : g.inactive}`,
         `Account expires\t\t\t\t\t\t: ${g.expire}`, `Minimum number of days between password change\t\t: ${g.min}`,
@@ -452,7 +474,7 @@ export function installSec(ctx) {
   C.printf = (a) => {
     if (!a.length) return E('printf: usage: printf format [arguments]', 2);
     const [fmt, ...args] = a; let out = ''; let i = 0;
-    const once = () => fmt.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/%(-?\d*)([sdq%])/g, (m, w, t) => {
+    const once = () => fmt.replace(/\\n/g, '\n').replace(/\\t/g, '\t').replace(/\\r/g, '\r').replace(/%(-?\d*)([sdq%])/g, (m, w, t) => {
       if (t === '%') return '%';
       let v = args[i++] ?? (t === 'd' ? '0' : '');
       if (t === 'd') v = String(parseInt(v, 10) || 0);

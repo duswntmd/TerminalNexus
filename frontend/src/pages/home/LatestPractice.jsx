@@ -20,11 +20,16 @@ const pickVaried = (list, n) => {
 const LatestPractice = () => {
   const { t } = useTranslation();
   const [list, setList] = useState(null);
+  const [today, setToday] = useState(null); // 오늘의 장애: 날짜로 고르므로 하루 동안 같은 상황
 
   useEffect(() => {
     let alive = true;
-    Promise.all([import('../../content/playbooks'), import('../../content/drills')]).then(([{ PLAYBOOKS }, { DRILLS }]) => {
+    Promise.all([import('../../content/playbooks'), import('../../content/drills'), import('../../lib/rocky/incidentData')]).then(([{ PLAYBOOKS }, { DRILLS }, { INCIDENT_TITLES }]) => {
       if (!alive) return;
+      const keys = Object.keys(INCIDENT_TITLES); const d = new Date();
+      const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+      const key = keys[(day * 7) % keys.length];
+      setToday({ key, title: INCIDENT_TITLES[key] });
       const pb = pickVaried(PLAYBOOKS, PB_COUNT).map((p) => ({ key: `pb-${p.slug}`, to: `/playbook/${p.slug}`, kind: 'pb', title: p.title, desc: p.desc, area: `playbook.areas.${p.area}` }));
       const dr = pickVaried(DRILLS.filter((d) => d.area !== 'basic'), DR_COUNT).map((d) => ({ key: `dr-${d.slug}`, to: `/drill/${d.slug}`, kind: 'dr', title: d.title, desc: d.desc, area: `drill.areas.${d.area}` }));
       setList([...pb, ...dr]);
@@ -56,6 +61,18 @@ const LatestPractice = () => {
             </li>
           ))}
         </ul>
+        <div className="hm-incident">
+          <div>
+            <b>{t('drill.incident_title')}</b>
+            <span>{t('home.incident_desc')}</span>
+            {today && <span className="hm-incident-today">{t('home.incident_today')} <b>{today.title}</b></span>}
+          </div>
+          <span className="hm-incident-btns">
+            {today && <Link className="tn-btn tn-btn-primary" to={`/play/linux?cmd=${encodeURIComponent(`sudo -i; incident start ${today.key}`)}`}>{t('home.incident_today_go')}</Link>}
+            <Link className={`tn-btn ${today ? 'tn-btn-ghost' : 'tn-btn-primary'}`} to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('home.incident_random')}</Link>
+            <Link className="hm-incident-all" to="/incident">{t('drill.incident_all')} →</Link>
+          </span>
+        </div>
       </div>
     </section>
   );

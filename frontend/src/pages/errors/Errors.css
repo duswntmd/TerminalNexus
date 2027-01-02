@@ -36,3 +36,6 @@
   font: 0.88em var(--tn-mono); padding: 0.05em 0.3em; border-radius: 4px; background: rgba(var(--tn-fg-rgb), 0.08); overflow-wrap: anywhere;
 }
 .er-note { margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--tn-text-2); }
+.er-incident { border: 1px solid var(--tn-line); border-left: 3px solid var(--tn-tape); border-radius: var(--tn-radius); background: var(--tn-panel); padding: 0.9rem 1.1rem; margin: 1.4rem 0; }
+.er-incident p { margin: 0.35rem 0 0.7rem; color: var(--tn-text-2); line-height: 1.6; }
+.er-incident div { display: flex; gap: 0.9rem; align-items: center; flex-wrap: wrap; }

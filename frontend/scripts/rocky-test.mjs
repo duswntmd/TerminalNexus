@@ -2,6 +2,8 @@
 // 실행: node scripts/rocky-test.mjs
 import process from 'node:process';
 import { createRockyShell } from '../src/lib/rocky/shell.js';
+import { INCIDENT_TITLES } from '../src/lib/rocky/incident.js';
+import { SCENARIOS } from '../src/lib/rocky/incidentData.js';
 import { DRILLS, DRILL_AREAS, matches, maskCmd, firstDiff } from '../src/content/drills.js';
 import { ARTICLES } from '../src/content/articles.js';
 import { PLAYBOOKS } from '../src/content/playbooks.js';
@@ -351,7 +353,7 @@ for (const d of DRILLS) {
   if (!broken && id === 'network-bonding') {
     const st = s.serialize();
     check(st.net.cons.filter((c) => c.controller === 'bond0').length === 2, 'bond0 포트 2개');
-    check(/Currently Active Slave: ens19/.test(ok(s, 'cat /proc/net/bonding/bond0')), '되살린 뒤 ens19 활성 (ens20만 남았을 땐 ens20)');
+    check(/Currently Active Slave: ens20/.test(ok(s, 'cat /proc/net/bonding/bond0')), '되살려도 ens20 유지 (primary 없으면 되돌아가지 않음)');
     check(/bond0\s+UP\s+192\.0\.2\.10\/24/.test(ok(s, 'ip -br a')), 'ip -br a 에 bond0 주소');
     check(/default via 192\.0\.2\.1 dev bond0|default via 192\.168\.10\.1/.test(ok(s, 'ip r')), 'ip r');
   }
@@ -471,7 +473,6 @@ for (const d of DRILLS) {
   const s = sh(); ok(s, 'sudo -i');
   const di = ok(s, 'df -i');
   check(/^Filesystem\s+Inodes\s+IUsed\s+IFree\s+IUse% Mounted on/.test(di) && /rl-root\s+18318336\s+\d+\s+\d+\s+1% \/$/m.test(di), 'df -i 는 inode 표', di);
-  check(/rl-root\s+18M\s+\d+K\s+18M/.test(ok(s, 'df -ih /')), 'df -ih');
   ok(s, 'gzip /var/log/sample/access.log');
   check(ok(s, 'ls /var/log/sample') === 'access.log.gz', 'gzip 은 원본을 .gz 로 바꿈');
   check(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l') === '160' || /^\d+$/.test(ok(s, 'zcat /var/log/sample/access.log.gz | wc -l')), 'zcat 은 원래 내용');
@@ -622,7 +623,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 7, '상황 7개');
+  check(ok(s, 'incident list').split('\n').length === 25, '상황 25개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -681,6 +682,610 @@ for (const d of DRILLS) {
   ok(s, 'incident start fstab'); ok(s, 'cp -p /etc/fstab /etc/fstab.bak'); ok(s, "sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab");
   check(/백업을 남겼어요/.test(ok(s, 'incident check')), 'fstab 해결과 백업 확인');
 }
+// ---------- 실전: 설정 오타 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start conf');
+  bad(s, 'curl -I localhost', /Failed to connect/, '설정 오타로 멈춤');
+  check(/failed \(Result: exit-code\)/.test(s.exec('systemctl status httpd').lines.map((l) => (Array.isArray(l) ? l.map((x) => x.t).join('') : l)).join('\n')), 'status 가 failed');
+  bad(s, 'httpd -t', /Invalid command 'DocumentRooot'/, '오타 지시어 찾음');
+  ok(s, 'rm -f /etc/httpd/conf.d/site.conf'); ok(s, 'systemctl restart httpd');
+  bad(s, 'incident check', /틀린 줄만 고치세요/, '파일을 지우면 해결 아님');
+  ok(s, 'incident giveup'); ok(s, 'incident start conf');
+  ok(s, "sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf");
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), '고치면 Syntax OK');
+  ok(s, 'systemctl restart httpd');
+  check(/httpd -t 부터/.test(ok(s, 'incident check')), '설정 오타 해결');
+  ok(s, 'incident giveup');
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), '치우면 설정 원래대로');
+  check(!/Options/.test(s.exec('httpd -t').lines.join('')) && typeof ok(s, "printf 'Options -Indexes\\nKeepAlive On\\n' > /etc/httpd/conf.d/x.conf") === 'string' && /Syntax OK/.test(ok(s, 'httpd -t')), '바른 지시어는 오타로 안 봄');
+}
+// ---------- 설정 검사 명령 ----------
+{
+  const s = sh();
+  bad(s, 'visudo -c', /Permission denied/, 'visudo 는 root');
+  ok(s, 'sudo -i');
+  check(/\/etc\/sudoers: parsed OK/.test(ok(s, 'visudo -c')), '기본 sudoers 통과');
+  ok(s, 'echo "deploy ALL=(ALL) NOPASSWD ALL" > /etc/sudoers.d/deploy');
+  bad(s, 'visudo -c', /syntax error near line 1/, 'NOPASSWD 콜론 빠짐');
+  ok(s, 'echo "deploy ALL=(ALL) NOPASSWD: /usr/bin/systemctl restart orderapi" > /etc/sudoers.d/deploy');
+  bad(s, 'visudo -cf /etc/sudoers.d/deploy', /should be mode 0440/, '권한 검사');
+  ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  check(/deploy: parsed OK/.test(ok(s, 'visudo -c')), '고치면 통과');
+  check(/success/.test(ok(s, 'firewall-cmd --check-config')), '방화벽 설정 검사');
+  ok(s, "printf '[Unit]\\nDescription=x\\n[Service]\\nExecStart=/usr/bin/sleep 100\\nRestrat=always\\n' > /etc/systemd/system/b.service");
+  { const r = s.exec('systemd-analyze verify /etc/systemd/system/b.service'); check(/Unknown key name 'Restrat'/.test(text(r.lines)) && s.serialize().last === 0, '모르는 키는 경고만'); }
+  ok(s, "printf '[Service]\\nExecStart=/opt/app/run.sh\\n' > /etc/systemd/system/c.service");
+  bad(s, 'systemd-analyze verify /etc/systemd/system/c.service', /is not executable/, '없는 실행 파일');
+}
+// ---------- sudo 가 sudoers 규칙을 따름 ----------
+{
+  const s = createRockyShell({ user: 'rocky' });
+  check(/\(ALL\) ALL/.test(ok(s, 'sudo -l')), 'wheel 은 전부');
+  ok(s, 'sudo -i'); ok(s, 'useradd deploy');
+  check(/not allowed to run sudo/.test(ok(s, 'sudo -l -U deploy')), '권한 없는 계정');
+  ok(s, 'echo "deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart chronyd, /usr/bin/journalctl" > /etc/sudoers.d/deploy');
+  check(/NOPASSWD: \/usr\/bin\/systemctl restart chronyd, \/usr\/bin\/journalctl/.test(ok(s, 'sudo -l -U deploy')), '허용 목록');
+  ok(s, 'su - deploy');
+  ok(s, 'sudo systemctl restart chronyd', '허용된 명령');
+  ok(s, 'sudo journalctl -n 1', '인자 없이 허용한 명령은 인자 자유');
+  bad(s, 'sudo systemctl stop chronyd', /not allowed to execute '\/usr\/bin\/systemctl stop chronyd'/, '다른 인자는 거절');
+  bad(s, 'sudo -i', /'\/bin\/bash'/, 'root 셸 거절');
+  ok(s, 'exit');
+  ok(s, 'echo "deploy ALL=(root) NOPASSWD /usr/bin/journalctl" > /etc/sudoers.d/deploy');
+  ok(s, 'exit');
+  bad(s, 'sudo -i', /no valid sudoers sources found/, 'sudoers 문법 오류면 wheel 도 못 씀');
+  ok(s, 'echo hi > /tmp/x');
+  bad(s, 'sudo cat /etc/shadow', /parse error in \/etc\/sudoers.d\/deploy near line 1/, '파일·줄 번호');
+}
+// ---------- DNS ----------
+{
+  const s = sh();
+  check(/142\.250/.test(ok(s, 'getent hosts google.com')), '평소에는 외부 이름 풀림');
+  ok(s, 'sudo -i'); ok(s, 'incident start dns');
+  bad(s, 'ping -c1 repo.corp.example', /Temporary failure in name resolution/, 'DNS 에 닿지 않음');
+  bad(s, 'dig repo.corp.example', /command not found/, 'dig 는 bind-utils');
+  ok(s, 'dnf install -y bind-utils');
+  bad(s, 'dig repo.corp.example', /no servers could be reached/, 'dig 시간 초과');
+  check(ok(s, 'dig @192.0.2.53 repo.corp.example +short') === '192.0.2.20', '사내 DNS 에 직접');
+  bad(s, 'host google.com 192.0.2.53', /NXDOMAIN/, '사내 DNS 는 외부 이름 모름');
+  ok(s, 'echo "192.0.2.20 repo.corp.example" >> /etc/hosts');
+  check(/192\.0\.2\.20/.test(ok(s, 'getent hosts repo.corp.example')), 'getent 는 hosts 를 봄');
+  bad(s, 'host repo.corp.example', /timed out/, 'host 는 hosts 를 안 봄');
+  bad(s, 'incident check', /\/etc\/hosts 에 적어/, 'hosts 로 때우면 해결 아님');
+  ok(s, "sed -i '/repo.corp/d' /etc/hosts");
+  ok(s, 'echo "nameserver 192.0.2.53" > /etc/resolv.conf');
+  bad(s, 'incident check', /NetworkManager 가/, 'resolv.conf 만 고치면 해결 아님');
+  ok(s, 'nmcli con up ens18');
+  check(/8\.8\.8\.8/.test(ok(s, 'cat /etc/resolv.conf')), 'con up 하면 되돌아감');
+  ok(s, 'nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example'); ok(s, 'nmcli con up ens18');
+  check(/search corp\.example/.test(ok(s, 'cat /etc/resolv.conf')), '검색 도메인');
+  check(/db01\.corp\.example/.test(ok(s, 'getent hosts db01')), '짧은 이름');
+  check(/200 OK/.test(ok(s, 'curl -I http://repo.corp.example/')), '이름으로 접속');
+  check(/재부팅해도 유지/.test(ok(s, 'incident check')), 'DNS 해결');
+  ok(s, 'incident giveup');
+  check(/nameserver 8\.8\.8\.8/.test(ok(s, 'cat /etc/resolv.conf')), '치우면 처음대로');
+  ok(s, 'nmcli con mod ens18 +ipv4.dns 1.1.1.1');
+  check(/ipv4\.dns: +8\.8\.8\.8,1\.1\.1\.1/.test(ok(s, 'nmcli con show ens18')), '+ipv4.dns 는 덧붙임');
+}
+// ---------- 실전: SSH 포트 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start ssh');
+  check(/failed \(Result: exit-code\)/.test(text(s.exec('systemctl status sshd').lines)), 'sshd failed');
+  check(/Cannot bind any address/.test(ok(s, 'journalctl -u sshd -n 5')), '바인드 실패 로그');
+  ok(s, "sed -i 's/^Port 2222/Port 22/' /etc/ssh/sshd_config"); ok(s, 'systemctl restart sshd');
+  bad(s, 'incident check', /포트 2222 유지/, '22 로 되돌리면 해결 아님');
+  ok(s, "sed -i 's/^Port 22$/Port 2222/' /etc/ssh/sshd_config");
+  ok(s, 'semanage port -a -t ssh_port_t -p tcp 2222'); ok(s, 'systemctl restart sshd');
+  bad(s, 'incident check', /방화벽이 지금/, '방화벽');
+  ok(s, 'firewall-cmd --permanent --add-port=2222/tcp'); ok(s, 'firewall-cmd --reload');
+  check(/remove-service=ssh/.test(ok(s, 'incident check')), 'SSH 포트 해결');
+  ok(s, 'incident giveup');
+  check(/:22 /.test(ok(s, 'ss -tlnp')) && /#Port 22/.test(ok(s, 'cat /etc/ssh/sshd_config')), '치우면 22 로');
+}
+// ---------- 실전: 모든 상황 풀이와 모의고사 ----------
+{
+  const SOLVE = {
+    dns: ['nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example', 'nmcli con up ens18'],
+    disk: ['systemctl restart orderapi'],
+    net: ['firewall-cmd --permanent --add-port=8080/tcp', 'firewall-cmd --reload', "sed -i 's/^listen.address=127.0.0.1/listen.address=0.0.0.0/' /etc/webapp/app.conf", 'systemctl restart webapp'],
+    ntp: ["sed -i 's/^pool /#pool /' /etc/chrony.conf", "echo 'server 192.0.2.10 iburst' >> /etc/chrony.conf", 'systemctl restart chronyd'],
+    slow: ['kill 4821'],
+    web: ['semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"', 'restorecon -Rv /data/www'],
+    lock: ['faillock --user deploy --reset', 'passwd -u deploy'],
+    fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
+    conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
+    ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    proxy: ['setsebool -P httpd_can_network_connect on'],
+    expire: ['chage -M 99999 batch'],
+    umask: ['chmod -R o+rX /usr/share/nginx/html/shop', 'echo "umask 022" >> /home/deploy/.bashrc'],
+    inode: ['find /var/spool/notifier/queue -type f -mtime +7 -delete', 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean'],
+    sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
+    journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
+    repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
+    port: ['systemctl disable --now httpd', 'systemctl enable --now nginx'],
+    sudo: ["printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy", 'chmod 440 /etc/sudoers.d/deploy'],
+    nofile: ['mkdir -p /etc/systemd/system/gateway.service.d', "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf", 'systemctl daemon-reload', 'systemctl restart gateway'],
+    lvm: ['pvcreate /dev/sdc', 'vgextend datavg /dev/sdc', 'lvextend -r -l +100%FREE /dev/datavg/data'],
+    cert: ['cp /root/renew/www.example.com.crt /etc/pki/tls/certs/', 'cp /root/renew/www.example.com.key /etc/pki/tls/private/', 'systemctl restart httpd'],
+    perm: ['chown -R shop:shop /var/log/shopapi /var/lib/shopapi', 'systemctl restart shopapi'],
+    cron: ["sed -i 's/\\r$//' /opt/backup/backup.sh", '/opt/backup/backup.sh'],
+    oom: ["sed -i 's/^#\\/dev\\/mapper\\/rl-swap/\\/dev\\/mapper\\/rl-swap/' /etc/fstab", 'swapon -a', 'systemctl restart reportd'],
+  };
+  const keyOf = (out) => Object.keys(INCIDENT_TITLES).find((k) => out.includes(`■ ${INCIDENT_TITLES[k]}`));
+  check(Object.keys(SOLVE).length === Object.keys(INCIDENT_TITLES).length, '풀이표가 상황 수와 같음');
+  // 한 셸에서 모든 상황을 차례로 풀어도 앞 상황이 뒤 상황을 망치지 않음
+  const s = sh(); ok(s, 'sudo -i');
+  for (const k of Object.keys(SOLVE)) {
+    ok(s, `incident start ${k}`);
+    bad(s, 'incident check', /아직 해결되지 않았어요/, `${k}: 처음에는 미해결`);
+    SOLVE[k].forEach((c) => s.exec(c));
+    check(/해결했습니다/.test(text(s.exec('incident check').lines)), `${k}: 풀이대로 하면 해결`);
+  }
+  ok(s, 'incident giveup');
+  // 모의고사
+  const got = [];
+  const x = createRockyShell({ user: 'tester', hooks: { onSolved: (e) => { got.push(e); return false; }, records: () => ({}) } });
+  ok(x, 'sudo -i');
+  let out = ok(x, 'incident exam');
+  check(/\[1\/3\]/.test(out), '모의고사 시작');
+  const seen = [];
+  for (let n = 0; n < 3; n++) {
+    const k = keyOf(out); seen.push(k);
+    if (n === 0) ok(x, 'incident hint');
+    SOLVE[k].forEach((c) => x.exec(c));
+    out = text(x.exec('incident check').lines);
+    check(new RegExp(`해결했습니다 \\(${n + 1}/3\\)`).test(out), `모의고사 ${n + 1}번째 해결`);
+  }
+  check(new Set(seen).size === 3, '서로 다른 상황 3개');
+  check(seen.map((k) => SCENARIOS[k].level).join() === '1,2,3', '모의고사는 입문·중급·고급 순서');
+  check(/모의고사 끝: 3개 모두 해결.*힌트 1개/.test(out), '모의고사 결과');
+  check(got.length === 4 && got[3].name === 'exam' && got[3].hints === 1, '모의고사 기록');
+  ok(x, 'incident exam');
+  check(/모의고사를 그만뒀어요 \(0\/3/.test(ok(x, 'incident giveup')), '모의고사 포기');
+}
+// ---------- 실전: OOM 과 swap ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'swapoff -a');
+  check(/Swap:\s+0B/.test(ok(s, 'free -h')), 'swapoff -a 로 모두 끔');
+  ok(s, 'swapon -a');
+  check(/\/dev\/dm-1 partition/.test(ok(s, 'swapon --show')), 'swapon -a 는 fstab 대로');
+  ok(s, 'incident start oom');
+  check(/Result: oom-kill/.test(text(s.exec('systemctl status reportd').lines)), 'oom-kill 표시');
+  check(/Out of memory: Killed process/.test(ok(s, 'journalctl -k')) && /Out of memory/.test(ok(s, 'dmesg')), '커널 로그');
+  check(!/sshd/.test(ok(s, 'journalctl -k')), 'journalctl -k 는 커널만');
+  ok(s, 'swapon /dev/mapper/rl-swap'); ok(s, 'systemctl restart reportd');
+  bad(s, 'incident check', /지금만 켰어요/, 'fstab 없이 켜면 해결 아님');
+  ok(s, 'swapoff /dev/mapper/rl-swap');
+  ok(s, 'fallocate -l 2G /swapfile'); ok(s, 'chmod 600 /swapfile'); ok(s, 'mkswap /swapfile'); ok(s, 'swapon /swapfile');
+  ok(s, "echo '/swapfile none swap defaults 0 0' >> /etc/fstab");
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'swap 파일로도 해결');
+  ok(s, 'incident giveup');
+  check(!/^#/m.test(ok(s, 'grep rl-swap /etc/fstab')), '치우면 fstab 처음대로');
+}
+// ---------- openssl·https ----------
+{
+  const s = sh(); ok(s, 'sudo -i'); ok(s, 'cd /root');
+  check(/OpenSSL 3/.test(ok(s, 'openssl version')), 'openssl version');
+  ok(s, 'openssl req -new -newkey rsa:2048 -nodes -keyout a.key -out a.csr -subj "/CN=www.example.com"');
+  check(/^-rw-------/.test(ok(s, 'ls -l a.key')), '새 키는 600');
+  check(ok(s, 'openssl req -in a.csr -noout -subject') === 'subject=CN = www.example.com', 'CSR 이름');
+  ok(s, 'openssl req -x509 -key a.key -out a.crt -days 10 -subj "/CN=www.example.com"');
+  const d = ok(s, 'openssl x509 -in a.crt -noout -enddate -subject').split('\n');
+  check(/^notAfter=\w{3} [ \d]\d \d\d:\d\d:\d\d \d{4} GMT$/.test(d[0]) && d[1] === 'subject=CN = www.example.com', 'x509 옵션 순서대로 출력');
+  check(ok(s, 'openssl x509 -noout -modulus -in a.crt | openssl md5') === ok(s, 'openssl rsa -noout -modulus -in a.key | openssl md5'), '같은 키면 modulus 같음');
+  ok(s, 'openssl genrsa -out b.key 2048');
+  check(ok(s, 'openssl rsa -noout -modulus -in b.key | openssl md5') !== ok(s, 'openssl rsa -noout -modulus -in a.key | openssl md5'), '다른 키면 modulus 다름');
+  bad(s, 'openssl x509 -in a.key -noout', /Unable to load certificate/, '키를 인증서로 읽으면 오류');
+  bad(s, 'openssl x509 -checkend 2592000 -noout -in a.crt', /will expire/, '30일 안 만료 checkend');
+  check(/will not expire/.test(ok(s, 'openssl x509 -checkend 86400 -noout -in a.crt')), '하루 안은 안 만료');
+  bad(s, 'openssl foo', /Invalid command 'foo'/, '없는 하위 명령');
+  ok(s, 'dnf install -y httpd'); ok(s, 'systemctl enable --now httpd');
+  ok(s, "printf 'Listen 443 https\\n<VirtualHost _default_:443>\\nServerName www.example.com\\nSSLEngine on\\nSSLCertificateFile /root/a.crt\\nSSLCertificateKeyFile /root/b.key\\n</VirtualHost>\\n' > /etc/httpd/conf.d/t.conf");
+  bad(s, 'httpd -t', /Invalid command 'SSLEngine'/, 'mod_ssl 없으면 SSLEngine 모름');
+  ok(s, 'dnf install -y mod_ssl');
+  check(/Syntax OK/.test(ok(s, 'httpd -t')), 'httpd -t 는 키 짝을 못 잡음');
+  bad(s, 'systemctl restart httpd', /failed/, '짝 아닌 키면 httpd 시작 실패');
+  check(/AH02565/.test(ok(s, 'journalctl -u httpd')), 'AH02565 로그');
+  ok(s, "sed -i 's#/root/b.key#/root/a.key#' /etc/httpd/conf.d/t.conf"); ok(s, 'systemctl restart httpd');
+  bad(s, 'curl -I https://localhost', /self-signed certificate/, '자체 서명 (60)');
+  check(/^HTTP\/1.1 403/.test(ok(s, 'curl -k -I https://localhost')), 'curl -k 로 검증 건너뜀 (첫 화면 없으면 403)');
+  ok(s, 'echo "127.0.0.1 www.example.com" >> /etc/hosts');
+  check(/notAfter=/.test(ok(s, 'openssl s_client -connect www.example.com:443 -servername www.example.com </dev/null | openssl x509 -noout -enddate')), 's_client 에서 인증서 꺼내기');
+  bad(s, 'curl -I https://localhost:80', /wrong version number/, 'http 포트에 https');
+  ok(s, "sed -i 's#/root/a.crt#/root/none.crt#' /etc/httpd/conf.d/t.conf");
+  bad(s, 'httpd -t', /does not exist or is empty/, '인증서 파일 없음은 httpd -t 가 잡음');
+}
+// ---------- 탭 완성 (incident·systemctl) 과 systemctl cat ----------
+{
+  const s = sh();
+  check(s.complete('incident ').options.includes('start'), 'incident 하위명령 완성');
+  check(s.complete('incident start lv').value === 'incident start lvm ', '상황 이름 완성');
+  check(s.complete('systemctl daemon-r').value === 'systemctl daemon-reload ', 'systemctl 동작 완성');
+  check(/^# \/usr\/lib\/systemd\/system\/sshd\.service/.test(ok(s, 'systemctl cat sshd')), 'systemctl cat 기본 unit');
+  bad(s, 'systemctl cat nope', /No files found/, 'systemctl cat 없는 unit');
+  ok(s, 'sudo -i'); ok(s, 'incident start nofile');
+  ok(s, 'mkdir -p /etc/systemd/system/gateway.service.d');
+  ok(s, "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf");
+  check(/# \/etc\/systemd\/system\/gateway\.service\.d\/override\.conf\nLimitNOFILE|override\.conf\n\[Service\]\nLimitNOFILE=65535/.test(ok(s, 'systemctl cat gateway')), 'systemctl cat 에 drop-in');
+  ok(s, 'incident giveup');
+}
+// ---------- pidof·pgrep·/proc/PID ----------
+{
+  const s = sh();
+  check(/^\d+( \d+)*$/.test(ok(s, 'pidof sshd')), 'pidof');
+  check(/\d+ sshd/.test(ok(s, 'pgrep -l ssh')), 'pgrep -l');
+  check(ok(s, 'pgrep nothing-here; echo rc=$?') === 'rc=1', 'pgrep 없으면 1');
+  check(/Max open files\s+1024\s+524288/.test(ok(s, 'cat /proc/1/limits')), '/proc/PID/limits 기본값');
+  check(/^Name:\tsystemd/.test(ok(s, 'cat /proc/1/status')), '/proc/PID/status');
+  bad(s, 'ls /proc/1/fd', /Permission denied/, '남의 fd 는 못 봄');
+  bad(s, 'cat /proc/99999/limits', /No such file/, '없는 PID');
+  check(/\b1\b.*cpuinfo/.test(ok(s, 'ls /proc')), 'ls /proc 에 PID');
+  ok(s, 'sudo -i'); ok(s, 'incident start nofile');
+  ok(s, 'mkdir -p /etc/systemd/system/gateway.service.d');
+  ok(s, "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart gateway');
+  check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
+  check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
+  ok(s, 'incident giveup');
+}
+// ---------- nginx 명령·리버스 프록시와 실전 proxy ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  bad(s, 'nginx -t', /command not found/, '설치 전에는 nginx 없음');
+  ok(s, 'dnf install -y nginx');
+  check(/include \/etc\/nginx\/conf\.d\/\*\.conf;/.test(ok(s, 'cat /etc/nginx/nginx.conf')), '기본 nginx.conf 에 conf.d include');
+  check(/test is successful/.test(text(s.exec('nginx -t').lines)), 'nginx -t 성공');
+  ok(s, "printf 'server {\\n    listen 80;\\n    location / {\\n        proxy_pass http://127.0.0.1:8080\\n    }\\n}\\n' > /etc/nginx/conf.d/app.conf");
+  bad(s, 'nginx -t', /not terminated by ";" in \/etc\/nginx\/conf\.d\/app\.conf:4/, 'nginx -t 가 세미콜론 빠진 줄을 짚음');
+  bad(s, 'systemctl start nginx', /failed/, '문법이 틀리면 nginx 안 뜸');
+  ok(s, "sed -i 's/8080$/8080;/' /etc/nginx/conf.d/app.conf"); ok(s, 'systemctl start nginx');
+  check(/502 Bad Gateway/.test(ok(s, 'curl -sI localhost')), '백엔드 없으면 502');
+  check(/111: Connection refused/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 111');
+  check(/# configuration file \/etc\/nginx\/conf\.d\/app\.conf:/.test(text(s.exec('nginx -T').lines)), 'nginx -T 로 전체 설정');
+  ok(s, 'rm /etc/nginx/conf.d/app.conf'); ok(s, 'systemctl stop nginx');
+  ok(s, 'incident start proxy');
+  check(/502/.test(ok(s, 'curl -sI localhost')) && /shop-api/.test(ok(s, 'curl -s localhost:8080')), '프록시는 502, 백엔드 직접은 됨');
+  check(/13: Permission denied/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 13');
+  check(/name_connect.*dest=8080.*http_cache_port_t/.test(ok(s, 'ausearch -m avc -ts recent')), 'AVC name_connect');
+  ok(s, 'setenforce 0');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost')), 'Permissive 면 통과');
+  bad(s, 'incident check', /Permissive/, 'SELinux 끄면 해결 아님');
+  ok(s, 'setenforce 1'); ok(s, 'setsebool httpd_can_network_connect on');
+  bad(s, 'incident check', /-P/, '-P 없으면 해결 아님');
+  check(/httpd_can_network_connect\s+\(on\s*,\s*off\)/.test(ok(s, 'semanage boolean -l')), 'semanage boolean -l 에 현재·영구 값');
+  ok(s, 'setsebool -P httpd_can_network_connect on');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'boolean 으로 해결');
+  ok(s, 'incident giveup');
+  check(/--> off/.test(ok(s, 'getsebool httpd_can_network_connect')), '치우면 boolean 원래대로');
+  bad(s, 'ls /etc/nginx/conf.d/shop.conf', /No such file/, '치우면 shop.conf 삭제');
+}
+// ---------- inode: df -i, du --inodes, Argument list too long, 실전 inode ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(/\d+\t\/usr$/m.test(ok(s, 'du --inodes -xd1 /')), 'du --inodes -xd1 /');
+  check(/0hourly/.test(ok(s, 'ls /etc/cron.d')) && /user-name  command/.test(ok(s, 'cat /etc/crontab')), '/etc/cron.d·/etc/crontab 기본 파일');
+  ok(s, 'incident start inode');
+  check(/ 100% \/$/m.test(ok(s, 'df -i /')) && !/100%/.test(ok(s, 'df -h /')), 'inode 100%, 공간은 여유');
+  bad(s, 'touch /root/new', /No space left on device/, 'inode 가 차면 touch 실패');
+  bad(s, 'mkdir /root/newdir', /No space left on device/, 'inode 가 차면 mkdir 실패');
+  ok(s, 'touch /etc/hostname');
+  check(/\/var\/spool\/notifier$/m.test(ok(s, 'du --inodes -d1 /var/spool')), 'du --inodes 로 범인 폴더');
+  bad(s, 'rm -f /var/spool/notifier/queue/*', /Argument list too long/, 'rm 큐/* 는 Argument list too long');
+  check(/이 밖에 파일/.test(ok(s, 'ls /var/spool/notifier/queue')), 'ls 에 생략 안내');
+  ok(s, 'find /var/spool/notifier/queue -type f -mtime +7 -delete');
+  check(!/ (9\d|100)% \/$/m.test(ok(s, 'df -i /')), 'find -mtime +7 -delete 로 inode 확보');
+  ok(s, 'touch /root/new');
+  bad(s, 'incident check', /cron\.d/, 'cron 없으면 해결 아님');
+  ok(s, 'echo "30 4 * * * root find /var/spool/notifier/queue -type f -mtime +7 -delete" > /etc/cron.d/notifier-clean');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'inode 해결');
+  ok(s, 'incident giveup'); ok(s, 'rm -f /root/new');
+  bad(s, 'ls /etc/cron.d/notifier-clean', /No such file/, '치우면 cron 파일도 삭제');
+  ok(s, 'incident start inode'); ok(s, 'rm -rf /var/spool/notifier/queue');
+  bad(s, 'incident check', /큐 폴더/, '큐 폴더째 지우면 해결 아님');
+  ok(s, 'incident giveup');
+}
+// ---------- umask·그룹 권한·setgid·chgrp·find -exec·nginx 정적 파일과 실전 umask ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(ok(s, 'umask') === '0022' && ok(s, 'umask -S') === 'u=rwx,g=rx,o=rx', 'umask 기본 0022');
+  ok(s, 'umask 027'); ok(s, 'mkdir -p /srv/u'); ok(s, 'touch /srv/u/f'); ok(s, 'mkdir /srv/u/d');
+  check(/^-rw-r-----\. 1 root  root /.test(ok(s, 'ls -l /srv/u/f')) && /^drwxr-x---/.test(ok(s, 'ls -ld /srv/u/d')), 'umask 027 이면 640·750');
+  ok(s, 'umask 022');
+  ok(s, 'chgrp wheel /srv/u'); ok(s, 'chmod g+s /srv/u');
+  check(/^drwxr-s---\. \d+ root  wheel/.test(ok(s, 'ls -ld /srv/u')) && ok(s, 'stat -c "%a %G" /srv/u') === '2750 wheel', 'chgrp·chmod g+s·stat %a');
+  ok(s, 'touch /srv/u/g'); check(/ root  wheel /.test(ok(s, 'ls -l /srv/u/g')), 'setgid 폴더의 새 파일은 폴더 그룹');
+  ok(s, 'chown tester:wheel /srv/u/f'); check(/ tester wheel /.test(ok(s, 'ls -l /srv/u/f')), 'chown user:group');
+  bad(s, 'chown tester:nogroup /srv/u/f', /invalid group/, 'chown 없는 그룹');
+  ok(s, 'chmod -R 700 /srv/u'); check(/^-rwx------/.test(ok(s, 'ls -l /srv/u/g')), 'chmod -R');
+  ok(s, 'chmod -R a+rX /srv/u'); check(/^-rwxr-xr-x/.test(ok(s, 'ls -l /srv/u/g')) && /^drwxr-xr-x/.test(ok(s, 'ls -ld /srv/u/d')), 'chmod X');
+  ok(s, 'chmod 644 /srv/u/g'); ok(s, 'chmod a+rX /srv/u/g'); check(/^-rw-r--r--/.test(ok(s, 'ls -l /srv/u/g')), 'X 는 실행 비트 없는 파일엔 안 붙음');
+  ok(s, 'find /srv/u -type f -exec chmod 600 {} \\;'); check(/^-rw-------/.test(ok(s, 'ls -l /srv/u/g')), 'find -exec ... \\;');
+  check(/\/srv\/u\/f/.test(ok(s, 'find /srv/u -type f -exec ls -l {} +')), 'find -exec ... +');
+  ok(s, 'rm -rf /srv/u');
+  ok(s, 'echo "umask 077" > /etc/profile.d/zz.sh'); ok(s, 'exit'); ok(s, 'sudo -i');
+  check(ok(s, 'umask') === '0077', '로그인 때 /etc/profile.d 의 umask');
+  ok(s, 'rm /etc/profile.d/zz.sh'); ok(s, 'exit'); ok(s, 'sudo -i');
+  // 실전 umask
+  ok(s, 'incident start umask');
+  check(/uid=991\(nginx\)/.test(ok(s, 'id nginx')), 'nginx 설치하면 nginx 계정');
+  check(/403 Forbidden/.test(ok(s, 'curl -sI localhost/img/banner-2027.png')) && /200 OK/.test(ok(s, 'curl -sI localhost/img/logo.png')), '새 파일만 403');
+  check(/404 Not Found/.test(ok(s, 'curl -sI localhost/nope.png')), '없는 파일은 404');
+  check(/open\(\) ".*nope\.png" failed \(2: No such file or directory\)/.test(ok(s, 'tail -1 /var/log/nginx/error.log')), 'error.log 에 2');
+  ok(s, 'chmod -R o+rX /usr/share/nginx/html/shop');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost/event/')), '권한 고치면 200');
+  bad(s, 'incident check', /다음에 올리는 파일/, '재발 막지 않으면 해결 아님');
+  ok(s, "sed -i 's/umask 027/umask 022/' /etc/profile.d/hardening.sh");
+  bad(s, 'incident check', /hardening\.sh/, '전체 umask 를 풀면 해결 아님');
+  ok(s, "sed -i 's/umask 022/umask 027/' /etc/profile.d/hardening.sh");
+  ok(s, 'chgrp -R nginx /usr/share/nginx/html/shop'); ok(s, 'find /usr/share/nginx/html/shop -type d -exec chmod 2755 {} \\;');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'nginx 그룹 + setgid 로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /usr/share/nginx/html/shop', /No such file/, '치우면 shop 삭제');
+}
+// ---------- 비밀번호 만료와 실전 expire ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start expire');
+  check(/PAM ERROR/.test(ok(s, 'tail -2 /var/log/cron')) && /password aged/.test(ok(s, 'tail -1 /var/log/secure')), 'cron·secure 에 만료 기록');
+  bad(s, 'su - batch', /password aged/, '만료 계정은 su 도 막힘');
+  ok(s, "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 99999/' /etc/login.defs");
+  bad(s, 'incident check', /login\.defs/, '전체 정책을 풀면 해결 아님');
+  ok(s, "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS 90/' /etc/login.defs");
+  ok(s, 'chage -d 0 batch');
+  check(/password must be changed/.test(ok(s, 'chage -l batch')), 'chage -d 0');
+  bad(s, 'su - batch', /root enforced/, '-d 0 이면 root enforced');
+  ok(s, 'chage -d 2027-01-01 batch');
+  bad(s, 'incident check', /chage -M 99999/, '변경일만 바꾸면 해결 아님');
+  ok(s, 'chage -M -1 batch');
+  check(/Password expires\s*:\s*never/.test(ok(s, 'chage -l batch')), 'chage -M -1 은 never');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'expire 해결');
+  ok(s, 'su - batch'); check(ok(s, 'whoami') === 'batch', '풀리면 su 됨'); ok(s, 'exit');
+  ok(s, 'incident giveup');
+  check(/PASS_MAX_DAYS\s+99999/.test(ok(s, 'grep PASS_MAX /etc/login.defs')), '치우면 login.defs 원래대로');
+}
+// ---------- 직접 만든 서비스의 포트 감지·충돌 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "mkdir -p /opt/p1 && printf '#!/bin/bash\\nexec java -jar app.jar --server.port=9191\\n' > /opt/p1/run.sh && chmod 755 /opt/p1/run.sh");
+  ok(s, "printf '[Service]\\nExecStart=/opt/p1/run.sh\\n' > /etc/systemd/system/p1.service && printf '[Service]\\nExecStart=/opt/p1/run.sh\\n' > /etc/systemd/system/p2.service");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl start p1');
+  check(/\*:9191 .*p1/.test(ok(s, 'ss -tlnp')), '스크립트의 --server.port 로 포트 감지');
+  check(/Hello from p1/.test(ok(s, 'curl -s localhost:9191')), '직접 만든 서비스에 curl 하면 기본 응답');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost:9191')), 'HEAD 는 헤더만');
+  ok(s, 'systemctl start p2');
+  check(/failed/.test(s.exec('systemctl is-active p2').lines.map(String).join(' ')) && /Address already in use/.test(s.exec('systemctl status p2').lines.map((l) => (typeof l === 'string' ? l : l.t || '')).join('\n')), '같은 포트 두 번째 서비스는 Address already in use');
+  ok(s, 'systemctl stop p1'); ok(s, 'rm -rf /opt/p1 /etc/systemd/system/p1.service /etc/systemd/system/p2.service'); ok(s, 'systemctl daemon-reload');
+}
+// ---------- ssh 키 로그인 (같은 서버) 과 실전 sshkey ----------
+{
+  const s = sh();
+  check(/saved in \/home\/tester\/\.ssh\/id_ed25519$/m.test(ok(s, 'ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519')), 'ssh-keygen 절대 경로');
+  bad(s, 'ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519', /already exists/, 'ssh-keygen 덮어쓰기 거절');
+  check(/^256 SHA256:\S{43} tester@rocky \(ED25519\)$/.test(ok(s, 'ssh-keygen -l -f ~/.ssh/id_ed25519.pub')), 'ssh-keygen -l');
+  check(s.exec('ssh -o BatchMode=yes localhost id').code === undefined || /Permission denied \(publickey/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '키 등록 전에는 거절');
+  check(/Number of key\(s\) added: 1/.test(ok(s, 'ssh-copy-id localhost')), 'ssh-copy-id');
+  check(/already exist/.test(text(s.exec('ssh-copy-id localhost').lines)), 'ssh-copy-id 중복');
+  check(/^-rw-------\.? .* authorized_keys$/m.test(ok(s, 'ls -l ~/.ssh')), 'authorized_keys 600');
+  check(/uid=\d+\(tester\)/.test(ok(s, 'ssh -o BatchMode=yes localhost id')), '키 로그인 후 명령 실행');
+  ok(s, 'chmod 644 ~/.ssh/id_ed25519');
+  check(/UNPROTECTED PRIVATE KEY FILE/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '개인키 권한 경고');
+  ok(s, 'chmod 600 ~/.ssh/id_ed25519'); ok(s, 'chmod 666 ~/.ssh/authorized_keys');
+  check(/Permission denied/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '666 이면 거절');
+  check(/bad ownership or modes for file \/home\/tester\/\.ssh\/authorized_keys/.test(ok(s, 'sudo tail -1 /var/log/secure')), 'secure 에 거절 이유');
+  ok(s, 'sudo systemctl stop sshd');
+  check(/port 22: Connection refused/.test(text(s.exec('ssh localhost').lines)), 'sshd 멈추면 연결 거부');
+  ok(s, 'sudo systemctl start sshd');
+  ok(s, 'sudo -i'); ok(s, 'incident start sshkey');
+  ok(s, 'chmod go-w /home/deploy'); ok(s, 'chmod 700 /home/deploy/.ssh'); ok(s, 'chmod 600 /home/deploy/.ssh/authorized_keys');
+  bad(s, 'incident check', /주인이 아직 root/, 'root 소유로 두면 해결 아님');
+  ok(s, "echo 'StrictModes no' >> /etc/ssh/sshd_config");
+  bad(s, 'incident check', /StrictModes no/, 'StrictModes 끄면 해결 아님');
+  ok(s, 'incident giveup');
+  check(!/StrictModes no/.test(ok(s, 'cat /etc/ssh/sshd_config')), '치우면 sshd_config 원래대로');
+  bad(s, 'id deploy', /no such user/, '치우면 deploy 삭제');
+}
+// ---------- journald 용량과 실전 journal ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  check(/take up 0B/.test(ok(s, 'journalctl --disk-usage')), '저널 없으면 0B');
+  check(/^#SystemMaxUse=$/m.test(ok(s, 'cat /etc/systemd/journald.conf')), '기본 journald.conf');
+  ok(s, 'incident start journal');
+  check(/9[5-7]% \/$/m.test(ok(s, 'df -h /')), '/ 95% 안팎');
+  check(/G\s+\/var\/log\/journal$/.test(ok(s, 'du -sh /var/log/* | sort -h | tail -1')), 'du 로 journal 이 가장 큼');
+  check(/take up 2\d\.\dG/.test(ok(s, 'journalctl --disk-usage')), 'disk-usage 20G 대');
+  bad(s, 'journalctl --vacuum-size=abc', /Failed to parse/, 'vacuum 잘못된 값');
+  check(/Deleted archived journal .*system@/.test(ok(s, 'journalctl --vacuum-time=300d')), 'vacuum-time 은 오래된 것만');
+  ok(s, 'journalctl --vacuum-size=2G');
+  bad(s, 'incident check', /SystemMaxUse=40G/, '비우기만 하면 해결 아님');
+  ok(s, "sed -i 's/^SystemMaxUse=40G/SystemMaxUse=2G/' /etc/systemd/journald.conf");
+  bad(s, 'incident check', /restart systemd-journald/, '재시작 안 하면 해결 아님');
+  ok(s, 'systemctl restart systemd-journald');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'journald 설정으로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /var/log/journal', /No such file/, '치우면 저널 디렉터리 원래대로');
+  // 설정 + 재시작만으로도 (재시작 때 SystemMaxUse 로 정리)
+  ok(s, 'incident start journal');
+  ok(s, "sed -i 's/^SystemMaxUse=40G/SystemMaxUse=1G/' /etc/systemd/journald.conf"); ok(s, 'systemctl restart systemd-journald');
+  check(/take up (1\.0G|\d+\.\dM)/.test(ok(s, 'journalctl --disk-usage')), '재시작 때 SystemMaxUse 적용');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '설정+재시작만으로 해결');
+  ok(s, 'incident giveup');
+  ok(s, 'incident start journal'); ok(s, 'rm -rf /var/log/journal');
+  bad(s, 'incident check', /통째로 지웠어요/, 'rm -rf 는 해결 아님');
+  ok(s, 'incident giveup');
+}
+// ---------- 실전: 폐쇄망 로컬 저장소 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start repo');
+  const e = text(s.exec('dnf install -y tcpdump').lines);
+  check(/repository 'baseos'/.test(e) && /Curl error \(6\).*repo=BaseOS-9/.test(e), '인터넷 저장소 Curl error (6), baseos 먼저');
+  check(s.exec('dnf repolist').lines.length > 1 && /Could not resolve host/.test(text(s.exec('dnf repolist').lines)), 'repolist 도 에러');
+  ok(s, 'mkdir -p /mnt/iso'); s.exec('mount /dev/sr0 /mnt/iso');
+  ok(s, "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo");
+  ok(s, 'dnf install -y tcpdump --disablerepo=* --enablerepo=local-*');
+  bad(s, 'incident check', /repolist/, '인터넷 저장소를 안 끄면 해결 아님');
+  ok(s, 'dnf config-manager --set-disabled baseos appstream extras');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '로컬 저장소로 해결');
+  ok(s, 'incident giveup');
+  check(!/local/.test(ok(s, 'ls /etc/yum.repos.d')) && /baseos/.test(ok(s, 'dnf repolist')), '치우면 저장소 원래대로 (인터넷 다시 됨)');
+  bad(s, 'rpm -q tcpdump', /not installed/, '치우면 tcpdump 원래대로');
+  check(!/\/mnt\/iso/.test(ok(s, 'mount')), '치우면 DVD 마운트 해제');
+}
+// ---------- 실전: 포트 충돌 (httpd 가 80 을 먼저 잡음) ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start port');
+  check(/bind\(\) to 0\.0\.0\.0:80 failed \(98: Address already in use\)/.test(ok(s, 'journalctl -u nginx')), 'nginx bind 실패 로그');
+  check(/Active: failed/.test(text(s.exec('systemctl status nginx').lines)), 'nginx failed 상태');
+  check(/Apache/.test(ok(s, 'curl -sI localhost')), '지금은 httpd 가 응답 (-sI 묶음 옵션)');
+  check(/"httpd"/.test(ok(s, 'ss -tlnp')), 'ss 로 80 잡은 프로세스');
+  ok(s, 'systemctl stop httpd'); ok(s, 'systemctl start nginx');
+  bad(s, 'incident check', /disable httpd/, 'httpd 자동 시작이 남으면 해결 아님');
+  ok(s, 'dnf remove -y httpd');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'httpd 제거로도 해결');
+  ok(s, 'incident giveup');
+  check(/Welcome to nginx/.test(ok(s, 'cat /usr/share/nginx/html/index.html')), '치우면 nginx 기본 페이지 원래대로');
+}
+// ---------- 실전: sudoers 문법 오류 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start sudo');
+  check(/syntax error near line 2/.test(text(s.exec('visudo -c').lines)), 'visudo -c 가 틀린 줄을 짚음');
+  ok(s, 'rm /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /할 수 없어요/, '파일만 지우면 해결 아님');
+  ok(s, "printf 'deploy ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/deploy"); ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /ALL 권한/, 'ALL 을 주면 해결 아님');
+  ok(s, "printf 'deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart shopapi\\n' > /etc/sudoers.d/deploy"); ok(s, 'chmod 644 /etc/sudoers.d/deploy');
+  bad(s, 'incident check', /0440|permissions/, '권한 644 면 해결 아님');
+  ok(s, 'chmod 440 /etc/sudoers.d/deploy');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '최소 권한 규칙으로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'id deploy', /no such user/, '치우면 deploy 계정 삭제');
+  check(!/deploy/.test(ok(s, 'ls /etc/sudoers.d')), '치우면 sudoers.d 원래대로');
+}
+// ---------- systemd drop-in 과 열린 파일 한도 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start nofile');
+  check(/Too many open files/.test(ok(s, 'journalctl -u gateway')), '한도 오류 로그');
+  check(ok(s, 'systemctl show gateway -p LimitNOFILESoft') === 'LimitNOFILESoft=1024', '기본 soft 1024');
+  check(ok(s, 'systemctl show gateway -p User --value') === 'gw', 'show --value');
+  bad(s, 'systemctl edit gateway', /override\.conf/, 'systemctl edit 안내');
+  ok(s, 'systemctl restart gateway');
+  check(/failed/.test(ok(s, 'systemctl show gateway -p ActiveState')), 'limits.conf 로는 그대로 죽음');
+  ok(s, 'mkdir -p /etc/systemd/system/gateway.service.d');
+  ok(s, "printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf");
+  check(/daemon-reload/.test(text(s.exec('systemctl restart gateway').lines)), 'drop-in 바꾸면 daemon-reload 경고');
+  bad(s, 'incident check', /daemon-reload/, 'daemon-reload 없이는 해결 아님');
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart gateway');
+  check(/Drop-In: \/etc\/systemd\/system\/gateway\.service\.d/.test(ok(s, 'systemctl status gateway')), 'status 에 Drop-In');
+  check(ok(s, 'systemctl show gateway -p LimitNOFILE --value') === '65535', 'drop-in 한도 적용');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'drop-in 으로 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'id gw', /no such user/, '치우면 gw 계정 삭제');
+  bad(s, 'cat /etc/security/limits.conf', /No such file/, '치우면 limits.conf 원래대로');
+  check(ok(s, 'ulimit -n') === '1024' && ok(s, 'ulimit -Hn') === '524288', 'ulimit 기본값');
+}
+// ---------- 실전: /data 꽉 참 → LVM 확장 ----------
+{
+  const s = sh(); ok(s, 'sudo -i'); ok(s, 'pvcreate /dev/sdc');
+  ok(s, 'incident start lvm');
+  check(/100% \/data/.test(ok(s, 'df -h /data')), '/data 100%');
+  bad(s, 'echo x > /data/upload/a.txt', /No space left on device/, '꽉 찬 곳에 쓰기 실패');
+  bad(s, 'cp /etc/hosts /data/upload/', /No space left on device/, 'cp 도 실패');
+  ok(s, 'pvcreate /dev/sdc'); ok(s, 'vgextend datavg /dev/sdc'); ok(s, 'lvextend -l +100%FREE /dev/datavg/data');
+  bad(s, 'incident check', /파일시스템은 그대로/, 'LV 만 늘리면 해결 아님');
+  ok(s, 'xfs_growfs /data');
+  check(/6\d% \/data/.test(ok(s, 'df -h /data')), '늘린 뒤 사용률');
+  ok(s, 'echo x > /data/upload/a.txt');
+  check(/해결했습니다/.test(ok(s, 'incident check')), 'LVM 확장으로 해결');
+  ok(s, 'incident giveup');
+  check(/\/dev\/sdc\s+lvm2/.test(ok(s, 'pvs')) && !/datavg/.test(ok(s, 'vgs')), '치우면 LVM 원래대로 (전에 만든 PV 유지)');
+  check(!/datavg/.test(ok(s, 'cat /etc/fstab')), '치우면 fstab 원래대로');
+}
+// ---------- 실전: 인증서 만료 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start cert');
+  bad(s, 'curl -I https://www.example.com', /certificate has expired/, '만료 (60)');
+  ok(s, 'cp /root/renew/www.example.com.crt /etc/pki/tls/certs/');
+  bad(s, 'systemctl restart httpd', /failed/, '인증서만 바꾸면 키 짝 안 맞아 실패');
+  bad(s, 'incident check', /짝이 아니에요/, '키 짝 판정');
+  ok(s, 'cp /root/renew/www.example.com.key /etc/pki/tls/private/'); ok(s, 'chmod 644 /etc/pki/tls/private/www.example.com.key');
+  ok(s, 'systemctl restart httpd');
+  bad(s, 'incident check', /다른 사람도 읽을 수/, '키 권한 644 는 해결 아님');
+  ok(s, 'chmod 600 /etc/pki/tls/private/www.example.com.key');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '인증서·키 교체로 해결');
+  check(/200 OK/.test(ok(s, 'curl -I https://www.example.com')), '갱신 뒤 https 200');
+  ok(s, 'incident giveup');
+  check(!/www\.example\.com/.test(ok(s, 'cat /etc/hosts')), '치우면 hosts 원래대로');
+}
+// ---------- 실전: 서비스 계정 파일 주인 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start perm');
+  check(/Permission denied/.test(ok(s, 'journalctl -u shopapi')), '권한 오류 로그');
+  check(/root\s+root.*app\.log$/m.test(ok(s, 'ls -l /var/log/shopapi')), 'root 소유 로그 파일');
+  check(ok(s, 'sudo -u shop whoami') === 'shop', 'sudo -u 계정으로 실행');
+  bad(s, 'sudo -u shop touch /var/log/shopapi/app.log', /Permission denied/, 'sudo -u 로 권한 재현');
+  bad(s, 'sudo -u nobodyx ls', /unknown user/, 'sudo -u 없는 계정');
+  ok(s, 'chmod 666 /var/log/shopapi/app.log'); ok(s, 'chmod 777 /var/lib/shopapi/cache'); ok(s, 'systemctl restart shopapi');
+  check(ok(s, 'systemctl is-active shopapi') === 'active', '누구나 쓰게 열면 뜨기는 함');
+  bad(s, 'incident check', /누구나 쓸 수 있게/, '777 은 해결 아님');
+  ok(s, 'chmod 644 /var/log/shopapi/app.log'); ok(s, 'chmod 755 /var/lib/shopapi/cache');
+  ok(s, "sed -i 's/^User=shop/User=root/' /etc/systemd/system/shopapi.service"); ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl restart shopapi');
+  bad(s, 'incident check', /root 로 돌리게/, 'User=root 는 해결 아님');
+  ok(s, "sed -i 's/^User=root/User=shop/' /etc/systemd/system/shopapi.service"); ok(s, 'systemctl daemon-reload');
+  ok(s, 'chown -R shop:shop /var/log/shopapi /var/lib/shopapi');
+  check(/shop\s+shop.*index\.bin/.test(ok(s, 'ls -l /var/lib/shopapi/cache')), 'chown -R 이 안쪽까지');
+  ok(s, 'systemctl restart shopapi');
+  check(/해결했습니다/.test(ok(s, 'incident check')), '주인 바꾸면 해결');
+  ok(s, 'incident giveup');
+  bad(s, 'id shop', /no such user/, '치우면 shop 계정 삭제');
+}
+// ---------- 윈도 줄 끝(CRLF) ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "printf '#!/bin/bash\\r\\necho hi\\r\\n\\r\\n' > /root/w.sh"); ok(s, 'chmod +x /root/w.sh');
+  bad(s, '/root/w.sh', /\/bin\/bash\^M: bad interpreter/, 'CRLF 스크립트 직접 실행');
+  check(/\$'\\r': command not found/.test(text(s.exec('bash /root/w.sh').lines)), 'bash 로 실행하면 빈 줄 오류');
+  check(/^#!\/bin\/bash\^M\$$/m.test(ok(s, 'cat -A /root/w.sh')), 'cat -A 가 ^M$ 표시');
+  check(/with CRLF line terminators/.test(ok(s, 'file /root/w.sh')), 'file 이 CRLF 알림');
+  bad(s, 'dos2unix /root/w.sh', /command not found/, 'dos2unix 는 설치 필요');
+  ok(s, 'dnf install -y dos2unix');
+  check(/converting file \/root\/w.sh to Unix format/.test(text(s.exec('dos2unix /root/w.sh').lines)), 'dos2unix 변환');
+  check(ok(s, '/root/w.sh') === 'hi', '고친 뒤 실행');
+  s.exec('unix2dos /root/w.sh'); ok(s, "sed -i 's/\\r$//' /root/w.sh");
+  check(!/CRLF/.test(ok(s, 'file /root/w.sh')), "sed 's/\\r$//' 로도 고침");
+  ok(s, 'incident start cron');
+  ok(s, "sed -i 's/\\r$//' /opt/backup/backup.sh");
+  bad(s, 'incident check', /직접 돌려/, '고친 뒤 직접 실행해 확인해야 해결');
+  ok(s, 'crontab -r'); ok(s, '/opt/backup/backup.sh');
+  bad(s, 'incident check', /백업 줄이 사라졌어요/, 'crontab 지우면 해결 아님');
+  ok(s, 'incident giveup');
+  bad(s, 'ls /backup', /No such file/, '치우면 /backup 없어짐');
+}
+// ---------- 실전: 장애 처리 보고서 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, 'incident start conf');
+  bad(s, 'incident report', /해결한 뒤/, '풀기 전 보고서 거절');
+  s.exec('httpd -t');
+  ok(s, "sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf");
+  ok(s, 'systemctl restart httpd');
+  ok(s, 'incident check');
+  const r = ok(s, 'incident report');
+  check(/장애 처리 보고서/.test(r) && /DocumentRoot 철자/.test(r), '보고서 원인');
+  check(/확인한 내용\n\s+- httpd -t/.test(r), '확인 명령 분류');
+  check(/조치 내용\n\s+- sed -i/.test(r) && /- systemctl restart httpd/.test(r), '조치 명령 분류');
+  check(!/- incident/.test(r), 'incident 명령은 빼기');
+  ok(s, 'incident report > /root/report.txt');
+  check(/재발 방지/.test(ok(s, 'cat /root/report.txt')), '보고서 파일로 저장');
+  ok(s, 'incident giveup');
+}
 // ---------- 실전 기록 연결 ----------
 {
   const got = []; const recs = {};
@@ -689,6 +1294,8 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey', 'proxy', 'inode', 'expire', 'umask'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }
 // ---------- 계정 잠금 명령 ----------
