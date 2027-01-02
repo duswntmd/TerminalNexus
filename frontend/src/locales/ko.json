@@ -4510,7 +4510,10 @@
     "more": "더 자세히 보고 연습하기",
     "see": "함께 보는 문구",
     "same_cat": "{{cat}} 오류 더 보기",
-    "paste_other": "다른 오류 문구 붙여 넣기"
+    "paste_other": "다른 오류 문구 붙여 넣기",
+    "incident_title": "이 오류를 실전으로 풀어 보기",
+    "incident_desc": "장애 대응 실전 모드의 \"{{title}}\" 상황에서 이 오류를 직접 만나고 고칠 수 있습니다. 브라우저 속 Rocky Linux 셸에 장애가 준비되고, 단계 안내 없이 원인을 찾습니다.",
+    "incident_go": "이 장애 받기"
   },
   "incident": {
     "title": "장애 대응 실전 모드",

@@ -17,6 +17,16 @@ const check = (ok, label) => {
 };
 
 // ── 글 형식
+// 오류 → 실전 연결표: 오류 slug 와 상황 제목이 맞는지
+{
+  const { INCIDENT_BY_ERROR } = await import('../src/content/incidentErrors.js');
+  const { INCIDENT_TITLES } = await import('../src/lib/rocky/incident.js');
+  const { ERRORS: ERRS } = await import('../src/content/errors.js');
+  for (const [slug, [k, title]] of Object.entries(INCIDENT_BY_ERROR)) {
+    check(ERRS.some((x) => x.slug === slug), `실전 연결 오류 slug: ${slug}`);
+    check(INCIDENT_TITLES[k] === title, `실전 연결 제목: ${slug} → ${k}`);
+  }
+}
 const slugs = new Set();
 for (const a of ARTICLES) {
   check(/^[a-z0-9-]+$/.test(a.slug), `slug 형식: ${a.slug}`);

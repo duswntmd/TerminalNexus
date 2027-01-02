@@ -9,6 +9,7 @@ import { RULE_GUIDES } from '../src/content/rules.js';
 import { PLAYBOOKS, PLAYBOOK_AREAS } from '../src/content/playbooks.js';
 import { DRILLS, DRILL_AREAS } from '../src/content/drills.js';
 import { INCIDENT_LIST } from '../src/lib/rocky/incident.js';
+import { INCIDENT_BY_ERROR } from '../src/content/incidentErrors.js';
 import { practiceFor } from '../src/pages/learn/relatedPracticeList.js';
 import { PATHS, pathsWith } from '../src/content/paths.js';
 import { COMMANDS, COMMAND_CATS, catLabel } from '../src/content/commands.js';
@@ -274,6 +275,7 @@ ${ERROR_CATS.map(([k, label]) => `<h2>${esc(label)}</h2><ul>${ERRORS.filter((e) 
 <h2>${esc(E.checks)}</h2><ul>${e.checks.map(([cmd, d]) => `<li>${tick(d)}<pre><code>${esc(cmd)}</code></pre></li>`).join('')}</ul>
 <h2>${esc(E.fix)}</h2><ol>${e.fix.map(([d, cmd]) => `<li>${tick(d)}${cmd ? `<pre><code>${esc(cmd)}</code></pre>` : ''}</li>`).join('')}</ol>
 <h2>${esc(E.tip)}</h2><p>${tick(e.tip)}</p>
+${INCIDENT_BY_ERROR[e.slug] ? `<h2>${esc(E.incident_title)}</h2><p>${esc(E.incident_desc.replace('{{title}}', () => INCIDENT_BY_ERROR[e.slug][1]))} ${link('/incident', ko.incident.title)}</p>` : ''}
 <h2>${esc(E.more)}</h2>${links(more)}
 <h2>${esc(E.see)}</h2>${links(e.see.map((s) => [`/errors/${s}`, findError(s).msg]))}</article>`,
       jsonLd: [

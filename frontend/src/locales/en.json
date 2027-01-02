@@ -4516,7 +4516,10 @@
     "more": "Read more and practice",
     "see": "Related messages",
     "same_cat": "More {{cat}} errors",
-    "paste_other": "Paste another error"
+    "paste_other": "Paste another error",
+    "incident_title": "Practice this error as an incident",
+    "incident_desc": "The incident scenario \"{{title}}\" lets you hit this error and fix it yourself in a Rocky Linux shell in your browser, with no step guide.",
+    "incident_go": "Take this incident"
   },
   "incident": {
     "title": "Incident response mode",
