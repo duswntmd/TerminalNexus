@@ -4413,7 +4413,8 @@
     "kind_error": "Error",
     "paths_done": "Finished learning paths",
     "incidents": "Incident mode records",
-    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}"
+    "incident_rec": "Solved {{n}}× · best {{time}} · fewest hints {{hints}} · {{date}}",
+    "incident_exam": "Mock exam (3 incidents in a row)"
   },
   "paths": {
     "title": "Learning paths",

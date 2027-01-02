@@ -218,6 +218,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
   };
 
   /** 해결 여부와 덧붙일 말 */
+  const EXAM_N = 3;
+  // 상황 하나 준비하기 (다른 상황은 치운다). 실패하면 오류 결과
+  const begin = (name) => {
+    Object.keys(SCENARIOS).forEach((k) => stopDemo(k));
+    if (SETUP[name]) SETUP[name].up();
+    else { const r = C[SCENARIOS[name].demo](['start']); if (r.code) return r; }
+    S.incident = { name, start: Date.now(), hints: 0, done: false };
+    return null;
+  };
   const judge = (name) => {
     if (name === 'dns') {
       const q = dns.query('repo.corp.example');
@@ -311,6 +320,18 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rec = (hooks.records && hooks.records()) || {};
       return R(Object.entries(SCENARIOS).map(([k, v]) => { const r = rec[k]; return `${k.padEnd(5)} ${v.title}${r ? `  ✓ ${r.n}번, 최고 ${fmt(r.ms)}·힌트 ${r.hints}` : ''}`; }));
     }
+    if (sub === 'exam') {
+      if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');
+      if (i && !i.done) return E(`이미 받은 장애가 있어요: ${SCENARIOS[i.name].title}. 포기하려면 incident giveup`);
+      const list = Object.keys(SCENARIOS).sort(() => Math.random() - 0.5).slice(0, EXAM_N);
+      const r = begin(list[0]); if (r) return r;
+      S.exam = { list, idx: 0, start: Date.now(), hints: 0 };
+      return R([
+        { t: `장애 대응 모의고사: 장애 ${EXAM_N}개를 이어서 풉니다. 하나를 해결하면 다음 장애가 바로 나오고, 전체 시간과 힌트 수를 기록합니다.`, c: 'dim' },
+        '', `[1/${EXAM_N}]`, ...show(S.incident), '',
+        { t: '고쳤다고 생각하면 incident check · 막히면 incident hint · 그만하려면 incident giveup', c: 'dim' },
+      ]);
+    }
     if (sub === 'start') {
       if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');
       if (i && !i.done) return E(`이미 받은 장애가 있어요: ${SCENARIOS[i.name].title}. 포기하려면 incident giveup`);
@@ -321,10 +342,8 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const pool = fresh.length ? fresh : keys.filter((k) => k !== i?.name);
       const name = a[1] ? a[1] : pool[Math.floor(Math.random() * pool.length)];
       if (!SCENARIOS[name]) return E(`incident: 모르는 상황 '${name}'. incident list 로 보세요`);
-      keys.forEach((k) => stopDemo(k));
-      if (SETUP[name]) SETUP[name].up();
-      else { const r = C[SCENARIOS[name].demo](['start']); if (r.code) return r; }
-      S.incident = { name, start: Date.now(), hints: 0, done: false };
+      S.exam = null;
+      const r = begin(name); if (r) return r;
       return R([
         { t: '장애 대응 실전 모드입니다. 단계 안내 없이 원인을 찾아 고쳐 보세요.', c: 'dim' },
         '',
@@ -334,7 +353,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       ]);
     }
     if (!i) return R([{ t: '받은 장애가 없어요. sudo -i 뒤 incident start 로 시작하세요 (incident list: 상황 목록)', c: 'dim' }]);
-    if (sub === 'status') return R(show(i).concat(i.done ? [{ t: '이미 해결한 장애입니다. 새로 받으려면 incident start', c: 'dim' }] : []));
+    if (sub === 'status') return R((S.exam ? [`모의고사 ${S.exam.idx + 1}/${EXAM_N} · 전체 ${fmt(Date.now() - S.exam.start)}`] : []).concat(show(i)).concat(i.done ? [{ t: '이미 해결한 장애입니다. 새로 받으려면 incident start', c: 'dim' }] : []));
     if (sub === 'hint') {
       if (i.done) return R([{ t: '이미 해결했어요.', c: 'dim' }]);
       const hs = SCENARIOS[i.name].hints;
@@ -349,6 +368,20 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       i.done = true; i.took = Date.now() - i.start;
       let best = false;
       try { best = !!(hooks.onSolved && hooks.onSolved({ name: i.name, ms: i.took, hints: i.hints })); } catch { /* 기록 실패는 무시 */ }
+      const ex = S.exam;
+      if (ex && ex.list[ex.idx] === i.name) {
+        ex.hints += i.hints; ex.idx += 1;
+        const head = [{ t: `해결했습니다 (${ex.idx}/${EXAM_N}): ${SCENARIOS[i.name].title}`, c: 'ok' }, `걸린 시간 ${fmt(i.took)} · 힌트 ${i.hints}개`, j.note];
+        if (ex.idx < EXAM_N) {
+          stopDemo(i.name);
+          const r = begin(ex.list[ex.idx]); if (r) { S.exam = null; return R([...head, '다음 장애를 준비하지 못해 모의고사를 끝냈어요.']); }
+          return R([...head, '', `[${ex.idx + 1}/${EXAM_N}] 다음 장애`, ...show(S.incident)]);
+        }
+        const total = Date.now() - ex.start; S.exam = null;
+        let bestEx = false;
+        try { bestEx = !!(hooks.onSolved && hooks.onSolved({ name: 'exam', ms: total, hints: ex.hints })); } catch { /* 무시 */ }
+        return R([...head, '', { t: `모의고사 끝: ${EXAM_N}개 모두 해결, 전체 ${fmt(total)} · 힌트 ${ex.hints}개${bestEx ? '  (최고 기록)' : ''}`, c: 'ok' }, { t: '다시 도전: incident exam · 연습 상황 치우기: incident giveup', c: 'dim' }]);
+      }
       return R([
         { t: `해결했습니다: ${SCENARIOS[i.name].title}`, c: 'ok' },
         `걸린 시간 ${fmt(i.took)} · 힌트 ${i.hints}개${best ? '  (최고 기록)' : ''}`,
@@ -359,6 +392,7 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
     if (sub === 'giveup' || sub === 'stop') {
       const name = i.name; const was = i.done;
       stopDemo(name); S.incident = null;
+      if (S.exam) { const n = S.exam.idx; S.exam = null; if (!was) return R([`모의고사를 그만뒀어요 (${n}/${EXAM_N} 해결). 이번 장애 풀이: ${SCENARIOS[name].title}`, ...SCENARIOS[name].hints.map((h, k) => `  ${k + 1}. ${h}`)]); }
       if (was) return R([{ t: '연습 상황을 치웠어요.', c: 'dim' }]);
       return R([
         `풀이: ${SCENARIOS[name].title}`,
@@ -366,6 +400,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh] | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh] | exam | status | hint | check | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

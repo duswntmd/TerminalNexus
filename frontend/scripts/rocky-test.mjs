@@ -2,6 +2,7 @@
 // 실행: node scripts/rocky-test.mjs
 import process from 'node:process';
 import { createRockyShell } from '../src/lib/rocky/shell.js';
+import { INCIDENT_TITLES } from '../src/lib/rocky/incident.js';
 import { DRILLS, DRILL_AREAS, matches, maskCmd, firstDiff } from '../src/content/drills.js';
 import { ARTICLES } from '../src/content/articles.js';
 import { PLAYBOOKS } from '../src/content/playbooks.js';
@@ -782,6 +783,51 @@ for (const d of DRILLS) {
   check(/remove-service=ssh/.test(ok(s, 'incident check')), 'SSH 포트 해결');
   ok(s, 'incident giveup');
   check(/:22 /.test(ok(s, 'ss -tlnp')) && /#Port 22/.test(ok(s, 'cat /etc/ssh/sshd_config')), '치우면 22 로');
+}
+// ---------- 실전: 모든 상황 풀이와 모의고사 ----------
+{
+  const SOLVE = {
+    dns: ['nmcli con mod ens18 ipv4.dns 192.0.2.53 ipv4.dns-search corp.example', 'nmcli con up ens18'],
+    disk: ['systemctl restart orderapi'],
+    net: ['firewall-cmd --permanent --add-port=8080/tcp', 'firewall-cmd --reload', "sed -i 's/^listen.address=127.0.0.1/listen.address=0.0.0.0/' /etc/webapp/app.conf", 'systemctl restart webapp'],
+    ntp: ["sed -i 's/^pool /#pool /' /etc/chrony.conf", "echo 'server 192.0.2.10 iburst' >> /etc/chrony.conf", 'systemctl restart chronyd'],
+    slow: ['kill 4821'],
+    web: ['semanage fcontext -a -t httpd_sys_content_t "/data/www(/.*)?"', 'restorecon -Rv /data/www'],
+    lock: ['faillock --user deploy --reset', 'passwd -u deploy'],
+    fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
+    conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
+    ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+  };
+  const keyOf = (out) => Object.keys(INCIDENT_TITLES).find((k) => out.includes(`■ ${INCIDENT_TITLES[k]}`));
+  check(Object.keys(SOLVE).length === Object.keys(INCIDENT_TITLES).length, '풀이표가 상황 수와 같음');
+  // 한 셸에서 모든 상황을 차례로 풀어도 앞 상황이 뒤 상황을 망치지 않음
+  const s = sh(); ok(s, 'sudo -i');
+  for (const k of Object.keys(SOLVE)) {
+    ok(s, `incident start ${k}`);
+    bad(s, 'incident check', /아직 해결되지 않았어요/, `${k}: 처음에는 미해결`);
+    SOLVE[k].forEach((c) => s.exec(c));
+    check(/해결했습니다/.test(text(s.exec('incident check').lines)), `${k}: 풀이대로 하면 해결`);
+  }
+  ok(s, 'incident giveup');
+  // 모의고사
+  const got = [];
+  const x = createRockyShell({ user: 'tester', hooks: { onSolved: (e) => { got.push(e); return false; }, records: () => ({}) } });
+  ok(x, 'sudo -i');
+  let out = ok(x, 'incident exam');
+  check(/\[1\/3\]/.test(out), '모의고사 시작');
+  const seen = [];
+  for (let n = 0; n < 3; n++) {
+    const k = keyOf(out); seen.push(k);
+    if (n === 0) ok(x, 'incident hint');
+    SOLVE[k].forEach((c) => x.exec(c));
+    out = text(x.exec('incident check').lines);
+    check(new RegExp(`해결했습니다 \\(${n + 1}/3\\)`).test(out), `모의고사 ${n + 1}번째 해결`);
+  }
+  check(new Set(seen).size === 3, '서로 다른 상황 3개');
+  check(/모의고사 끝: 3개 모두 해결.*힌트 1개/.test(out), '모의고사 결과');
+  check(got.length === 4 && got[3].name === 'exam' && got[3].hints === 1, '모의고사 기록');
+  ok(x, 'incident exam');
+  check(/모의고사를 그만뒀어요 \(0\/3/.test(ok(x, 'incident giveup')), '모의고사 포기');
 }
 // ---------- 실전 기록 연결 ----------
 {

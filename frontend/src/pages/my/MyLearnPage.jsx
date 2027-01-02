@@ -21,6 +21,7 @@ const snapshot = () => ({
   playbooks: PLAYBOOKS.map((p) => ({ p, done: read(`tn.playbook.${p.slug}`, []).length, plan: !!localStorage.getItem(`tn.playbook.plan.${p.slug}`) }))
     .filter((x) => x.done > 0 || x.plan),
   incidents: Object.entries(readIncidentRecords()).filter(([k]) => INCIDENT_TITLES[k]).map(([k, r]) => ({ k, r })),
+  exam: readIncidentRecords().exam || null,
   paths: PATHS.filter((p) => pathDoneMap()[p.slug]).map((p) => ({ p, at: pathDoneMap()[p.slug] })),
   drills: DRILLS.map((d) => ({ d, prog: read(`tn.drill.${d.slug}`, {}) })).filter((x) => Object.keys(x.prog).length > 0),
 });
@@ -44,7 +45,7 @@ const MyLearnPage = () => {
     try { setSyncState((await pullAndMerge(user?.username)) ? 'ok' : 'fail'); } catch { setSyncState('fail'); }
   };
   const synced = lastSynced();
-  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length && !snap.paths.length && !snap.incidents.length;
+  const empty = !snap.bookmarks.length && !snap.playbooks.length && !snap.drills.length && !snap.paths.length && !snap.incidents.length && !snap.exam;
 
   return (
     <div className="my-page">
@@ -80,10 +81,11 @@ const MyLearnPage = () => {
         </div>
       )}
 
-      {snap.incidents.length > 0 && (
+      {(snap.incidents.length > 0 || snap.exam) && (
         <section className="my-sec">
           <h2>{t('my.incidents')} <span>{snap.incidents.length}/{Object.keys(INCIDENT_TITLES).length}</span></h2>
           <ul className="my-paths">
+            {snap.exam && <li key="exam"><b>{t('my.incident_exam')}</b><span>{t('my.incident_rec', { n: snap.exam.n, time: fmt(snap.exam.ms), hints: snap.exam.hints, date: snap.exam.at })}</span></li>}
             {snap.incidents.map(({ k, r }) => <li key={k}><b>{INCIDENT_TITLES[k]}</b><span>{t('my.incident_rec', { n: r.n, time: fmt(r.ms), hints: r.hints, date: r.at })}</span></li>)}
           </ul>
           <p className="my-more"><Link to={`/play/linux?cmd=${encodeURIComponent('sudo -i; incident start')}`}>{t('drill.incident_go')} →</Link></p>
