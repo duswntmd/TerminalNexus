@@ -36,6 +36,30 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
     },
+    nofile: {
+      up: () => {
+        const f = (content, mode, owner = 'root') => ({ type: 'file', content, mode, owner, mtime: now() });
+        addUser({ name: 'gw', uid: 986, gid: 986, home: '/opt/gateway', shell: '/sbin/nologin', groups: ['gw'] });
+        mkdirp(['opt', 'gateway', 'bin']).children.gateway = f('#!/bin/bash\n# API 게이트웨이 (연습용)\nexec java -jar /opt/gateway/gateway.jar', '755');
+        const sec = mkdirp(['etc', 'security']);
+        S.incidentLimits = sec.children['limits.conf'] ? sec.children['limits.conf'].content : null;
+        sec.children['limits.conf'] = f(`${S.incidentLimits ?? '# /etc/security/limits.conf\n#<domain>      <type>  <item>         <value>\n'}\n# 게이트웨이 Too many open files 대응 (어제 추가)\ngw              soft    nofile          65535\ngw              hard    nofile          65535\n`, '644');
+        const unit = ['[Unit]', 'Description=API Gateway', 'After=network.target', '', '[Service]', 'User=gw', 'ExecStart=/opt/gateway/bin/gateway', 'Restart=on-failure', '', '[Install]', 'WantedBy=multi-user.target', ''].join('\n');
+        mkdirp(['etc', 'systemd', 'system']).children['gateway.service'] = f(unit, '644');
+        S.services.gateway = { active: false, enabled: true, custom: true, pkg: 'systemd', src: unit, desc: 'API Gateway', exec: '/opt/gateway/bin/gateway', user: 'gw', nofile: null, needNofile: 65535, failCode: '1/FAILURE', failed: true };
+        ['12:01:13', '12:02:40', '12:03:05'].forEach((t) => log('gateway[5120]', `${t} WARN  accept4 failed: java.io.IOException: Too many open files`));
+        log('gateway[5120]', 'Exception in thread "main" java.io.IOException: Too many open files');
+        log('systemd[1]', 'gateway.service: Main process exited, code=exited, status=1/FAILURE');
+        log('systemd[1]', "gateway.service: Failed with result 'exit-code'.");
+      },
+      down: () => {
+        delete S.services.gateway;
+        [['/opt', 'gateway'], ['/etc/systemd/system', 'gateway.service'], ['/etc/systemd/system', 'gateway.service.d']].forEach(([p, k]) => { const n = getNode(p); if (n?.children?.[k]) delete n.children[k]; });
+        const sec = getNode('/etc/security'); if (sec) { if (S.incidentLimits != null) sec.children['limits.conf'].content = S.incidentLimits; else delete sec.children['limits.conf']; }
+        delete S.incidentLimits;
+        delUser('gw');
+      },
+    },
     lvm: {
       up: () => {
         // 빈 디스크 sdb·sdc 가 필요하다. 다른 연습으로 써 버렸을 수 있어 LVM·마운트·fstab 을 통째로 저장했다가 되돌린다.
@@ -269,6 +293,19 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'nofile') {
+      const s = S.services.gateway;
+      if (!s) return { ok: false, why: 'gateway 서비스가 사라졌어요.' };
+      if (s.user !== 'gw') return { ok: false, why: 'gateway 를 root 로 돌리게 바꿨어요. 한도 문제는 계정이 아니라 LimitNOFILE 로 풉니다.' };
+      const dir = getNode('/etc/systemd/system/gateway.service.d');
+      const onDisk = [getNode('/etc/systemd/system/gateway.service')?.content || '', ...Object.values(dir?.children || {}).map((x) => x.content || '')].join('\n');
+      const want = ((onDisk.match(/^\s*LimitNOFILE\s*=\s*(\d+)/gm) || []).pop() || '').replace(/\D+/, '');
+      if (!want || +want < 65535) return { ok: false, why: 'unit 이나 drop-in 에 LimitNOFILE=65535 가 없어요. limits.conf 는 서비스에 적용되지 않습니다.' };
+      if (+(s.nofile || 0) < 65535) return { ok: false, why: '파일에는 적었지만 systemd 가 아직 모릅니다. systemctl daemon-reload 를 하세요.' };
+      if (!s.active) return { ok: false, why: '한도는 바뀌었지만 gateway 가 아직 멈춰 있어요. systemctl restart gateway' };
+      const viaDrop = Object.values(dir?.children || {}).some((x) => /LimitNOFILE/.test(x.content || ''));
+      return { ok: true, note: `${viaDrop ? '' : '원본 unit 을 직접 고쳤네요. 패키지가 설치한 unit(/usr/lib/systemd/system)은 업데이트 때 덮어써지니, 바꿀 때는 drop-in(systemctl edit)을 쓰는 습관을 들이세요. '}limits.conf 는 ssh 로 로그인한 세션(ulimit -n)에만 먹습니다. 서비스가 실제로 받은 한도는 systemctl show -p LimitNOFILE,LimitNOFILESoft 로 확인하세요.` };
+    }
     if (name === 'lvm') {
       const lv = S.lvm?.vgs?.datavg?.lvs?.data;
       if (!lv) return { ok: false, why: 'datavg 의 data LV 가 없어졌어요. 자료가 있는 볼륨은 지우면 안 됩니다.' };
@@ -464,6 +501,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|nofile|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

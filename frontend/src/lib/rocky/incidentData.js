@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  nofile: {
+    title: '접속이 몰리면 게이트웨이가 죽음',
+    level: 3,
+    ticket: [
+      '[장애 접수] 개발팀',
+      '"점심시간처럼 접속이 몰릴 때마다 API 게이트웨이가 죽어요. 로그에 Too many open files 가 있어서 어제 /etc/security/limits.conf 에 nofile 을 65535 로 올렸는데 오늘도 똑같이 죽었습니다."',
+      '대상 서버: 지금 접속한 서버 (gateway 서비스, 실행 계정 gw)',
+    ],
+    hints: [
+      'journalctl -u gateway -n 20 으로 오류를 보고, 서비스가 실제로 받은 한도를 봅니다: systemctl show gateway -p LimitNOFILE,LimitNOFILESoft (앱이 보통 부딪히는 건 soft 값 1024)',
+      'limits.conf 는 로그인(PAM) 세션에만 적용되고 systemd 서비스에는 먹지 않습니다. 서비스 한도는 unit 의 LimitNOFILE 로 정하고, 원본 unit 대신 drop-in(systemctl edit)으로 덧붙입니다',
+      "mkdir -p /etc/systemd/system/gateway.service.d, printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/gateway.service.d/override.conf, systemctl daemon-reload, systemctl restart gateway, 그리고 systemctl show gateway -p LimitNOFILE",
+    ],
+    drill: 'systemd-unit-create',
+    report: { cause: 'gateway 서비스의 열린 파일 한도가 systemd 기본값(soft 1024)이라 접속이 몰리면 Too many open files 로 종료. limits.conf 변경은 systemd 서비스에 적용되지 않아 효과 없었음', prevent: 'drop-in(override.conf)으로 LimitNOFILE=65535 적용, 서비스 한도 변경은 systemctl show 로 확인하는 절차 추가, 열린 파일 수 모니터링' },
+  },
   lvm: {
     title: '/data 가 꽉 차서 파일이 안 올라감',
     level: 2,

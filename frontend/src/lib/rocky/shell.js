@@ -953,15 +953,19 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     return kv;
   };
   // 유닛 파일을 읽어 서비스로 올린다. 이미 올라가 있고 파일이 바뀌었으면 'stale' 을 돌려준다 (daemon-reload 전까지 옛 내용 유지)
+  // drop-in: /etc/systemd/system/<이름>.service.d/*.conf 를 이름순으로 본 unit 뒤에 덧붙인다 (뒤에 온 값이 이긴다)
+  const dropIns = (n) => { const d = getNode([...UNIT_DIR, `${n}.service.d`]); return d && d.type === 'dir' ? Object.keys(d.children).filter((k) => k.endsWith('.conf')).sort() : []; };
+  const dropText = (n) => dropIns(n).map((k) => getNode([...UNIT_DIR, `${n}.service.d`, k]).content || '').join('\n');
   function loadCustom(n, force = false) {
     const f = getNode([...UNIT_DIR, `${n}.service`]);
     const prev = S.services[n];
     if (!f || f.type !== 'file') { if (prev && prev.custom && force) delete S.services[n]; return null; }
     if (prev && !prev.custom) return null;
-    if (prev && prev.src === f.content) return 'ok';
+    const full = dropIns(n).length ? `${f.content}\n${dropText(n)}` : f.content;
+    if (prev && prev.src === full) return 'ok';
     if (prev && !force) return 'stale';
-    const kv = parseUnit(f.content);
-    S.services[n] = { active: false, enabled: false, ...prev, custom: true, pkg: 'systemd', src: f.content, desc: kv['Unit.Description'] || `${n}.service`, exec: kv['Service.ExecStart'] || '', user: kv['Service.User'] || 'root', hasInstall: !!kv['Install.WantedBy'], failCode: prev?.failCode || null };
+    const kv = parseUnit(full);
+    S.services[n] = { active: false, enabled: false, ...prev, custom: true, pkg: 'systemd', src: full, nofile: kv['Service.LimitNOFILE'] || null, desc: kv['Unit.Description'] || `${n}.service`, exec: kv['Service.ExecStart'] || '', user: kv['Service.User'] || 'root', hasInstall: !!kv['Install.WantedBy'], failCode: prev?.failCode || null };
     return 'ok';
   }
   // 직접 만든 서비스 시작: 실제 systemd 처럼 Type=simple 은 시작 명령이 성공으로 끝나고, 실패는 status 에서 보인다
@@ -984,6 +988,8 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     // 앱이 쓰는 파일·폴더(s.writes)를 서비스 계정이 쓸 수 있어야 뜬다
     const denied = (s.writes || []).find((p) => { const nd = getNode(resolve(p)); return nd && !writableAs(nd, s.user); });
     if (denied) { fail('1/FAILURE', `Exception in thread "main" java.io.FileNotFoundException: ${denied} (Permission denied)`); return null; }
+    // 파일을 많이 여는 앱(s.needNofile): 서비스 한도(LimitNOFILE, 기본 soft 1024)가 모자라면 곧 죽는다
+    if (s.needNofile && +(s.nofile || 1024) < s.needNofile) { fail('1/FAILURE', 'java.io.IOException: Too many open files (accept4 failed)'); return null; }
     s.active = true; s.failCode = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000);
     return null;
   }
@@ -1005,6 +1011,16 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
       return R();
     }
     if (['poweroff', 'reboot'].includes(sub)) return C[sub]([]);
+    if (sub === 'edit') return E([`(체험판에는 편집기 화면이 없습니다. systemctl edit 이 하는 일을 직접 하세요)`, `mkdir -p /etc/systemd/system/${svcName(units[0] || 'NAME')}.service.d`, `printf '[Service]\\nLimitNOFILE=65535\\n' > /etc/systemd/system/${svcName(units[0] || 'NAME')}.service.d/override.conf`, 'systemctl daemon-reload'], 1);
+    if (sub === 'show') {
+      const pv = []; const names = [];
+      for (let i = 1; i < a.length; i++) { const x = a[i]; if (x === '-p' || x === '--property') pv.push(...(a[++i] || '').split(',')); else if (x.startsWith('--property=')) pv.push(...x.slice(11).split(',')); else if (x.startsWith('-p') && x.length > 2) pv.push(...x.slice(2).split(',')); else if (!x.startsWith('-')) names.push(x); }
+      const n = svcName(names[0] || ''); if (n) loadCustom(n); const s = S.services[n];
+      if (!s) return R(pv.length ? pv.map((p) => `${p}=`) : ['LoadState=not-found']);
+      const all = { Id: `${n}.service`, Description: s.desc || n, LoadState: 'loaded', ActiveState: s.active ? 'active' : s.failCode ? 'failed' : 'inactive', SubState: s.active ? 'running' : s.failCode ? 'failed' : 'dead', MainPID: s.active ? String(s.pid || 0) : '0', User: s.user || '', UnitFileState: s.enabled ? 'enabled' : 'disabled', FragmentPath: s.custom ? `/etc/systemd/system/${n}.service` : `/usr/lib/systemd/system/${n}.service`, DropInPaths: dropIns(n).map((k) => `/etc/systemd/system/${n}.service.d/${k}`).join(' '), LimitNOFILE: s.nofile || '524288', LimitNOFILESoft: s.nofile || '1024', Restart: 'no' };
+      const keys = pv.length ? pv : Object.keys(all);
+      return R(keys.map((k) => (a.includes('--value') ? (all[k] ?? '') : `${k}=${all[k] ?? ''}`)));
+    }
     if (!units.length) return E(`Too few arguments.`);
     const out = []; const err = []; let code = 0;
     for (const raw of units) {
@@ -1017,6 +1033,7 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
         const unitPath = s.custom ? `/etc/systemd/system/${n}.service` : `/usr/lib/systemd/system/${n}.service`;
         out.push([{ t: s.active ? '● ' : s.failCode ? '× ' : '○ ', c: s.active ? 'ok' : s.failCode ? 'err-status' : 'dim' }, { t: `${n}.service - ${s.desc}` }],
           `     Loaded: loaded (${unitPath}; ${s.enabled ? 'enabled' : 'disabled'}; preset: ${INITIAL_SERVICES[n]?.enabled ? 'enabled' : 'disabled'})`,
+          ...(dropIns(n).length ? [`    Drop-In: /etc/systemd/system/${n}.service.d`, ...dropIns(n).map((k, i, arr) => `             ${i === arr.length - 1 ? '└─' : '├─'}${k}`)] : []),
           s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ` (Result: ${s.failResult || 'exit-code'})` }] : `     Active: inactive (dead)`);
         if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec || (n === 'httpd' ? '/usr/sbin/httpd $OPTIONS -DFOREGROUND' : `/usr/sbin/${n}`)} (${s.failResult === 'oom-kill' ? 'code=killed, signal=KILL' : `code=exited, status=${s.failCode}`})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
@@ -1316,6 +1333,14 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     const frame = cur(); const prev = frame.user; frame.user = as;
     const args = rest.filter((x) => x !== '-E');
     try { return runSimple(args.map((v) => ({ t: 'w', v, g: false })), stdin, 1); } finally { frame.user = prev; }
+  };
+  // ulimit: 로그인 셸의 한도. limits.conf 의 nofile 은 로그인 세션(PAM)에만 먹고 systemd 서비스에는 안 먹는다
+  C.ulimit = (a) => {
+    const lim = (getNode(['etc', 'security', 'limits.conf'])?.content || '').split('\n').map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 4 && !c[0].startsWith('#') && c[2] === 'nofile' && (c[0] === '*' || c[0] === cur().user));
+    const v = (kind, def) => { const r = lim.filter((c) => c[1] === kind || c[1] === '-').pop(); return r ? r[3] : def; };
+    if (a.includes('-a')) return R(['core file size              (blocks, -c) 0', 'file size                   (blocks, -f) unlimited', `open files                          (-n) ${v('soft', '1024')}`, 'max user processes                  (-u) 15015', 'stack size                  (kbytes, -s) 8192']);
+    if (a.some((x) => /^-\w*n/.test(x))) return R([a.some((x) => /^-\w*H/.test(x)) ? v('hard', '524288') : v('soft', '1024')]);
+    return R(['unlimited']);
   };
   C.exit = C.logout = () => { if (S.stack.length > 1) { S.stack.pop(); return R(['logout']); } return R(['logout'], 0, { exit: true }); };
 
