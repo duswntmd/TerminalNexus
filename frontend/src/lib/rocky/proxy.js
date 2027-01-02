@@ -59,8 +59,9 @@ export function installProxy({ S, C, R, E, getNode: getParts, mkdirp, isRoot, in
     if (a.includes('-t') || a.includes('-T')) {
       if (bad) return E([bad, 'nginx: configuration file /etc/nginx/nginx.conf test failed'], 1);
       const ok = ['nginx: the configuration file /etc/nginx/nginx.conf syntax is ok', 'nginx: configuration file /etc/nginx/nginx.conf test is successful'];
-      if (a.includes('-T')) return { out: confFiles().flatMap(([p, t]) => [`# configuration file ${p}:`, ...t.replace(/\n$/, '').split('\n'), '']), err: ok, code: 0 };
-      return E(ok, 0);
+      // 실제 nginx 는 이 두 줄을 stderr 로 내지만, 연습 화면에서 실패처럼 보이지 않게 stdout 으로 낸다
+      if (a.includes('-T')) return R([...ok, ...confFiles().flatMap(([p, t]) => [`# configuration file ${p}:`, ...t.replace(/\n$/, '').split('\n'), ''])]);
+      return R(ok);
     }
     const si = a.indexOf('-s');
     if (si >= 0) {

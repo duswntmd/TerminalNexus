@@ -960,6 +960,19 @@ for (const d of DRILLS) {
   check(/--> off/.test(ok(s, 'getsebool httpd_can_network_connect')), '치우면 boolean 원래대로');
   bad(s, 'ls /etc/nginx/conf.d/shop.conf', /No such file/, '치우면 shop.conf 삭제');
 }
+// ---------- 직접 만든 서비스의 포트 감지·충돌 ----------
+{
+  const s = sh(); ok(s, 'sudo -i');
+  ok(s, "mkdir -p /opt/p1 && printf '#!/bin/bash\\nexec java -jar app.jar --server.port=9191\\n' > /opt/p1/run.sh && chmod 755 /opt/p1/run.sh");
+  ok(s, "printf '[Service]\\nExecStart=/opt/p1/run.sh\\n' > /etc/systemd/system/p1.service && printf '[Service]\\nExecStart=/opt/p1/run.sh\\n' > /etc/systemd/system/p2.service");
+  ok(s, 'systemctl daemon-reload'); ok(s, 'systemctl start p1');
+  check(/\*:9191 .*p1/.test(ok(s, 'ss -tlnp')), '스크립트의 --server.port 로 포트 감지');
+  check(/Hello from p1/.test(ok(s, 'curl -s localhost:9191')), '직접 만든 서비스에 curl 하면 기본 응답');
+  check(/200 OK/.test(ok(s, 'curl -sI localhost:9191')), 'HEAD 는 헤더만');
+  ok(s, 'systemctl start p2');
+  check(/failed/.test(s.exec('systemctl is-active p2').lines.map(String).join(' ')) && /Address already in use/.test(s.exec('systemctl status p2').lines.map((l) => (typeof l === 'string' ? l : l.t || '')).join('\n')), '같은 포트 두 번째 서비스는 Address already in use');
+  ok(s, 'systemctl stop p1'); ok(s, 'rm -rf /opt/p1 /etc/systemd/system/p1.service /etc/systemd/system/p2.service'); ok(s, 'systemctl daemon-reload');
+}
 // ---------- ssh 키 로그인 (같은 서버) 과 실전 sshkey ----------
 {
   const s = sh();

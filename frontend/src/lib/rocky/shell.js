@@ -998,6 +998,14 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (denied) { fail('1/FAILURE', `Exception in thread "main" java.io.FileNotFoundException: ${denied} (Permission denied)`); return null; }
     // 파일을 많이 여는 앱(s.needNofile): 서비스 한도(LimitNOFILE, 기본 soft 1024)가 모자라면 곧 죽는다
     if (s.needNofile && +(s.nofile || 1024) < s.needNofile) { fail('1/FAILURE', 'java.io.IOException: Too many open files (accept4 failed)'); return null; }
+    // 듣는 포트: ExecStart 인자나 스크립트 안의 --server.port=8080, --port 3000, -p 9000, http.server 8000, PORT=5000
+    if (!s.fixedPort) {
+      const src = `${s.exec}\n${node.content || ''}`;
+      const m = src.match(/--server\.port[= ](\d{2,5})|--port[= ](\d{2,5})|\s-p\s+(\d{2,5})\b|http\.server\s+(\d{2,5})|\bPORT=(\d{2,5})/);
+      s.port = m ? +(m.slice(1).find(Boolean)) : undefined;
+    }
+    const taken = s.port && Object.entries(S.services).find(([k, o]) => k !== n && o.active && o.port === s.port);
+    if (taken) { fail('1/FAILURE', `java.net.BindException: Address already in use (port ${s.port}, ${taken[0]} 가 쓰는 중)`); return null; }
     s.active = true; s.failCode = null; s.since = Date.now(); s.pid = 2000 + Math.floor(Math.random() * 3000);
     return null;
   }
@@ -1058,6 +1066,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
           s.active ? [{ t: '     Active: ' }, { t: 'active (running)', c: 'ok' }, { t: ` since ${sinceStr(s)}` }] : s.failCode ? [{ t: '     Active: ' }, { t: 'failed', c: 'err-status' }, { t: ` (Result: ${s.failResult || 'exit-code'})` }] : `     Active: inactive (dead)`);
         if (s.failCode) out.push(`    Process: ${3000 + (s.src || '').length % 900} ExecStart=${s.exec || (n === 'httpd' ? '/usr/sbin/httpd $OPTIONS -DFOREGROUND' : `/usr/sbin/${n}`)} (${s.failResult === 'oom-kill' ? 'code=killed, signal=KILL' : `code=exited, status=${s.failCode}`})`);
         if (s.active) out.push(`   Main PID: ${s.pid} (${n === 'httpd' ? 'httpd' : n})`, '      Tasks: 1 (limit: 23116)', `     Memory: ${(s.pid % 9) + 1}.${s.pid % 10}M`, `     CGroup: /system.slice/${n}.service`, `             └─${s.pid} ${(procs().find((x) => x[0] === s.pid) || [])[2] || n}`);
+        // 실제 status 처럼 그 유닛의 최근 로그 몇 줄 (원인이 여기 바로 보임)
+        const recent = S.journal.filter((l) => l.includes(` ${n}[`) || l.includes(`${n}.service`) || (s.desc && l.includes(s.desc))).slice(-5);
+        if (recent.length) out.push('', ...recent);
         if (!s.active) code = 3;
         continue;
       }
@@ -1252,7 +1263,10 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
     if (m[1] === '192.168.10.50' && !S.fw.services.includes('http') && !S.fw.ports.includes(`${port}/tcp`) && port === 80) { /* 같은 호스트에서는 방화벽 영향 없음 */ }
     let body;
     if (svc[0] === 'httpd') { const idx = getNode(['var', 'www', 'html', 'index.html']); body = idx ? idx.content : '<!doctype html>\n<html><head><title>HTTP Server Test Page powered by: Rocky Linux</title></head>\n<body><h1>HTTP Server <strong>Test Page</strong></h1>\n<p>This page is used to test the proper operation of an HTTP server after it has been installed on a Rocky Linux system.</p></body></html>'; }
-    else if (svc[1].body) return R(svc[1].body.split('\n'));
+    else if (svc[1].body || svc[1].custom) {
+      const b = svc[1].body || `Hello from ${svc[0]} (port ${port})`;
+      return head ? R(['HTTP/1.1 200 OK', `Date: ${new Date().toUTCString()}`, `Content-Type: ${b.startsWith('{') ? 'application/json' : 'text/plain'}`, `Content-Length: ${b.length + 1}`]) : R(b.split('\n'));
+    }
     else if (svc[0] === 'nginx') body = (getNode(['usr', 'share', 'nginx', 'html', 'index.html']) || { content: '<h1>Welcome to nginx!</h1>' }).content;
     else return E(`curl: (52) Empty reply from server`, 52);
     const server = svc[0] === 'httpd' ? 'Apache/2.4.62 (Rocky Linux)' : 'nginx/1.20.1';
