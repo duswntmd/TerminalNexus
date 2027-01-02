@@ -381,11 +381,13 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
     if (sub === 'exam') {
       if (!isRoot()) return E('incident: root 로 실행하세요 (sudo -i)');
       if (i && !i.done) return E(`이미 받은 장애가 있어요: ${SCENARIOS[i.name].title}. 포기하려면 incident giveup`);
-      const list = Object.keys(SCENARIOS).sort(() => Math.random() - 0.5).slice(0, EXAM_N);
+      // 입문·중급·고급에서 하나씩, 쉬운 것부터
+      const pick = (lv) => { const ks = Object.keys(SCENARIOS).filter((k) => SCENARIOS[k].level === lv); return ks[Math.floor(Math.random() * ks.length)]; };
+      const list = [1, 2, 3].map(pick).filter(Boolean).slice(0, EXAM_N);
       const r = begin(list[0]); if (r) return r;
       S.exam = { list, idx: 0, start: Date.now(), hints: 0 };
       return R([
-        { t: `장애 대응 모의고사: 장애 ${EXAM_N}개를 이어서 풉니다. 하나를 해결하면 다음 장애가 바로 나오고, 전체 시간과 힌트 수를 기록합니다.`, c: 'dim' },
+        { t: `장애 대응 모의고사: 장애 ${EXAM_N}개(입문·중급·고급 하나씩)를 이어서 풉니다. 하나를 해결하면 다음 장애가 바로 나오고, 전체 시간과 힌트 수를 기록합니다.`, c: 'dim' },
         '', `[1/${EXAM_N}]`, ...show(S.incident), '',
         { t: '고쳤다고 생각하면 incident check · 막히면 incident hint · 그만하려면 incident giveup', c: 'dim' },
       ]);

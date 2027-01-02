@@ -3,6 +3,7 @@
 import process from 'node:process';
 import { createRockyShell } from '../src/lib/rocky/shell.js';
 import { INCIDENT_TITLES } from '../src/lib/rocky/incident.js';
+import { SCENARIOS } from '../src/lib/rocky/incidentData.js';
 import { DRILLS, DRILL_AREAS, matches, maskCmd, firstDiff } from '../src/content/drills.js';
 import { ARTICLES } from '../src/content/articles.js';
 import { PLAYBOOKS } from '../src/content/playbooks.js';
@@ -829,6 +830,7 @@ for (const d of DRILLS) {
     check(new RegExp(`해결했습니다 \\(${n + 1}/3\\)`).test(out), `모의고사 ${n + 1}번째 해결`);
   }
   check(new Set(seen).size === 3, '서로 다른 상황 3개');
+  check(seen.map((k) => SCENARIOS[k].level).join() === '1,2,3', '모의고사는 입문·중급·고급 순서');
   check(/모의고사 끝: 3개 모두 해결.*힌트 1개/.test(out), '모의고사 결과');
   check(got.length === 4 && got[3].name === 'exam' && got[3].hints === 1, '모의고사 기록');
   ok(x, 'incident exam');

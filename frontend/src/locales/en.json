@@ -4388,7 +4388,7 @@
     "incident_desc": "Take one incident with no step guide and find the cause yourself. 15 scenarios: DNS, full disk, LVM extend, firewall and bind address, clock drift on a closed network, slow server, SELinux 403, locked account, fstab, config typo, SSH port change, an expired SSL certificate, service account file ownership, a failing cron backup, and out-of-memory. Up to 3 hints; the shell checks the real state. The mock exam runs 3 in a row.",
     "incident_go": "Start incident mode",
     "incident_solved": "{{n}}/{{total}} solved",
-    "incident_exam": "Mock exam (3 in a row)",
+    "incident_exam": "Mock exam (easy, mid, hard)",
     "incident_all": "All scenarios and records"
   },
   "toc": {
@@ -4530,7 +4530,7 @@
     "how_2": "Stuck? incident hint shows one hint at a time (up to 3). incident giveup shows the solution.",
     "how_3": "Think it is fixed? incident check. Time and hints are saved in this browser (and your account when signed in). After solving, incident report drafts an incident report (symptom, cause, checks, actions, prevention).",
     "random": "Random (unsolved first)",
-    "exam": "Mock exam (3 in a row)",
+    "exam": "Mock exam (easy, mid, hard)",
     "progress": "{{n}}/{{total}} solved",
     "exam_rec": "Best mock exam {{time}} · {{hints}} hints · finished {{n}}×",
     "solved": "solved",
