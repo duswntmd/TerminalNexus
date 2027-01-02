@@ -166,6 +166,22 @@ export const SCENARIOS = {
     drill: 'ssh-port-change',
     report: { cause: "SSH 포트를 2222 로 바꾸면서 SELinux 포트 표시와 방화벽을 맞추지 않아 sshd 가 시작되지 못함", prevent: "포트 변경 절차: semanage port → 방화벽 영구 허용 → sshd -t → 재시작 → 새 창으로 접속 확인 → 22 닫기" },
   },
+  sshkey: {
+    title: '배포 계정 키 로그인이 갑자기 안 됨',
+    level: 2,
+    ticket: [
+      '[장애 접수] 개발팀',
+      '"배포 서버가 deploy 계정으로 키 로그인해서 배포하는데 어제부터 Permission denied (publickey) 로 실패해요. 키는 안 바꿨습니다. 어제 누가 root 로 /home/deploy 권한을 정리했다는 말이 있어요. 배포 서버 키 사본은 /root/deploy_key 에 있습니다."',
+      '대상 서버: 지금 접속한 서버 (계정 deploy)',
+    ],
+    hints: [
+      '같은 키로 재현합니다: ssh -i /root/deploy_key -o BatchMode=yes deploy@localhost id. 클라이언트 쪽 메시지는 이유를 안 알려 주니 서버 로그를 봅니다: tail /var/log/secure',
+      'Authentication refused: bad ownership or modes 는 sshd 가 홈·~/.ssh·authorized_keys 중 하나를 남이 고칠 수 있다고 보고 키를 거절한 것입니다. ls -ld /home/deploy /home/deploy/.ssh 와 ls -l /home/deploy/.ssh',
+      'chown -R deploy:deploy /home/deploy/.ssh, chmod 700 /home/deploy/.ssh, chmod 600 /home/deploy/.ssh/authorized_keys, chmod go-w /home/deploy, 그리고 다시 ssh 로 확인 (로그는 한 번에 하나씩 알려 줍니다)',
+    ],
+    drill: 'ssh-key-login',
+    report: { cause: '권한 정리 작업 중 /home/deploy 가 그룹 쓰기(775), ~/.ssh·authorized_keys 가 root 소유·666 이 되어 sshd StrictModes 가 키 인증을 거절 (bad ownership or modes)', prevent: '홈 go-w, ~/.ssh 700, authorized_keys 600 으로 복구하고 소유자 deploy 로. 계정 홈의 권한 일괄 변경은 금지, 키 로그인 계정은 변경 후 ssh -o BatchMode=yes 로 확인하는 절차 추가' },
+  },
   journal: {
     title: '/ 사용률 95% 경보, 앱 로그는 정리된다는데',
     level: 2,

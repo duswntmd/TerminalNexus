@@ -1,3 +1,4 @@
+import { makeKeyPair } from './sshlogin.js';
 import { makeCert, makeKey, makeCsr, parsePem } from './tls.js';
 import { SCENARIOS, INCIDENT_TITLES, INCIDENT_LIST } from './incidentData.js';
 
@@ -35,6 +36,28 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
           `printf 'DocumentRoot "/data/www"\\n<Directory "/data/www">\\n    Require all granted\\n</Directory>\\n' > ${WEB_CONF}`, 'chmod -R 755 /data/www', 'systemctl enable --now httpd', 'systemctl restart httpd', 'curl -I localhost');
       },
       down: () => sh(`rm -f ${WEB_CONF}`, 'rm -rf /data/www', 'systemctl restart httpd'),
+    },
+    sshkey: {
+      up: () => {
+        addUser({ name: 'deploy', uid: 1102, gid: 1102, home: '/home/deploy', shell: '/bin/bash', groups: ['deploy'] });
+        const { pub, priv } = makeKeyPair('deploy@build01');
+        const f = (content, mode, owner, extra = {}) => ({ type: 'file', content, mode, owner, mtime: now(), ...extra });
+        const home = mkdirp(['home', 'deploy']); home.owner = 'deploy'; home.mode = '775';
+        home.children = { '.bash_profile': f('# .bash_profile\n', '644', 'deploy'), app: { type: 'dir', mode: '755', owner: 'deploy', mtime: now(), children: {} },
+          '.ssh': { type: 'dir', mode: '755', owner: 'root', mtime: now(), children: { authorized_keys: f(`${pub}\n`, '666', 'root') } } };
+        const root = getNode('/root');
+        root.children.deploy_key = f(priv, '600', 'root', { keyPub: pub });
+        root.children['deploy_key.pub'] = f(`${pub}\n`, '644', 'root', { keyPub: pub });
+        S.incidentSshCfg = getNode('/etc/ssh/sshd_config')?.content ?? null;
+        log('sshd[3390]', 'Authentication refused: bad ownership or modes for directory /home/deploy');
+      },
+      down: () => {
+        const h = getNode('/home'); if (h?.children.deploy) delete h.children.deploy;
+        const r = getNode('/root'); ['deploy_key', 'deploy_key.pub'].forEach((k) => { if (r?.children[k]) delete r.children[k]; });
+        if (S.incidentSshCfg != null && getNode('/etc/ssh/sshd_config')) getNode('/etc/ssh/sshd_config').content = S.incidentSshCfg;
+        delete S.incidentSshCfg;
+        delUser('deploy');
+      },
     },
     journal: {
       up: () => {
@@ -369,6 +392,15 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
       const rule = S.sel.fcontext.some((f) => f.spec.startsWith('/data/www') && f.type === 'httpd_sys_content_t');
       return { ok: true, note: rule ? 'semanage fcontext 로 규칙까지 남겨서 restorecon 이나 전체 재라벨 뒤에도 유지됩니다.' : '주의: 규칙 없이 chcon 으로만 바꿨다면 restorecon 이나 전체 재라벨 때 되돌아갑니다. semanage fcontext 로 규칙을 남기세요.' };
     }
+    if (name === 'sshkey') {
+      if (/^\s*StrictModes\s+no\b/im.test(getNode('/etc/ssh/sshd_config')?.content || '')) return { ok: false, why: 'StrictModes no 로 검사를 끄면 남이 authorized_keys 를 바꿔 끼울 수 있게 됩니다. 권한을 바로잡으세요.' };
+      const ak = getNode('/home/deploy/.ssh/authorized_keys');
+      if (!ak) return { ok: false, why: 'authorized_keys 가 없어졌어요.' };
+      const out = runLine('ssh -i /root/deploy_key -o BatchMode=yes deploy@localhost id').lines.map(plain).join('\n');
+      if (S.last || !/uid=1102\(deploy\)/.test(out)) return { ok: false, why: '아직 deploy 로 키 로그인이 안 돼요. tail /var/log/secure 에서 이번에 걸린 곳을 보세요.' };
+      if (ak.owner !== 'deploy') return { ok: false, why: '로그인은 되지만 authorized_keys 주인이 아직 root 예요. 계정이 자기 키를 관리할 수 있게 chown deploy:deploy 로 돌려 두세요.' };
+      return { ok: true, note: 'sshd 는 남이 고칠 수 있는 곳에 있는 authorized_keys 를 믿지 않습니다(StrictModes). 클라이언트는 그냥 Permission denied 만 보여 주니, 키 로그인 문제는 항상 서버의 /var/log/secure (또는 journalctl -u sshd) 부터 보세요. SELinux 환경에서 키 파일을 다른 곳에서 복사해 왔다면 restorecon -Rv ~/.ssh 도 필요합니다.' };
+    }
     if (name === 'journal') {
       const dir = getNode('/var/log/journal/4f1c2a9b7e3d4c58a6b0d2e9f8c7b6a5');
       if (!dir?.children['system.journal']) return { ok: false, why: '/var/log/journal 을 통째로 지웠어요. 지금 쓰고 있는 system.journal 까지 사라지면 journald 가 기록을 잃습니다. 보관 파일만 journalctl --vacuum-* 으로 지우세요.' };
@@ -617,6 +649,6 @@ export function installIncident({ S, C, R, E, isRoot, getNode: getParts, log, ru
         { t: `단계별 연습: /drill/${SCENARIOS[name].drill} (연습 상황은 치웠어요)`, c: 'dim' },
       ]);
     }
-    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
+    return E('사용법: incident start [dns|disk|net|ntp|slow|web|lock|fstab|conf|ssh|lvm|cert|perm|sudo|nofile|port|repo|journal|sshkey|cron|oom] | exam | status | hint | check | report | giveup | list  (체험 셸에만 있는 연습용 명령)');
   };
 }

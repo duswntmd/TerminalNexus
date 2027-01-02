@@ -7,6 +7,7 @@ import { installOps } from './ops.js';
 import { installPerf } from './perf.js';
 import { installProcfs } from './procfs.js';
 import { installJournald } from './journald.js';
+import { installSshLogin } from './sshlogin.js';
 import { installText, installTar } from './textops.js';
 import { installDisk } from './diskfull.js';
 import { installLogrotate } from './logrot.js';
@@ -58,7 +59,7 @@ export const HELP = [
   ['NFS', 'exportfs* showmount* mount -t nfs   (/etc/exports, systemctl enable --now nfs-server)'],
   ['패키지', 'dnf yum rpm createrepo_c*   (예: sudo dnf install -y httpd, dnf repolist, dnf download --resolve)'],
   ['네트워크', 'ip nmcli ss ping curl ifconfig* netstat* dig* nslookup*'],
-  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon chcon matchpathcon sshd useradd userdel usermod groupadd passwd chage su sudo'],
+  ['보안/계정', 'firewall-cmd getenforce setenforce sestatus semanage restorecon chcon matchpathcon sshd ssh ssh-keygen ssh-copy-id useradd userdel usermod groupadd passwd chage su sudo'],
   ['보안 점검', 'authselect faillock lastlog last dmidecode grubby getsebool setsebool ausearch audit2why   (예: sudo sshd -t, sudo semanage port -l, sudo faillock --user root)'],
   ['셸', 'history alias export env which type man clear exit reboot tn-reset   cat > 파일 <<EOF (여러 줄 입력)'],
   ['스크립트', 'bash 파일  ./파일  if for while [ ] [[ ]] $(( )) read seq test basename dirname tr'],
@@ -1440,6 +1441,9 @@ export function createRockyShell({ user = 'guest', saved = null, hooks = {} } = 
   installSelCtx({ S, C, R, E, getNode, resolve, mkdirp, isRoot, installed, log, now });
   installChrony({ S, C, R, E, isRoot, getNode, log });
   installNetDemo({ S, C, R, E, isRoot, getNode, mkdirp, log, now });
+  // 같은 서버 ssh 키 로그인: 명령은 그 계정으로 실행
+  const runAs = (user, line) => { const f = cur(); const p = f.user; f.user = user; try { return run(line, true, 1); } finally { f.user = p; } };
+  installSshLogin({ S, C, R, E, getNode, mkdirp, isRoot, userInfo, curUser: () => cur().user, runAs, resolve, log, now });
   const dns = installDns({ S, C, R, E, getNode, isRoot, log });
   ({ sudoCheck } = installCfgCheck({ S, C, R, E, getNode, resolve, isRoot, userInfo, curUser: () => cur().user, now }));
   installTls({ S, C, R, E, getNode, resolve, mkdirp, isRoot, canRead, curUser: () => cur().user, log, now, installed });

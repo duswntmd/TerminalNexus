@@ -261,7 +261,7 @@ export const ERRORS = [
     checks: [['ssh -v user@192.0.2.50', '어떤 키를 보냈고 서버가 뭐라 했는지'], ['ls -ld ~ ~/.ssh ~/.ssh/authorized_keys', '서버에서: 소유자와 권한'], ['journalctl -u sshd -n 30 --no-pager', '서버에서: 거절한 이유']],
     fix: [['다른 방법으로 들어갈 수 있을 때 키를 등록합니다.', 'ssh-copy-id -i ~/.ssh/id_ed25519.pub user@192.0.2.50'], ['키 파일을 직접 정해 접속합니다.', 'ssh -i ~/.ssh/work_key user@192.0.2.50'], ['서버에서 권한과 SELinux 표시를 바로잡습니다.', 'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys\nrestorecon -Rv ~/.ssh']],
     tip: '등록하는 것은 `.pub` 이 붙은 공개 키입니다. 붙지 않은 개인 키는 메일이나 메신저로 보내지 말고, 보냈다면 새로 만드세요.',
-    links: ['learn/ssh-hardening', 'tools/sshd', 'learn/linux-user-group-sudo'], see: ['ssh-unprotected-private-key', 'ssh-too-many-authentication-failures', 'permission-denied'] },
+    links: ['drill/ssh-key-login', 'learn/ssh-hardening', 'tools/sshd', 'learn/linux-user-group-sudo'], see: ['ssh-unprotected-private-key', 'ssh-too-many-authentication-failures', 'permission-denied'] },
 
   { slug: 'ssh-host-key-changed', cat: 'ssh', msg: 'REMOTE HOST IDENTIFICATION HAS CHANGED!', ko: '접속한 서버의 신분증(호스트 키)이 지난번과 다릅니다.',
     re: [/remote host identification has changed/i, /host key verification failed/i], sample: ['@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @', 'Host key verification failed.'],

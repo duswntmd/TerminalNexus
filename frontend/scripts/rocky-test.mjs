@@ -624,7 +624,7 @@ for (const d of DRILLS) {
   const s = sh();
   bad(s, 'incident start', /root 로 실행/, '실전 모드는 root');
   ok(s, 'sudo -i');
-  check(ok(s, 'incident list').split('\n').length === 20, '상황 20개');
+  check(ok(s, 'incident list').split('\n').length === 21, '상황 21개');
   check(/■/.test(ok(s, 'incident start net')), '접속 장애 받기');
   bad(s, 'incident start disk', /이미 받은 장애/, '풀기 전에는 새로 못 받음');
   bad(s, 'incident check', /No route to host/, '고치기 전 check 는 실패');
@@ -798,6 +798,7 @@ for (const d of DRILLS) {
     fstab: ["sed -i '/0a1b2c3d/d;/sdc1/d' /etc/fstab"],
     conf: ["sed -i 's/DocumentRooot/DocumentRoot/' /etc/httpd/conf.d/site.conf", 'systemctl restart httpd'],
     ssh: ['semanage port -a -t ssh_port_t -p tcp 2222', 'systemctl restart sshd', 'firewall-cmd --permanent --add-port=2222/tcp', 'firewall-cmd --reload'],
+    sshkey: ['chmod go-w /home/deploy', 'chown -R deploy:deploy /home/deploy/.ssh', 'chmod 700 /home/deploy/.ssh', 'chmod 600 /home/deploy/.ssh/authorized_keys'],
     journal: ["sed -i 's/^SystemMaxUse=.*/SystemMaxUse=2G/' /etc/systemd/journald.conf", 'systemctl restart systemd-journald'],
     repo: ['mkdir -p /mnt/iso', 'mount /dev/sr0 /mnt/iso', "printf '[local-baseos]\\nname=Local BaseOS\\nbaseurl=file:///mnt/iso/BaseOS\\ngpgcheck=0\\n[local-appstream]\\nname=Local AppStream\\nbaseurl=file:///mnt/iso/AppStream\\ngpgcheck=0\\n' > /etc/yum.repos.d/local.repo", 'dnf config-manager --set-disabled baseos appstream extras', 'dnf install -y tcpdump'],
     port: ['systemctl disable --now httpd', 'systemctl enable --now nginx'],
@@ -926,6 +927,34 @@ for (const d of DRILLS) {
   check(/Max open files\s+65535\s+65535/.test(ok(s, 'cat /proc/$(pidof gateway)/limits')), '서비스 PID 의 한도가 drop-in 값');
   check(+ok(s, 'ls /proc/$(pidof gateway)/fd | wc -l') > 1024, '연 파일 수가 1024 를 넘음');
   ok(s, 'incident giveup');
+}
+// ---------- ssh 키 로그인 (같은 서버) 과 실전 sshkey ----------
+{
+  const s = sh();
+  check(/saved in \/home\/tester\/\.ssh\/id_ed25519$/m.test(ok(s, 'ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519')), 'ssh-keygen 절대 경로');
+  bad(s, 'ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519', /already exists/, 'ssh-keygen 덮어쓰기 거절');
+  check(/^256 SHA256:\S{43} tester@rocky \(ED25519\)$/.test(ok(s, 'ssh-keygen -l -f ~/.ssh/id_ed25519.pub')), 'ssh-keygen -l');
+  check(s.exec('ssh -o BatchMode=yes localhost id').code === undefined || /Permission denied \(publickey/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '키 등록 전에는 거절');
+  check(/Number of key\(s\) added: 1/.test(ok(s, 'ssh-copy-id localhost')), 'ssh-copy-id');
+  check(/already exist/.test(text(s.exec('ssh-copy-id localhost').lines)), 'ssh-copy-id 중복');
+  check(/^-rw-------\.? .* authorized_keys$/m.test(ok(s, 'ls -l ~/.ssh')), 'authorized_keys 600');
+  check(/uid=\d+\(tester\)/.test(ok(s, 'ssh -o BatchMode=yes localhost id')), '키 로그인 후 명령 실행');
+  ok(s, 'chmod 644 ~/.ssh/id_ed25519');
+  check(/UNPROTECTED PRIVATE KEY FILE/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '개인키 권한 경고');
+  ok(s, 'chmod 600 ~/.ssh/id_ed25519'); ok(s, 'chmod 666 ~/.ssh/authorized_keys');
+  check(/Permission denied/.test(text(s.exec('ssh -o BatchMode=yes localhost id').lines)), '666 이면 거절');
+  check(/bad ownership or modes for file \/home\/tester\/\.ssh\/authorized_keys/.test(ok(s, 'sudo tail -1 /var/log/secure')), 'secure 에 거절 이유');
+  ok(s, 'sudo systemctl stop sshd');
+  check(/port 22: Connection refused/.test(text(s.exec('ssh localhost').lines)), 'sshd 멈추면 연결 거부');
+  ok(s, 'sudo systemctl start sshd');
+  ok(s, 'sudo -i'); ok(s, 'incident start sshkey');
+  ok(s, 'chmod go-w /home/deploy'); ok(s, 'chmod 700 /home/deploy/.ssh'); ok(s, 'chmod 600 /home/deploy/.ssh/authorized_keys');
+  bad(s, 'incident check', /주인이 아직 root/, 'root 소유로 두면 해결 아님');
+  ok(s, "echo 'StrictModes no' >> /etc/ssh/sshd_config");
+  bad(s, 'incident check', /StrictModes no/, 'StrictModes 끄면 해결 아님');
+  ok(s, 'incident giveup');
+  check(!/StrictModes no/.test(ok(s, 'cat /etc/ssh/sshd_config')), '치우면 sshd_config 원래대로');
+  bad(s, 'id deploy', /no such user/, '치우면 deploy 삭제');
 }
 // ---------- journald 용량과 실전 journal ----------
 {
@@ -1134,7 +1163,7 @@ for (const d of DRILLS) {
   const r = ok(s, 'incident check');
   check(got.length === 1 && got[0].name === 'slow' && got[0].hints === 1 && /최고 기록/.test(r), '해결하면 기록 고리 호출');
   check(/slow .*✓ 1번/.test(ok(s, 'incident list')), '목록에 기록 표시');
-  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
+  ['dns', 'disk', 'net', 'ntp', 'web', 'lock', 'fstab', 'ssh', 'oom', 'cron', 'perm', 'cert', 'lvm', 'nofile', 'sudo', 'port', 'repo', 'journal', 'sshkey'].forEach((k) => { recs[k] = { n: 1, ms: 1, hints: 0 }; });
   check(/설정 바꾼 뒤/.test(ok(s, 'incident start')), '안 푼 상황부터 받음'); ok(s, 'incident giveup');
   ok(s, 'incident check'); check(got.length === 1, '이미 푼 것은 다시 기록 안 함');
 }

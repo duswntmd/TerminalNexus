@@ -17,6 +17,7 @@ export const INCIDENT_BY_ERROR = {
   'not-in-sudoers': ['sudo', 'sudoers 고친 뒤 아무도 sudo 가 안 됨'],
   'address-already-in-use': ['port', '점검 재부팅 뒤 홈페이지 대신 테스트 페이지가 나옴'],
   'dnf-cannot-download-repomd': ['repo', '폐쇄망 서버에 패키지 설치가 안 됨'],
+  'ssh-permission-denied-publickey': ['sshkey', '배포 계정 키 로그인이 갑자기 안 됨'],
   'too-many-open-files': ['nofile', '접속이 몰리면 게이트웨이가 죽음'],
   'bad-interpreter': ['cron', '새벽 백업이 사흘째 안 생김'],
   'ssl-certificate-problem': ['cert', '홈페이지에 인증서 경고가 뜸'],
