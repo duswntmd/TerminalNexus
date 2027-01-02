@@ -896,8 +896,8 @@
       ]
     },
     "nginx": {
-      "name": "nginx config generator",
-      "desc": "Generate an nginx server block with reverse proxy, HTTPS and WebSocket settings.",
+      "name": "nginx config generator & checker",
+      "desc": "Build an nginx server block with reverse proxy, HTTPS and WebSocket, or paste your config (nginx -T output) to spot syntax errors, missing proxy headers, alias path traversal and old TLS.",
       "domain": "Domain",
       "upstream": "Backend address",
       "root": "Static files path (for SPAs, optional)",
@@ -916,7 +916,14 @@
           "q": "What changes if I set a static files path?",
           "a": "nginx serves your React or Vue app directly and only forwards /api/ to the backend. try_files is added so refreshing a page does not give a 404."
         }
-      ]
+      ],
+      "mode_build": "Build",
+      "mode_check": "Check",
+      "check_input": "nginx config (one conf.d file or sudo nginx -T output)",
+      "check_syntax": "This config has syntax errors, so nginx -t would fail. Fix these first.",
+      "check_err": "syntax",
+      "check_clean": "No bad or warning items. Still run sudo nginx -t before applying.",
+      "check_note": "A quick check of settings that often cause trouble. The real verdict is sudo nginx -t on the server; after fixing, apply with sudo nginx -t && sudo systemctl reload nginx."
     },
     "transfer": {
       "name": "Transfer time calculator",
